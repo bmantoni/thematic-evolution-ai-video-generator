@@ -1,0 +1,95 @@
+# Development journal
+
+Retrospective through 2026-11-29. This is research and editorial source material, not a finished article. Early entries reconstruct discussions and reported local experiments; exact run dates, timings and visual evidence should be checked against original artifacts before publication.
+
+## 1. Creative objective
+
+Build continuous psychedelic visuals that can evolve alongside electronic music: gradual changes in geometry, texture, palette and thematic content, with deliberate control of camera motion and transformation velocity. The goal is not simply to concatenate generated clips, but to make visual evolution programmable. Local inference is part of the experimental approach.
+
+## 2. First approach: generative video
+
+Initial work used ComfyUI and WAN video generation, including WAN 2.2 Fun Camera 14B with FP8 weights. A Python orchestration script (chain_wan_v3.py in the experimental environment) chained the final frame of one clip into the next, with storyboard-driven prompts and camera controls.
+
+Reported observations:
+- Short clips were feasible; a 300-frame attempt exceeded available GPU memory in an early configuration.
+- Smaller models exhibited camera jitter; the camera-conditioned model improved motion.
+- Chained sequences reached approximately one minute, but progressive blur and loss of structural detail became problematic.
+- Upscaling improved apparent sharpness and remains useful as a postprocessing option, but was not established as a cure for accumulated generative drift.
+
+**Design decision:** investigate whether camera motion and thematic transformation can be separated rather than asking a video model to solve both simultaneously.
+
+**Blog evidence to recover:** original short clips, a later degraded segment, camera-conditioned comparison, and before/after upscaling.
+
+## 3. Pivot: recursive image-to-image
+
+Instead of generating whole video segments, use FLUX image-to-image to evolve individual frames. Apply deterministic zoom and rotation before inference, then feed the processed result into the next iteration. The storyboard specifies prompts and transformation parameters over time.
+
+Early prototype: chain_flux_v2.py, ComfyUI FLUX API workflow, FP8 runtime model weights, Pillow transforms, 4 generated frames per second. A higher playback frame rate is a separate postprocessing concern.
+
+**Hypothesis:** controlling geometry explicitly may make motion more predictable while preserving generative freedom in texture and structure.
+
+## 4. Failure: runaway feedback
+
+Early recursive runs drifted toward chaotic colors and accumulated artifacts; one preview reportedly became rainbow-like around frame 12. Fixed seeds and even low denoise (approximately 0.15 in one test without zoom) did not eliminate the problem.
+
+The key realization was that small per-frame changes are repeatedly fed back into the system. Stability is a property of the entire recursive loop, not merely of a single img2img operation.
+
+**Blog evidence to recover:** representative early, middle and late frames; exact storyboard and seed settings if retained. Do not present a causal diagnosis as experimentally isolated unless a controlled comparison supports it.
+
+## 5. Stabilizing the loop
+
+Experiments introduced deterministic camera transforms, pixel feedback blending and statistical chroma matching against a reference image.
+
+A successful reported baseline:
+- Zoom: 1.015 per generated frame
+- Rotation: 0
+- Denoise: 0.30
+- Feedback blend: 0.50
+- Color coherence: 0.80
+- Seed mode: random
+- Generation rate: 4 FPS
+
+The user reported smooth zoom and substantially improved visual stability, without conspicuous blending. The tradeoff was insufficient thematic evolution at these conservative settings.
+
+Feedback blending limits how much of each newly generated image enters the next iteration. Color coherence constrains chromatic drift without imposing a pixel-by-pixel geometry constraint. The current README describes YCbCr chroma histogram matching and the precise blend convention.
+
+**Blog evidence to recover:** unstable versus stable sequences; matched contact sheets; parameter JSON. The baseline is an observed configuration, not a universal optimum.
+
+## 6. From stability to deliberate evolution
+
+The next experiments varied denoise, feedback blend, color coherence and prompts over a timeline: begin with a stable visual, increase transformation strength for a thematic transition, then stabilize again. A proposed 25-second experiment included stronger denoise values around 0.55 and 0.65 and reduced coherence during transitions. Exact executed settings require artifact verification.
+
+On November 28, a roughly 25-second local result was reported as successful, with changing transformation velocity and theme. This supports the storyboard approach qualitatively; no formal stability metric or long-duration benchmark has yet been established.
+
+A further design requirement emerged: after a successful palette transition, the reference itself should be reset so the new theme can stabilize rather than being pulled toward the original palette. The current repository README documents one-shot current/original reference events.
+
+**Blog evidence to recover:** the 25-second render, timeline, representative frames before/during/after transition, and any palette-reference comparisons.
+
+## 7. Hardware and iteration cost
+
+Local experimentation exposed VRAM pressure and possible offloading costs. Laptop monitoring also showed thermal throttling during long jobs; raising the rear of the laptop improved the observed thermal behavior. No controlled end-to-end speedup measurement is recorded here.
+
+This is a secondary story about making local generative research practical. Avoid attributing all slowdowns to VRAM or thermals without measurements.
+
+## 8. Current checkpoint
+
+The repository README identifies chain_flux_v3.py as the pre-V1 baseline. Stable zoom and controlled thematic transitions have been demonstrated in local experiments. The preview uses repeated frames at the output rate, not neural interpolation. RIFE interpolation, longer-duration validation and checkpoint/resume remain planned.
+
+## 9. Publishing angle
+
+Working title: *Beyond Text-to-Video: Building a Recursive AI Engine for Psychedelic Visuals*.
+
+The strongest narrative is the evolution of the problem-solving approach: a seemingly natural video-model solution, an unexpected failure mode, a change in abstraction, then the engineering of a controllable feedback system. AI collaboration is part of the method, not a substitute for creative direction or experimental judgment.
+
+Use authentic experiment media rather than illustrative substitutes in the finished article. Retain failures as well as successes. A future capture utility should produce contact sheets, compact looping MP4s/GIFs, parameter manifests and observations for selected runs.
+
+## Ongoing entry template
+
+- Date / experiment identifier:
+- Question or hypothesis:
+- Configuration / commit / storyboard:
+- Observations:
+- Interpretation and uncertainty:
+- Decision / next experiment:
+- Media paths and publication suitability:
+- Blog relevance:
