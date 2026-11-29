@@ -1,0 +1,41 @@
+{
+  "start_image": "fibnacci-brigher-1.png",
+  "duration": 40,
+  "output": "color_reference_test_B-gocrazy",
+  "generation_fps": 4,
+  "output_fps": 24,
+  "timeline": [
+    {
+      "seconds": 0,
+      "zoom": 1.015,
+      "rotation": 0,
+      "denoise": 0.3,
+      "seed": 12345,
+      "seed_mode": "random",
+      "color_coherence": 0.8,
+      "feedback_blend": 0.5,
+      "prompt": "Intricate recursive fractal architecture, precision-machined bronze and silver metallic surfaces, microscopic geometric details, physically realistic materials, sharp structural edges, restrained bronze and silver color palette, deep shadows, realistic specular reflections."
+    },
+    {
+      "seconds": 5,
+      "denoise": 0.55,
+      "color_coherence": 0.5,
+      "feedback_blend": 0.7,
+      "prompt": "Intricate bronze mechanical ribs intertwined with living emerald vines, branching organic tendrils, delicate leaf veins, recursive botanical geometry, realistic metallic and organic textures, microscopic structural details."
+    },
+    {
+      "seconds": 15,
+      "denoise": 0.65,
+      "color_coherence": 0.2,
+      "feedback_blend": 0.8,
+      "prompt": "Immense organic fractal architecture composed of intertwined emerald vines, translucent crystalline leaves, luminous golden filaments, intricate botanical structures within structures, extraordinary microscopic detail, photorealistic materials."
+    },
+    {
+      "seconds": 20,
+      "denoise": 0.8,
+      "feedback_blend": 0.85,
+      "color_coherence": 1.0,
+      "color_reference": "current"
+    }
+  ]
+}
