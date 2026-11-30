@@ -93,3 +93,36 @@ Use authentic experiment media rather than illustrative substitutes in the finis
 - Decision / next experiment:
 - Media paths and publication suitability:
 - Blog relevance:
+
+
+## 10. 2026-11-30 — From semantic instability to adaptive denoise envelopes
+
+RIFE interpolation is now reported working locally, including integration into the recursive renderer. A 25-second benchmark (4 generated FPS, 24 playback FPS) was recovered from plan.json and rerendered with almost identical imagery. The deterministic random seed sequence uses base seed 12345.
+
+| Seconds | Denoise | Feedback blend | Color coherence |
+|---|---:|---:|---:|
+| 0–5 | .30 | .50 | .80 |
+| 5–10 | .55 | .70 | .50 |
+| 10–15 | .65 | .80 | .20 |
+| 15–20 | .68 | .70 | .70 |
+| 20–22 | .80 | .65 | .80 |
+| 22–25 | .30 | .50 | .80 |
+
+At frame 80 the color reference resets to current. The user observed organic textures emerging at frames 81–82, followed by competing interpretations at 83–87. Frame 88 begins the low-denoise consolidation. RIFE retiming of frames 79–88 at normal, half and quarter speed did not eliminate the uncertain wobble; the slowest was smoother but still semantically unstable. This suggests a semantic rather than purely motion problem, not a measured universal threshold.
+
+A controlled follow-up retained frames 0–82's parameters and changed only denoise at frames 83–87 to .654, .550, .477, .425, .388 (exponential decay toward .30 with .5-second half-life). The user reported brief oscillation followed by stabilization, with the intended effect. Moderate evolution at 5–15s and more aggressive but smooth evolution at 15–20s motivated an intensity-dependent decay law.
+
+### Proposed adaptive denoise envelope
+
+Let d be requested denoise, b baseline, c threshold, k decay rate, p exponent, h peak hold in seconds, t elapsed seconds from the first generated frame of an explicit denoise event.
+
+    lambda(d) = k * (max(0, d-c)/(1-c))^p
+    effective(d,t) = b + (d-b)*exp(-lambda(d)*max(0,t-h))
+
+Requests at or below c remain unchanged. Defaults for the first prototype: b=.30, c=.65, k=6, p=2, h=.50. At 4 FPS the hold preserves three peak samples including the trigger. Explicit denoise events retrigger; prompt-only events do not. This is an open-loop heuristic, not feedback from measured visual change. The defaults also reduce .68 to about .615 by frame 79, so the adaptive experiment is not an isolated reproduction of the successful three-frame decay.
+
+Implementation direction: optional adaptive_denoise storyboard object, requested and effective values in plan.json, preserve old behavior when disabled, archive storyboard with each render. No new model or dependency. Visual validation of generalized envelope remains pending.
+
+### Blog evidence
+
+Preserve recovered benchmark storyboard and plan, three-frame decay storyboard, original frames 79–88 and corresponding decay frames, RIFE retiming comparisons, and a screenshot of the interactive simulation in the conversation (user adjusted requested peak to .82; other controls .30/.65/6/2/.50). Capture the actual UI manually; a recreated curve plot is a separate explanatory asset, not a screenshot. Include the formula and distinguish observations from hypotheses. The central story is the separation of creative intent from temporal regulation, informed by a failed interpolation experiment and successful controlled decay.
