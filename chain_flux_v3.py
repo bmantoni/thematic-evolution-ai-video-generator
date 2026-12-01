@@ -1,5 +1,5 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
-import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random
+import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
 from PIL import Image, ImageOps
 
 def stabilize(generated, transformed, reference, blend, coherence):
@@ -34,6 +34,26 @@ def main():
         r=json.loads(req('/upload/image',data,{'Content-Type':'multipart/form-data; boundary='+boundary})); return '/'.join(filter(None,[r.get('subfolder'),r['name']]))
     w=json.loads(pathlib.Path(a.workflow).read_text()); s=json.loads(pathlib.Path(a.storyboard).read_text()); sampler=w['56:52']['inputs']; prompt=w['56:51']['inputs']['text']
     fps=float(s.get('generation_fps',4)); duration=float(s['duration']); outfps=int(s.get('output_fps',24)); assert fps>0 and duration>0 and outfps>0
+    interpolation=s.get('interpolation', {})
+    if not isinstance(interpolation, dict): raise ValueError('interpolation must be an object')
+    enabled=interpolation.get('enabled', False)
+    if not isinstance(enabled, bool): raise ValueError('interpolation.enabled must be boolean')
+    interp_script=pathlib.Path(__file__).resolve().with_name('interpolate_frames.py')
+    interp_args=[]
+    if enabled:
+        if outfps<=fps or math.ceil(fps*duration)<2: raise ValueError('Interpolation requires at least two frames and output_fps > generation_fps')
+        crf=interpolation.get('crf',17)
+        if type(crf) is not int or not 0<=crf<=51: raise ValueError('interpolation.crf must be an integer from 0 to 51')
+        model=interpolation.get('model','rife-v4')
+        if not isinstance(model,str) or not model: raise ValueError('interpolation.model must be a nonempty string')
+        interp_args=['--source-fps',str(fps),'--output-fps',str(outfps),'--model',model,'--crf',str(crf)]
+        rife=interpolation.get('rife') or shutil.which('rife-ncnn-vulkan.exe') or shutil.which('rife-ncnn-vulkan')
+        if not a.dry_run:
+            if not interp_script.is_file(): raise FileNotFoundError(interp_script)
+            if not rife: raise RuntimeError('RIFE not on PATH; set interpolation.rife to the executable path')
+            rife=pathlib.Path(rife).resolve()
+            if not rife.is_file() or not (rife.parent/model).is_dir() or not shutil.which('ffmpeg'): raise RuntimeError('RIFE executable, model directory or FFmpeg missing')
+        if rife: interp_args+=['--rife',str(pathlib.Path(rife).resolve())]
     n=math.ceil(fps*duration); events=sorted(s.get('timeline',[]),key=lambda e:e['seconds']); state=dict(prompt=prompt,denoise=sampler['denoise'],zoom=1.015,rotation=0,seed=sampler['seed'],seed_mode="fixed",color_coherence=0.0,feedback_blend=1.0,steps=sampler["steps"],cfg=sampler["cfg"],sampler_name=sampler["sampler_name"],scheduler=sampler["scheduler"]); idx=0
     plan=[]
     for i in range(n):
@@ -56,6 +76,7 @@ def main():
         plan.append(v)
     if a.dry_run:
         for i,v in enumerate(plan): print(i,round(i/fps,3),v)
+        if enabled: print("Interpolation enabled:", interp_args)
         return
     out=pathlib.Path(a.output or s.get('output','recursive_test')); out.mkdir(parents=True,exist_ok=False)
     source=a.image or s.get('start_image') or w['56:57']['inputs']['image']; path=pathlib.Path(source)
@@ -93,5 +114,8 @@ def main():
         r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output')); generated=Image.open(io.BytesIO(raw)).convert('RGB'); im=stabilize(generated,transformed,reference,v['feedback_blend'],v['color_coherence']); im.save(out/f'frame_{i:06d}.png')
     if shutil.which('ffmpeg'):
         subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-framerate',str(fps),'-i',str(out/'frame_%06d.png'),'-vf',f'fps={outfps}','-c:v','libx264','-pix_fmt','yuv420p',str(out/'preview.mp4')],check=True)
+    if enabled:
+        print('Starting RIFE interpolation...',flush=True)
+        subprocess.run([sys.executable,str(interp_script),str(out.resolve()),*interp_args],check=True)
     print('Done:',out)
 if __name__=='__main__': main()

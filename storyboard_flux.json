@@ -1,7 +1,7 @@
 {
   "start_image": "fibnacci-brigher-1.png",
-  "duration": 40,
-  "output": "color_reference_test_B-gocrazy",
+  "duration": 25,
+  "output": "all-together-test-moderate",
   "generation_fps": 4,
   "output_fps": 24,
   "timeline": [
@@ -32,10 +32,16 @@
     },
     {
       "seconds": 20,
-      "denoise": 0.8,
-      "feedback_blend": 0.85,
-      "color_coherence": 1.0,
-      "color_reference": "current"
+      "denoise": 0.3,
+      "feedback_blend": 0.5,
+      "color_coherence": 0.8,
+      "color_reference": "current",
+      "prompt": "Expansive starfields, ribbons of plasma, nebulous gas clouds, an exploding star going supernova"
     }
-  ]
+  ],
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  }
 }

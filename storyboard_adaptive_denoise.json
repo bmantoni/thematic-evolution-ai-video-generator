@@ -1,0 +1,113 @@
+{
+  "start_image": "fibnacci-brigher-1.png",
+  "duration": 25,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "output": "organic_adaptive_denoise_fasterdecayshorterhold",
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  },
+  "timeline": [
+    {
+      "seconds": 0.0,
+      "prompt": "Intricate recursive fractal architecture, precision-machined bronze and silver metallic surfaces, microscopic geometric details, physically realistic materials, sharp structural edges, restrained bronze and silver color palette, deep shadows, realistic specular reflections.",
+      "denoise": 0.3,
+      "zoom": 1.015,
+      "rotation": 0,
+      "seed_mode": "random",
+      "color_coherence": 0.8,
+      "feedback_blend": 0.5,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 12345
+    },
+    {
+      "seconds": 5.0,
+      "prompt": "Intricate bronze mechanical ribs intertwined with living emerald vines, branching organic tendrils, delicate leaf veins, recursive botanical geometry, realistic metallic and organic textures, microscopic structural details.",
+      "denoise": 0.55,
+      "zoom": 1.015,
+      "rotation": 0,
+      "seed_mode": "random",
+      "color_coherence": 0.5,
+      "feedback_blend": 0.7,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 12345
+    },
+    {
+      "seconds": 10.0,
+      "prompt": "Immense organic fractal architecture composed of intertwined emerald vines, translucent crystalline leaves, luminous golden filaments, intricate botanical structures within structures, extraordinary microscopic detail, photorealistic materials.",
+      "denoise": 0.65,
+      "zoom": 1.015,
+      "rotation": 0,
+      "seed_mode": "random",
+      "color_coherence": 0.2,
+      "feedback_blend": 0.8,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 12345
+    },
+    {
+      "seconds": 15.0,
+      "prompt": "Intricate, fluidic plasma flowing through intertwined golden vines, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting",
+      "denoise": 0.68,
+      "zoom": 1.015,
+      "rotation": 0,
+      "seed_mode": "random",
+      "color_coherence": 0.7,
+      "feedback_blend": 0.7,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 12345
+    },
+    {
+      "seconds": 20.0,
+      "prompt": "Intricate, fluidic plasma flowing through intertwined veins, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting",
+      "denoise": 0.8,
+      "zoom": 1.015,
+      "rotation": 0,
+      "seed_mode": "random",
+      "color_coherence": 0.8,
+      "feedback_blend": 0.65,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 12345,
+      "color_reference": "current"
+    },
+    {
+      "seconds": 22.0,
+      "prompt": "Bright energetic plasma flowing through intertwined veins into a central nexus, radiating energy, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting",
+      "denoise": 0.3,
+      "zoom": 1.015,
+      "rotation": 0,
+      "seed_mode": "random",
+      "color_coherence": 0.8,
+      "feedback_blend": 0.5,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 12345
+    }
+  ],
+  "adaptive_denoise": {
+    "enabled": true,
+    "baseline": 0.3,
+    "threshold": 0.65,
+    "decay_rate": 8,
+    "exponent": 2,
+    "hold_seconds": 0.2
+  }
+}
