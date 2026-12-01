@@ -1,7 +1,7 @@
 {
   "start_image": "fibnacci-brigher-1.png",
   "duration": 25,
-  "output": "all-together-test-moderate",
+  "output": "all-together-decaying-burst-test",
   "generation_fps": 4,
   "output_fps": 24,
   "timeline": [
@@ -24,19 +24,60 @@
       "prompt": "Intricate bronze mechanical ribs intertwined with living emerald vines, branching organic tendrils, delicate leaf veins, recursive botanical geometry, realistic metallic and organic textures, microscopic structural details."
     },
     {
-      "seconds": 15,
+      "seconds": 10,
       "denoise": 0.65,
       "color_coherence": 0.2,
       "feedback_blend": 0.8,
       "prompt": "Immense organic fractal architecture composed of intertwined emerald vines, translucent crystalline leaves, luminous golden filaments, intricate botanical structures within structures, extraordinary microscopic detail, photorealistic materials."
     },
     {
+      "seconds": 15,
+      "denoise": 0.68,
+      "feedback_blend": 0.7,
+      "color_coherence": 0.7,
+      "prompt": "Intricate, fluidic plasma flowing through intertwined golden vines, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting"
+    },
+    {
       "seconds": 20,
+      "denoise": 0.8,
+      "feedback_blend": 0.65,
+      "color_reference": "current",
+      "prompt": "Intricate, fluidic plasma flowing through intertwined veins, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting"
+    },
+    {
+      "seconds": 20.25,
+      "denoise": 0.8
+    },
+    {
+      "seconds": 20.5,
+      "denoise": 0.76
+    },
+    {
+      "seconds": 20.75,
+      "denoise": 0.72
+    },
+    {
+      "seconds": 21.0,
+      "denoise": 0.65
+    },
+    {
+      "seconds": 21.25,
+      "denoise": 0.6
+    },
+    {
+      "seconds": 21.5,
+      "denoise": 0.55
+    },
+    {
+      "seconds": 21.75,
+      "denoise": 0.45
+    },
+    {
+      "seconds": 22,
       "denoise": 0.3,
       "feedback_blend": 0.5,
       "color_coherence": 0.8,
-      "color_reference": "current",
-      "prompt": "Expansive starfields, ribbons of plasma, nebulous gas clouds, an exploding star going supernova"
+      "prompt": "Bright energetic plasma flowing through intertwined veins into a central nexus, radiating energy, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting"
     }
   ],
   "interpolation": {
