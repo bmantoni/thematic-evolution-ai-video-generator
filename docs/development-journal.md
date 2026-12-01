@@ -126,3 +126,7 @@ Implementation direction: optional adaptive_denoise storyboard object, requested
 ### Blog evidence
 
 Preserve recovered benchmark storyboard and plan, three-frame decay storyboard, original frames 79–88 and corresponding decay frames, RIFE retiming comparisons, and a screenshot of the interactive simulation in the conversation (user adjusted requested peak to .82; other controls .30/.65/6/2/.50). Capture the actual UI manually; a recreated curve plot is a separate explanatory asset, not a screenshot. Include the formula and distinguish observations from hypotheses. The central story is the separation of creative intent from temporal regulation, informed by a failed interpolation experiment and successful controlled decay.
+
+### 2026-12-01 — First adaptive V4 render
+
+User reports smooth evolution at 15–20s, reduced but not eliminated oscillation at 20s, and excellent novel detailed organic imagery aligned with the prompt. The supplied contact sheet of frames 79–83 shows a transition from ornamental radial geometry to volumetric organic tendrils. The palette remains broadly similar. This provisionally validates the adaptive envelope on one starter, not across arbitrary imagery. Freeze the tested V4 baseline; next test a different starter and independently compare color coherence settings while holding seed, prompts and envelope fixed. Preserve the contact sheet for the blog. The current-reference reset at frame 80 reinforces the preceding palette; chroma matching is not a guarantee of exact hue or spatial color correspondence.
