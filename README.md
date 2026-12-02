@@ -23,20 +23,37 @@ ffmpeg -version
 
 ComfyUI has its own Python/PyTorch environment; these requirements are for the standalone renderer only. No separate PyTorch installation is required by the renderer.
 
-### 2. Install FLUX model files in ComfyUI
+### 2. Install ComfyUI and the required FLUX.1-dev models
 
-The supplied API workflow expects these exact filenames, using the usual ComfyUI model directories:
+If you are new to ComfyUI, start with the [official installation guide](https://docs.comfy.org/installation). The Windows portable NVIDIA installation was used during development. Launch ComfyUI and open http://127.0.0.1:8188.
 
-| File | Directory under ComfyUI |
-| --- | --- |
-| `flux1-dev.safetensors` | `models/diffusion_models/` (or legacy `models/unet/`) |
-| `clip_l.safetensors` | `models/text_encoders/` (or legacy `models/clip/`) |
-| `t5xxl_fp16.safetensors` | `models/text_encoders/` (or legacy `models/clip/`) |
-| `ae.safetensors` | `models/vae/` |
+**You do not need to build, modify or export a workflow.** This repository already includes the API-format workflow (`flux-fp16-image-to-image.json`) consumed by the Python renderer. The following installation steps only acquire the model weights.
 
-Obtain the weights from their legitimate distributors, such as the [FLUX.1-dev model repository](https://huggingface.co/black-forest-labs/FLUX.1-dev) and [ComfyUI FLUX text encoders](https://huggingface.co/comfyanonymous/flux_text_encoders). Review the applicable model licenses before use or distribution. Model weights are not included here.
+#### Option A — Use the ComfyUI template interface
 
-The workflow loads FLUX.1-dev with runtime `weight_dtype: fp8_e4m3fn`, despite the workflow filename containing `fp16`. It uses the FP16 T5 encoder. The Python renderer expects the supplied API graph's node IDs; do not replace it with an arbitrary UI-format workflow.
+1. Open Templates in the sidebar (or Workflow → Browse Workflow Templates).
+2. Search for FLUX.1 Dev. Choose the original FLUX.1-dev template using separate diffusion model, text encoder and VAE files, not FLUX.2, Schnell or an all-in-one FP8 checkpoint. A text-to-image template is sufficient for installing weights.
+3. Open the template. ComfyUI checks for missing models. Depending on the frontend version, look for a missing-model dialog or the Issues/Errors panel and its missing-model list.
+4. Download the required files listed in the table below. Verify the names: some templates use prequantized diffusion weights or a different T5 variant, which will not match our supplied workflow.
+5. ComfyUI Desktop can place downloads in their model folders automatically. With the portable/browser installation, downloads may arrive in your browser's download folder; move them to the corresponding model directories if necessary.
+6. Refresh the model list or restart ComfyUI. Optionally run the template once to confirm inference works. You do not need to save/export it.
+
+See [ComfyUI's official template instructions](https://github.com/Comfy-Org/docs/blob/main/interface/features/template.mdx). Template availability and exact UI labels vary by release; use Option B if the template does not offer the exact files.
+
+#### Option B — Download models directly (no template needed)
+
+Download the following four files and place them under your ComfyUI installation's model directory. For Windows portable, this normally means `ComfyUI_windows_portable/ComfyUI/models/`.
+
+| Required filename | Destination under ComfyUI | Source |
+| --- | --- | --- |
+| `flux1-dev.safetensors` | `models/diffusion_models/` (or legacy `models/unet/`) | [FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) |
+| `clip_l.safetensors` | `models/text_encoders/` (or legacy `models/clip/`) | [FLUX text encoders](https://huggingface.co/comfyanonymous/flux_text_encoders) |
+| `t5xxl_fp16.safetensors` | `models/text_encoders/` (or legacy `models/clip/`) | [FLUX text encoders](https://huggingface.co/comfyanonymous/flux_text_encoders) |
+| `ae.safetensors` | `models/vae/` | [FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) |
+
+Open Files and versions on the linked model repositories and download the exact filenames. Hugging Face may require sign-in and acceptance of the FLUX.1-dev license. Allow several tens of GB of disk space. Review model licenses before use or distribution. Model weights are not included here.
+
+The supplied workflow uses full FLUX.1-dev weights with runtime `weight_dtype: fp8_e4m3fn` and the FP16 T5 encoder. Do not substitute a prequantized checkpoint merely because the runtime uses FP8. Restart ComfyUI or refresh its model list after copying files. The Python renderer uses the supplied API graph directly; no template or workflow needs to remain open in the UI.
 
 ### 3. Start ComfyUI and choose a starter image
 
