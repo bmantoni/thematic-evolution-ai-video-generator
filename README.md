@@ -2,7 +2,7 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through a local ComfyUI server. Each processed frame becomes the input to the next iteration.
 
-**Status:** Pre-V1 development baseline (`chain_flux_v3.py`). Controlled thematic transitions and stable zoom have been demonstrated in local experiments. Neural frame interpolation, checkpoint/resume and longer-duration validation remain planned.
+**Status:** Pre-V1 development baseline (`chain_flux_v3.py`). Controlled thematic transitions and stable zoom have been demonstrated. Local V4/V5 prototypes additionally validate RIFE interpolation, adaptive denoise and zoom with pan; these newer source files may still need to be pushed. The V3 quick start below remains the repository baseline. Checkpoint/resume and longer-duration validation remain planned.
 
 ## Setup
 
@@ -104,9 +104,62 @@ Timeline events take effect at the first generated frame at or after their times
 
 The supplied workflow defaults to 20 steps, CFG 1, Euler sampler, simple scheduler and denoise 0.3. Changing generation FPS also changes the number of zoom and diffusion iterations per second.
 
+## V4/V5 local prototype parameters
+
+These controls require the corresponding newer engine script, not V3.
+
+| Setting | Meaning |
+| --- | --- |
+| `pan_x` (V5) | Persistent horizontal camera displacement per generated frame, as a fraction of source width; negative left, positive right; default 0 |
+| `pan_y` (V5) | Persistent vertical camera displacement per generated frame, as a fraction of source height; negative up, positive down; default 0 |
+| `adaptive_denoise` (V4+) | Optional top-level nonlinear denoise envelope; disabled preserves legacy behavior |
+| `interpolation` (V4/V5) | Optional top-level RIFE postprocessing configuration |
+
+### Camera pan (V5)
+
+Example timeline event:
+
+```json
+{"seconds": 0, "zoom": 1.015, "rotation": 0, "pan_x": 0, "pan_y": -0.005}
+```
+
+This moves the camera upward by 0.5% of source height per generated frame while zooming. Set either pan axis to zero to stop movement on that axis. Positive camera motion moves visible content in the opposite direction.
+
+For zero rotation, the nominal per-axis pan margin that keeps the sampled viewport inside the previous image is (1 - 1/zoom)/2. At zoom 1.015 this is approximately 0.00739 (0.739%). Rotation can reduce the available margin. The upward example has been validated qualitatively.
+
+**Experimental boundary warning:** If pan exceeds the available zoom margin, or if rotation exposes areas outside the previous image, the affine transform uses reflected padding. This is not true outpainting. FLUX may reinterpret the reflected region into convincing new detail, or may introduce mirrored structures, seams or recursive artifacts. Behavior outside the margin is unvalidated; experiment rather than assume it will fail or succeed. Pure pan at zoom 1 also exposes boundaries.
+
+### Adaptive denoise (V4+)
+
+```json
+"adaptive_denoise": {
+  "enabled": true,
+  "baseline": 0.3,
+  "threshold": 0.65,
+  "decay_rate": 6.0,
+  "exponent": 2.0,
+  "hold_seconds": 0.5
+}
+```
+
+For requested denoise d, baseline b, threshold c, decay rate k, exponent p, hold h and elapsed seconds t:
+
+    lambda(d) = k * (max(0, d-c)/(1-c))^p
+    effective(d,t) = b + (d-b)*exp(-lambda(d)*max(0,t-h))
+
+Use 0 <= c < 1, baseline in [0,1], nonnegative rate and hold, and positive exponent. Requests at or below threshold stay constant. Explicit denoise events restart the envelope; prompt-only events do not. At 4 FPS a 0.5-second hold preserves three peak samples. This is an open-loop heuristic, not measured image feedback. The tested configuration improved semantic continuity while retaining creative detail, but residual oscillation remains and generalization is under investigation.
+
+### Neural interpolation (local newer engines)
+
+```json
+"interpolation": {"enabled": true, "model": "rife-v4", "crf": 17}
+```
+
+Install [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases), with the model directory alongside the executable, and put the executable and FFmpeg on PATH. Interpolation converts generated frames to output FPS without replacing the original PNGs. RIFE can smooth motion but cannot reliably resolve competing semantic interpretations between source frames.
+
 ## How it works
 
-1. Python applies a centered affine zoom/rotation with reflected padding to the previous processed frame.
+1. Python applies an affine zoom/rotation (and pan in V5) with reflected padding to the previous processed frame.
 2. The transformed image is uploaded to ComfyUI and processed through FLUX img2img using the active storyboard settings.
 3. Pillow blends the transformed input and generated output: `mixed = (1 - blend) * transformed + blend * generated`.
 4. If color coherence is enabled, the mixed image is converted to YCbCr. Each chroma channel is histogram-matched independently toward the active reference using a cumulative-distribution lookup table, interpolated by the coherence strength. Y is left unchanged in YCbCr; RGB conversion and clipping can affect the final colors. This is statistical palette control, not per-pixel color matching or a geometric constraint.
@@ -118,13 +171,13 @@ Lower denoise and lower feedback blend generally favor stability. Higher values 
 
 Each run saves `starter.png`, `plan.json`, zero-indexed `frame_000000.png` onward, and `color_reference_XXXXXX.png` snapshots when reference events occur. FFmpeg produces `preview.mp4` if installed. ComfyUI also retains uploaded inputs and its raw generated outputs; monitor disk usage during long runs.
 
-- No neural frame interpolation or resume support yet.
+- V3 has no neural interpolation; newer local prototypes support RIFE. Resume support remains planned.
 - No zoom-out or arbitrary external palette reference events yet.
 - GPU inference is not guaranteed to be bitwise reproducible across environments.
 - Repeated generation can accumulate artifacts; high denoise/blend settings may destabilize the scene.
 
-Keep experiment storyboards, starter images, plans and representative frames for reproducibility. Do not commit model weights, private images or large render directories. Only publish media you have permission to distribute.
+V4/V5 also archive the input storyboard and record requested/effective denoise in the plan. Keep experiment storyboards, starter images, plans and representative frames for reproducibility. Do not commit model weights, private images or large render directories. Only publish media you have permission to distribute.
 
 ## Roadmap
 
-See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues) for RIFE interpolation, long-duration validation, checkpoint/resume, expanded storyboard documentation and a visual preset gallery with a conceptual stability map.
+See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues) for source integration, starter/palette validation, long-duration validation, checkpoint/resume, expanded storyboard documentation and a visual preset gallery with a conceptual stability map.
