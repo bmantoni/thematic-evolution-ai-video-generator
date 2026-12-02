@@ -1,6 +1,6 @@
 # Project context
 
-Snapshot: 2026-11-29. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
+Snapshot: 2026-12-02. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
 
 ## Objective
 
@@ -8,32 +8,32 @@ Create a local, storyboard-driven generative renderer for continuous psychedelic
 
 ## Current architecture
 
-The repository README identifies chain_flux_v3.py as the pre-V1 baseline. Python orchestrates a local ComfyUI FLUX.1-dev img2img API workflow (flux-fp16-image-to-image.json, FP8 runtime diffusion weights). Pillow handles camera transforms, blending and chroma correction. FFmpeg creates optional MP4 previews.
+V3 is the repository baseline; local V5 is the latest user-validated prototype (V4 adaptive denoise and V5 pan). Source integration must be verified separately. Python orchestrates a local ComfyUI FLUX.1-dev img2img API workflow (flux-fp16-image-to-image.json, FP8 runtime diffusion weights). Pillow handles camera transforms, blending and chroma correction. FFmpeg creates optional MP4 previews.
 
 Per generated frame:
-1. Apply centered affine zoom/rotation to the previous processed frame.
+1. Apply affine zoom/rotation/pan (pan in V5) to the previous processed frame.
 2. Run FLUX img2img with active storyboard settings.
 3. Blend transformed input and generated output: mixed = (1 - blend) * transformed + blend * generated.
 4. Apply optional YCbCr chroma histogram matching toward the active reference.
 5. Save the corrected frame and feed it back into the next iteration.
 
-The README documents persistent timeline settings and one-shot color_reference events (current/original). Supported controls include prompt, zoom, rotation, denoise, seed, seed_mode, feedback_blend, color_coherence, steps, cfg, sampler_name and scheduler. Timeline changes are steps rather than ramps.
+The README documents persistent timeline settings and one-shot color_reference events (current/original). Supported controls include prompt, zoom, rotation, denoise, seed, seed_mode, feedback_blend, color_coherence, steps, cfg, sampler_name and scheduler. Timeline changes are steps; V4+ optionally regulates effective denoise with a nonlinear decay envelope. V5 adds persistent pan_x/pan_y, fractions of source dimensions per generated frame. See README for signs and boundary warnings.
 
 Typical experimental baseline: 4 generation FPS, 24 output FPS, zoom 1.015, denoise 0.30, blend 0.50, coherence 0.80, random seed mode. This is a useful starting point, not a guarantee of stability.
 
-Outputs include starter.png, plan.json, generated PNG frames, reference snapshots and optional preview.mp4. Current 24 FPS preview repeats frames; neural interpolation is planned.
+Outputs include starter.png, plan.json, generated PNG frames, reference snapshots and optional preview.mp4. The preview repeats frames; local newer engines also support RIFE interpolation, storyboard archiving and requested/effective denoise logging.
 
 ## Workstreams
 
 - Recursive FLUX renderer: primary development path. Stable zoom and qualitative thematic transitions demonstrated.
 - Video-model research: earlier WAN camera-conditioned clip chaining exposed accumulated degradation. Retain as comparative research, not the primary architecture.
-- Postprocessing: upscaling tested qualitatively; neural interpolation (RIFE) remains planned.
+- Postprocessing: upscaling tested qualitatively; neural interpolation (RIFE) validated locally; it does not resolve semantic instability.
 - Creative research: study visual techniques and aesthetic references to inform future experiments without assuming how other artists implement them.
 - Publishing: document the engineering journey, capture authentic experiment evidence and eventually create a visually rich technical article for a separate personal site.
 
 ## Near-term priorities
 
-Use the GitHub issue backlog as the task tracker. README-listed priorities include RIFE interpolation, long-duration validation, checkpoint/resume, expanded storyboard documentation and a visual preset gallery with a conceptual stability map. Verify current issue status before implementing.
+Use the GitHub issue backlog as the task tracker. README-listed priorities include source integration, new-starter and palette validation (#14), long-duration validation, checkpoint/resume, expanded storyboard documentation and a visual preset gallery with a conceptual stability map. Verify current issue status before implementing.
 
 Additional proposed publishing infrastructure (not implemented): a capture utility that creates compact web previews, contact sheets, comparison media and a manifest for selected experiments.
 
