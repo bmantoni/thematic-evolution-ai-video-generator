@@ -141,9 +141,9 @@ Timeline events take effect at the first generated frame at or after their times
 | `prompt` | Description of desired visual structures |
 | `zoom` | Per-frame centered zoom factor, at least 1 (default 1.015) |
 | `rotation` | Per-frame rotation in degrees (default 0) |
-| `denoise` | Img2img transformation strength, 0–1 |
-| `feedback_blend` | Fraction of generated image incorporated, 0–1 (default 1) |
-| `color_coherence` | Chroma matching strength, 0–1 (default 0) |
+| `denoise` | Img2img transformation strength, 0–1; higher allows more radical reinterpretation |
+| `feedback_blend` | Fraction of the new FLUX image incorporated, 0–1 (default 1); higher accepts more new information |
+| `color_coherence` | Chroma matching strength, 0–1 (default 0); higher pulls colors more strongly toward the active reference |
 | `color_reference` | `current` captures latest completed frame; `original` restores starter |
 | `seed` | Unsigned 64-bit base seed |
 | `seed_mode` | `fixed` (default), `increment`, or deterministic per-frame `random` |
@@ -154,6 +154,46 @@ Timeline events take effect at the first generated frame at or after their times
 | `interpolation` | Optional top-level RIFE postprocessing configuration |
 
 The supplied workflow defaults to 20 steps, CFG 1, Euler sampler, simple scheduler and denoise 0.3. Changing generation FPS also changes the number of camera and diffusion iterations per second.
+
+### Tuning guide
+
+#### Creative freedom versus adoption
+
+Denoise controls how radically FLUX can reinterpret the camera-transformed previous frame. Feedback blend controls how much of that proposed reinterpretation is accepted into the recursive sequence.
+
+The blend is a pixel-wise weighted average:
+
+```text
+mixed = (1 - feedback_blend) * transformed_previous
+        + feedback_blend * generated_new
+```
+
+| Feedback blend | Previous image (camera-transformed) | New FLUX image |
+| --- | --- | --- |
+| 0.00 | 100% | 0% |
+| 0.25 | 75% | 25% |
+| 0.50 | 50% | 50% |
+| 0.75 | 25% | 75% |
+| 1.00 | 0% | 100% |
+
+These percentages describe pixel weights, not the fraction of semantic content retained. The new FLUX image is itself conditioned on the transformed previous frame.
+
+| Denoise | Feedback blend | Expected behavior |
+| --- | --- | --- |
+| Low | Low | Strong continuity; slow accumulation of new detail |
+| Low | High | More complete adoption of relatively small changes |
+| High | Low | Creative proposals incorporated conservatively; pixel blending may soften incompatible structures |
+| High | High | Rapid, potentially radical evolution; increased risk of semantic oscillation |
+
+A tested stable starting point is denoise 0.30, feedback blend 0.50 and color coherence 0.80, with random seed mode and zoom 1.015 at 4 generation FPS. These are qualitative tuning tendencies, not universal stability boundaries.
+
+#### Palette control and consolidation
+
+Color coherence is applied **after** feedback blending. Increasing it pulls the mixed frame's chroma distribution toward the active reference. Even at feedback blend 1.0, palette correction still applies. Reduce coherence to permit greater palette evolution, or use a `color_reference: "current"` event to anchor the palette to the latest completed frame.
+
+For stronger thematic transitions, increase denoise to encourage novel structures, then reduce it to consolidate the emerging concept. Adaptive denoise (described below) automates this decay for requests above its threshold. Sustained high denoise can produce competing interpretations across successive frames; interpolation alone cannot reliably fix that instability.
+
+When tuning, change one control at a time where practical and keep the starter image, seed sequence and other storyboard settings fixed. Inspect generated PNGs as well as interpolated video to distinguish generation instability from interpolation artifacts.
 
 ### Camera pan
 
