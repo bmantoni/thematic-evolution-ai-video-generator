@@ -1,9 +1,9 @@
 {
-  "start_image": "fibnacci-brigher-1.png",
+  "start_image": "carbon-fiber-woman.png",
   "duration": 25,
   "generation_fps": 4,
   "output_fps": 24,
-  "output": "organic_adaptive_denoise_fasterdecayshorterhold",
+  "output": "cf-woman_1",
   "interpolation": {
     "enabled": true,
     "model": "rife-v4",
@@ -12,10 +12,12 @@
   "timeline": [
     {
       "seconds": 0.0,
-      "prompt": "Intricate recursive fractal architecture, precision-machined bronze and silver metallic surfaces, microscopic geometric details, physically realistic materials, sharp structural edges, restrained bronze and silver color palette, deep shadows, realistic specular reflections.",
-      "denoise": 0.3,
+      "prompt": "A carbon fiber woman, crystal latticework, infinte facets within crystals, physically realistic materials, rich deep colors, dramatic blues, deep shadows, realistic specular reflections.",
+      "denoise": 0.45,
       "zoom": 1.015,
       "rotation": 0,
+      "pan_x": 0.0,
+      "pan_y": -0.005,
       "seed_mode": "random",
       "color_coherence": 0.8,
       "feedback_blend": 0.5,
@@ -27,8 +29,8 @@
     },
     {
       "seconds": 5.0,
-      "prompt": "Intricate bronze mechanical ribs intertwined with living emerald vines, branching organic tendrils, delicate leaf veins, recursive botanical geometry, realistic metallic and organic textures, microscopic structural details.",
-      "denoise": 0.55,
+      "prompt": "A carbon fiber woman, crystal latticework, infinte facets within crystals, physically realistic materials, rich deep colors, dramatic blues, deep shadows, realistic specular reflections",
+      "denoise": 0.6,
       "zoom": 1.015,
       "rotation": 0,
       "seed_mode": "random",
@@ -42,8 +44,8 @@
     },
     {
       "seconds": 10.0,
-      "prompt": "Immense organic fractal architecture composed of intertwined emerald vines, translucent crystalline leaves, luminous golden filaments, intricate botanical structures within structures, extraordinary microscopic detail, photorealistic materials.",
-      "denoise": 0.65,
+      "prompt": "Open blue eyes, biomechanical wings, fantasy, azure and cornflower colors, colorful palette, deep shadows, realistic specular reflections.",
+      "denoise": 0.68,
       "zoom": 1.015,
       "rotation": 0,
       "seed_mode": "random",
@@ -57,7 +59,7 @@
     },
     {
       "seconds": 15.0,
-      "prompt": "Intricate, fluidic plasma flowing through intertwined golden vines, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting",
+      "prompt": "Open blue eyes, biomechanical wings, fantasy, azure and cornflower colors, colorful palette, deep shadows, realistic specular reflections",
       "denoise": 0.68,
       "zoom": 1.015,
       "rotation": 0,
@@ -72,7 +74,7 @@
     },
     {
       "seconds": 20.0,
-      "prompt": "Intricate, fluidic plasma flowing through intertwined veins, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting",
+      "prompt": "Open blue eyes, biomechanical wings, infinite fractal complexity, fine detail, geometric patterns, fantasy, azure and cornflower colors, colorful palette, deep shadows, realistic specular reflections, wildflowers, luminous sunlight, intricate botanical vines, extraordinary microscopic detail, photorealistic materials",
       "denoise": 0.8,
       "zoom": 1.015,
       "rotation": 0,
@@ -88,7 +90,7 @@
     },
     {
       "seconds": 22.0,
-      "prompt": "Bright energetic plasma flowing through intertwined veins into a central nexus, radiating energy, shoots of purple and gold energy pulsing through filaments, realistic textures, dramatic lighting",
+      "prompt": "Open blue eyes, infinite fractal complexity, fine detail, geometric patterns, fantasy, azure and cornflower colors, colorful palette, deep shadows, realistic specular reflections, luminous sunlight, biomechanical vines, extraordinary microscopic detail, photorealistic materials",
       "denoise": 0.3,
       "zoom": 1.015,
       "rotation": 0,
