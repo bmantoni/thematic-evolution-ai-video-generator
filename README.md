@@ -10,7 +10,8 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 
 - Python 3.12 (the development environment).
 - A working local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) installation with FLUX support and a compatible GPU. Development has used an NVIDIA RTX 5070 Ti Laptop GPU with 12 GB VRAM; performance depends on memory, resolution and offloading.
-- [FFmpeg](https://ffmpeg.org/download.html) on PATH for MP4 previews (optional for PNG-only rendering).
+- [FFmpeg](https://ffmpeg.org/download.html) on PATH for MP4 previews (optional for PNG-only rendering; required for integrated interpolation).
+- [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled in a newer engine (see setup step 4).
 - The repository files `chain_flux_v3.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON.
 
 Install the renderer's Python dependency from the repository directory (PowerShell):
@@ -42,6 +43,35 @@ The workflow loads FLUX.1-dev with runtime `weight_dtype: fp8_e4m3fn`, despite t
 Launch ComfyUI normally and leave it running at `http://127.0.0.1:8188`. For Windows portable installations, use the appropriate NVIDIA launch script. Open the address in a browser to confirm the server is running.
 
 Choose an RGB-compatible starter image. Set `start_image` in the storyboard to its local path, a path relative to the storyboard, or a filename in ComfyUI's input directory. The example below assumes `starter.png` is available. The renderer fits the image to dimensions divisible by 16.
+
+### 4. Install RIFE for neural frame interpolation (optional)
+
+Required when using a newer renderer with `interpolation.enabled: true`. Not required for PNG-only generation or the ordinary repeated-frame preview. RIFE is a standalone executable, not a Python package.
+
+Windows setup (the locally tested approach):
+
+1. Download the Windows portable archive from the [rife-ncnn-vulkan releases](https://github.com/nihui/rife-ncnn-vulkan/releases).
+2. Extract the entire archive to a permanent directory, for example `C:\Tools\rife-ncnn-vulkan`.
+3. Keep the `rife-v4` model directory alongside `rife-ncnn-vulkan.exe`. Do not move the executable away from its model files.
+4. Add the directory containing the executable to your Windows user PATH (Edit environment variables for your account → Path → New).
+5. Open a new PowerShell window and verify that both RIFE and FFmpeg are available:
+
+```powershell
+Get-Command rife-ncnn-vulkan.exe
+rife-ncnn-vulkan.exe -h
+ffmpeg -version
+Test-Path (Join-Path (Split-Path (Get-Command rife-ncnn-vulkan.exe).Source) "rife-v4")
+```
+
+The final command should return `True`. RIFE uses Vulkan; a compatible GPU and driver are required. For Linux, use the corresponding release and make its executable available on PATH; the integrated workflow has been validated locally on Windows, not Linux.
+
+Enable interpolation by adding this top-level object to your storyboard (requires the newer engine, not V3):
+
+```json
+"interpolation": {"enabled": true, "model": "rife-v4", "crf": 17}
+```
+
+With generation FPS 4 and output FPS 24, the renderer uses RIFE to generate intermediate frames and FFmpeg to encode the interpolated video. Original generated PNGs are retained. See the neural interpolation parameter section below for limitations.
 
 ## Quick start
 
