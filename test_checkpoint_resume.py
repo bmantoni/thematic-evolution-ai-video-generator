@@ -1,0 +1,211 @@
+"""Regression tests for interrupted generation and independent interpolation."""
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+from PIL import Image
+
+import chain_flux_v5 as renderer
+import checkpoint_store
+import interpolate_frames
+
+WORKFLOW = Path(renderer.__file__).with_name('flux-fp16-image-to-image.json')
+
+
+def png_bytes(image):
+    stream = io.BytesIO()
+    image.save(stream, format='PNG')
+    return stream.getvalue()
+
+
+class FakeComfy:
+    def __init__(self, interrupt_at=None):
+        self.interrupt_at = interrupt_at
+        self.samplers = []
+        self.prompts = []
+        self.input = None
+
+    def request(self, request, timeout):
+        path = urlsplit(request.full_url).path
+        if path == '/upload/image':
+            payload = request.data.split(b'\r\n\r\n', 1)[1]
+            self.input = Image.open(io.BytesIO(payload)).convert('RGB')
+            return io.BytesIO(b'{"name":"input.png"}')
+        if path == '/prompt':
+            if len(self.samplers) == self.interrupt_at:
+                raise KeyboardInterrupt
+            graph = json.loads(request.data)['prompt']
+            self.samplers.append(graph['56:52']['inputs'])
+            self.prompts.append(graph['56:51']['inputs']['text'])
+            return io.BytesIO(b'{"prompt_id":"job"}')
+        if path == '/history/job':
+            return io.BytesIO(b'{"job":{"outputs":{"9":{"images":[{"filename":"raw.png"}]}}}}')
+        if path == '/view':
+            sampler = self.samplers[-1]
+            tone = sampler['seed'] % 256, round(sampler['denoise'] * 255), 180
+            result = Image.blend(self.input, Image.new('RGB', self.input.size, tone), .75)
+            return io.BytesIO(png_bytes(result))
+        raise AssertionError(path)
+
+
+class RenderTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix='flux-checkpoint-test-'))
+        self.starter = self.root / 'input.png'
+        Image.new('RGB', (32, 32), (120, 30, 70)).save(self.starter)
+        self.storyboard = self.root / 'test.json'
+        self.config = {
+            'start_image': str(self.starter),
+            'duration': 2, 'generation_fps': 4, 'output_fps': 24,
+            'adaptive_denoise': {'enabled': True, 'hold_seconds': .25},
+            'timeline': [
+                {'seconds': 0, 'seed': 123, 'seed_mode': 'fixed', 'color_coherence': .7},
+                {'seconds': .25, 'seed_mode': 'increment', 'denoise': .85, 'prompt': 'geometry'},
+                {'seconds': .5, 'seed_mode': 'random', 'color_reference': 'current'},
+                {'seconds': 1, 'prompt': 'spirals', 'pan_y': -.005},
+                {'seconds': 1.5, 'color_reference': 'original'},
+            ],
+        }
+        self.save_config()
+
+    def save_config(self):
+        self.storyboard.write_text(json.dumps(self.config), encoding='utf-8')
+
+    def render(self, output, *, resume=False, interrupt_at=None):
+        api = FakeComfy(interrupt_at)
+        args = ['chain_flux_v5.py', '--storyboard', str(self.storyboard),
+                '--workflow', str(WORKFLOW), '--output', str(output)]
+        if resume:
+            args.append('--resume')
+        with patch.object(sys, 'argv', args), patch.object(renderer.shutil, 'which', return_value=None), \
+                patch.object(renderer.urllib.request, 'urlopen', side_effect=api.request):
+            renderer.main()
+        return api
+
+    def frames(self, output):
+        return [path.read_bytes() for path in sorted(output.glob('frame_*.png'))]
+
+    def test_resume_before_and_after_palette_events_matches_uninterrupted(self):
+        baseline = self.root / 'baseline'
+        expected = self.render(baseline)
+        for stop in (0, 2, 3, 5, 6, 7):
+            with self.subTest(stop=stop):
+                output = self.root / f'interrupted-{stop}'
+                with self.assertRaises(KeyboardInterrupt):
+                    self.render(output, interrupt_at=stop)
+                before = [(path, path.stat().st_mtime_ns) for path in output.glob('frame_*.png')]
+                actual = self.render(output, resume=True)
+                self.assertEqual(actual.samplers, expected.samplers[stop:])
+                self.assertEqual(actual.prompts, expected.prompts[stop:])
+                self.assertEqual(self.frames(output), self.frames(baseline))
+                self.assertEqual([path.stat().st_mtime_ns for path, _ in before],
+                                 [mtime for _, mtime in before])
+
+    def test_recovers_png_staged_before_publication(self):
+        output = self.root / 'pending'
+        real_publish = checkpoint_store.publish
+
+        def interrupt(source, target):
+            if target.name == 'frame_000002.png':
+                raise KeyboardInterrupt
+            real_publish(source, target)
+
+        with patch.object(checkpoint_store, 'publish', side_effect=interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.render(output)
+        self.assertFalse((output / 'frame_000002.png').exists())
+        self.assertEqual(len(self.render(output, resume=True).samplers), 5)
+        self.assertEqual(len(self.frames(output)), 8)
+
+    def test_corrupt_tail_is_preserved_and_regenerated(self):
+        output = self.root / 'corrupt'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(output, interrupt_at=3)
+        (output / 'frame_000002.png').write_bytes(b'incomplete')
+        self.assertEqual(len(self.render(output, resume=True).samplers), 6)
+        self.assertEqual(len(self.frames(output)), 8)
+        [quarantined] = (output / '.checkpoint').glob('quarantine-*-frame_000002.png')
+        self.assertEqual(quarantined.read_bytes(), b'incomplete')
+
+    def test_interior_corruption_preserves_later_frames(self):
+        output = self.root / 'interior'
+        self.render(output)
+        (output / 'frame_000002.png').write_bytes(b'incomplete')
+        before = self.frames(output)
+        with self.assertRaisesRegex(ValueError, 'Invalid frame 2'):
+            self.render(output, resume=True)
+        self.assertEqual(self.frames(output), before)
+
+    def test_existing_outputs_and_configuration_are_protected(self):
+        output = self.root / 'existing'
+        self.render(output)
+        before = self.frames(output)
+        with self.assertRaises(FileExistsError):
+            self.render(output)
+        self.config['timeline'][0]['seed'] += 1
+        self.save_config()
+        with self.assertRaisesRegex(ValueError, 'Incompatible resume configuration: plan'):
+            self.render(output, resume=True)
+        self.assertEqual(self.frames(output), before)
+
+    def test_missing_frame_with_later_outputs_is_rejected(self):
+        output = self.root / 'gap'
+        self.render(output)
+        path = output / 'frame_000002.png'
+        path.rename(output / 'held.png')
+        with self.assertRaisesRegex(ValueError, 'Invalid frame 2'):
+            self.render(output, resume=True)
+        self.assertFalse(path.exists())
+
+    def test_interpolation_can_retry_after_rife_or_ffmpeg_failure(self):
+        for failed_stage in ('rife', 'ffmpeg'):
+            with self.subTest(stage=failed_stage):
+                output = self.root / f'interpolation-{failed_stage}'
+                self.render(output)
+                before = self.frames(output)
+                rife = self.root / 'rife.exe'
+                rife.touch()
+                (self.root / 'rife-v4').mkdir(exist_ok=True)
+                args = ['interpolate_frames.py', str(output), '--rife', str(rife)]
+                failure = [failed_stage]
+
+                def run(command, **kwargs):
+                    stage = 'rife' if command[0] == str(rife) else 'ffmpeg'
+                    if stage == 'rife':
+                        target = Path(command[command.index('-o') + 1])
+                        count = int(command[command.index('-n') + 1])
+                        self.assertEqual(count, 48)
+                        if failure == ['rife']:
+                            count = 1
+                        for index in range(1, count + 1):
+                            (target / f'{index:08d}.png').touch()
+                    else:
+                        Path(command[-1]).write_bytes(b'encoded')
+                    if failure == [stage]:
+                        failure.clear()
+                        raise subprocess.CalledProcessError(1, command)
+
+                with patch.object(sys, 'argv', args), patch.object(interpolate_frames.shutil, 'which', return_value='ffmpeg'), \
+                        patch.object(interpolate_frames.subprocess, 'run', side_effect=run):
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        interpolate_frames.main()
+                    self.assertEqual(list(output.glob('*.mp4')), [])
+                    interpolate_frames.main()
+                    (output / 'frame_000000.png').write_bytes(b'corrupt')
+                    with self.assertRaises(SystemExit):
+                        interpolate_frames.main()
+                    (output / 'frame_000000.png').write_bytes(before[0])
+                [video] = output.glob('*.mp4')
+                self.assertEqual(video.read_bytes(), b'encoded')
+                self.assertEqual(self.frames(output), before)
+
+
+if __name__ == '__main__':
+    unittest.main()
+
