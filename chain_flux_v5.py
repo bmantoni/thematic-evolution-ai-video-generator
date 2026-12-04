@@ -1,6 +1,7 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
 import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
 from PIL import Image, ImageOps
+from checkpoint_store import Checkpoint, publish, read_png, run_lock, signature, write_json
 
 def stabilize(generated, transformed, reference, blend, coherence):
     """Blend new detail, then partially match active reference chroma histograms in YCbCr space."""
@@ -42,11 +43,26 @@ def effective_denoise(requested, elapsed, c):
     return c['baseline'] + (requested-c['baseline'])*math.exp(-rate*max(0,elapsed-c['hold_seconds']))
 
 
+def fit_starter(source):
+    with Image.open(source) as image:
+        rgb = image.convert('RGB')
+    size = (rgb.width // 16 * 16, rgb.height // 16 * 16)
+    return ImageOps.fit(rgb, size, Image.Resampling.LANCZOS)
+
+
+def checkpoint_image(checkpoint, index, original):
+    return original if index < 0 else read_png(checkpoint.frame(index), original.size)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--workflow',default='flux-fp16-image-to-image.json'); p.add_argument('--storyboard',required=True)
     p.add_argument('--image'); p.add_argument('--output'); p.add_argument('--server',default='http://127.0.0.1:8188'); p.add_argument('--dry-run',action='store_true')
+    p.add_argument('--resume', action='store_true', help='Continue an existing checkpointed run')
+    p.add_argument('--skip-interpolation', action='store_true', help='Skip RIFE; retry it separately')
     a=p.parse_args(); base=a.server.rstrip('/')
+    if a.resume and a.dry_run:
+        p.error('--resume and --dry-run cannot be combined')
     def req(path,data=None,headers=None):
         with urllib.request.urlopen(urllib.request.Request(base+path,data=data,headers=headers or {}),timeout=120) as r: return r.read()
     def post(path,obj): return json.loads(req(path,json.dumps(obj).encode(),{'Content-Type':'application/json'}))
@@ -61,6 +77,7 @@ def main():
     if not isinstance(interpolation, dict): raise ValueError('interpolation must be an object')
     enabled=interpolation.get('enabled', False)
     if not isinstance(enabled, bool): raise ValueError('interpolation.enabled must be boolean')
+    enabled = enabled and not a.skip_interpolation
     interp_script=pathlib.Path(__file__).resolve().with_name('interpolate_frames.py')
     interp_args=[]
     if enabled:
@@ -108,47 +125,101 @@ def main():
         for i,v in enumerate(plan): print(i,round(i/fps,3),v)
         if enabled: print("Interpolation enabled:", interp_args)
         return
-    out=pathlib.Path(a.output or s.get('output','recursive_test')); out.mkdir(parents=True,exist_ok=False)
-    shutil.copyfile(a.storyboard, out/'storyboard.json')
-    (out/'run_config.json').write_text(json.dumps(dict(storyboard=s, image_override=a.image, workflow=a.workflow, output=str(out)), indent=2))
-    source=a.image or s.get('start_image') or w['56:57']['inputs']['image']; path=pathlib.Path(source)
+    out = pathlib.Path(a.output or s.get('output', 'recursive_test'))
+    source = a.image or s.get('start_image') or w['56:57']['inputs']['image']
+    path = pathlib.Path(source)
     if not path.is_file():
-        relative=pathlib.Path(a.storyboard).parent/path
-        if relative.is_file(): path=relative
-    im=Image.open(path if path.is_file() else io.BytesIO(view(path.name,str(path.parent).replace('\\','/') if str(path.parent)!='.' else ''))).convert('RGB')
-    size=(im.width//16*16,im.height//16*16); im=ImageOps.fit(im,size,Image.Resampling.LANCZOS)
-    original=im.copy(); reference=original.copy(); im.save(out/'starter.png'); (out/'plan.json').write_text(json.dumps(plan,indent=2))
-    for i,v in enumerate(plan):
-        if 'color_reference' in v:
-            reference=(im if v['color_reference']=='current' else original).copy()
-            reference.save(out/f'color_reference_{i:06d}.png')
-            print(f'Color reference: {v["color_reference"]} at {i/fps:.2f}s',flush=True)
-        z=v['zoom']; width,height=im.size
-        # Inverse affine transform: pan is camera displacement in source-image axes.
-        # Reflected padding covers exposed boundaries for rotation and pan.
-        tiled=Image.new('RGB',(width*3,height*3))
-        for x in range(3):
-            for y in range(3):
-                tile=im if x==1 else ImageOps.mirror(im); tile=tile if y==1 else ImageOps.flip(tile); tiled.paste(tile,(x*width,y*height))
-        angle=math.radians(v['rotation']); c=math.cos(angle)/z; sn=math.sin(angle)/z
-        transformed=tiled.transform(size,Image.Transform.AFFINE,(c,sn,1.5*width-c*width/2-sn*height/2+v['pan_x']*width,-sn,c,1.5*height+sn*width/2-c*height/2+v['pan_y']*height),Image.Resampling.BICUBIC)
-        g=copy.deepcopy(w); g['56:57']['inputs']['image']=upload(transformed); g['56:51']['inputs']['text']=v['prompt']; g['56:52']['inputs'].update({k:v[k] for k in ('seed','denoise','steps','cfg','sampler_name','scheduler')}); g['9']['inputs']['filename_prefix']='recursive_flux/frame'
-        pid=post('/prompt',{'prompt':g})['prompt_id']; print(f'Frame {i+1}/{n}: {i/fps:.2f}s denoise={v["denoise"]}',flush=True)
-        deadline=time.monotonic()+3600
-        while time.monotonic()<deadline:
-            h=json.loads(req('/history/'+pid)).get(pid)
-            if h:
-                if h.get('status',{}).get('status_str')=='error': raise RuntimeError(str(h['status']))
-                images=h.get('outputs',{}).get('9',{}).get('images',[])
-                if images: break
-                if h.get('status',{}).get('completed'): raise RuntimeError('No output image')
-            time.sleep(2)
-        else: raise TimeoutError(pid)
-        r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output')); generated=Image.open(io.BytesIO(raw)).convert('RGB'); im=stabilize(generated,transformed,reference,v['feedback_blend'],v['color_coherence']); im.save(out/f'frame_{i:06d}.png')
-    if shutil.which('ffmpeg'):
-        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-framerate',str(fps),'-i',str(out/'frame_%06d.png'),'-vf',f'fps={outfps}','-c:v','libx264','-pix_fmt','yuv420p',str(out/'preview.mp4')],check=True)
-    if enabled:
-        print('Starting RIFE interpolation...',flush=True)
-        subprocess.run([sys.executable,str(interp_script),str(out.resolve()),*interp_args],check=True)
-    print('Done:',out)
+        relative = pathlib.Path(a.storyboard).parent / path
+        if relative.is_file():
+            path = relative
+
+    compatibility = {
+        'workflow': signature(w),
+        'plan': signature(plan),
+        'generation_fps': fps,
+        'duration': duration,
+        'output_fps': outfps,
+        'server': base,
+        'starter_source': source,
+        'adaptive_denoise': adaptive,
+    }
+    if a.resume:
+        if not out.is_dir():
+            p.error(f'Resume directory does not exist: {out}')
+    else:
+        out.mkdir(parents=True, exist_ok=False)
+    checkpoint = Checkpoint(out)
+    with run_lock(out):
+        if a.resume:
+            original, _ = checkpoint.load(compatibility)
+            if signature(json.loads((out / 'plan.json').read_text(encoding='utf-8'))) != compatibility['plan']:
+                raise ValueError('Archived plan checksum mismatch')
+            if signature(json.loads((out / 'workflow.json').read_text(encoding='utf-8'))) != compatibility['workflow']:
+                raise ValueError('Archived workflow checksum mismatch')
+            if path.is_file():
+                current_starter = fit_starter(path)
+                if current_starter.size != original.size or current_starter.tobytes() != original.tobytes():
+                    raise ValueError('Incompatible resume configuration: local starter pixels changed')
+            start = checkpoint.validate(n, recover=True)
+            print(f'Resuming with {start}/{n} verified generated frames', flush=True)
+        else:
+            shutil.copyfile(a.storyboard, out / 'storyboard.json')
+            write_json(out / 'run_config.json', dict(storyboard=s, image_override=a.image, workflow=a.workflow, output=str(out)))
+            write_json(out / 'plan.json', plan)
+            write_json(out / 'workflow.json', w)
+            original = fit_starter(path if path.is_file() else io.BytesIO(view(
+                path.name, path.parent.as_posix() if path.parent != pathlib.Path('.') else ''
+            )))
+            checkpoint.initialize(compatibility, original)
+            start = 0
+        size = original.size
+        im = checkpoint_image(checkpoint, start - 1, original)
+        reference = original
+        for index in range(start - 1, -1, -1):
+            event = plan[index].get('color_reference')
+            if event:
+                if event == 'current':
+                    reference = checkpoint_image(checkpoint, index - 1, original)
+                break
+        for i in range(start, n):
+            v = plan[i]
+            if 'color_reference' in v:
+                reference=(im if v['color_reference']=='current' else original).copy()
+                snapshot = out / f'color_reference_{i:06d}.png'
+                if not snapshot.exists():
+                    staged = out / f'.reference-{uuid.uuid4().hex}.png'
+                    reference.save(staged)
+                    publish(staged, snapshot)
+                print(f'Color reference: {v["color_reference"]} at {i/fps:.2f}s',flush=True)
+            z=v['zoom']; width,height=im.size
+            # Inverse affine transform: pan is camera displacement in source-image axes.
+            # Reflected padding covers exposed boundaries for rotation and pan.
+            tiled=Image.new('RGB',(width*3,height*3))
+            for x in range(3):
+                for y in range(3):
+                    tile=im if x==1 else ImageOps.mirror(im); tile=tile if y==1 else ImageOps.flip(tile); tiled.paste(tile,(x*width,y*height))
+            angle=math.radians(v['rotation']); c=math.cos(angle)/z; sn=math.sin(angle)/z
+            transformed=tiled.transform(size,Image.Transform.AFFINE,(c,sn,1.5*width-c*width/2-sn*height/2+v['pan_x']*width,-sn,c,1.5*height+sn*width/2-c*height/2+v['pan_y']*height),Image.Resampling.BICUBIC)
+            g=copy.deepcopy(w); g['56:57']['inputs']['image']=upload(transformed); g['56:51']['inputs']['text']=v['prompt']; g['56:52']['inputs'].update({k:v[k] for k in ('seed','denoise','steps','cfg','sampler_name','scheduler')}); g['9']['inputs']['filename_prefix']='recursive_flux/frame'
+            pid=post('/prompt',{'prompt':g})['prompt_id']; print(f'Frame {i+1}/{n}: {i/fps:.2f}s denoise={v["denoise"]}',flush=True)
+            deadline=time.monotonic()+3600
+            while time.monotonic()<deadline:
+                h=json.loads(req('/history/'+pid)).get(pid)
+                if h:
+                    if h.get('status',{}).get('status_str')=='error': raise RuntimeError(str(h['status']))
+                    images=h.get('outputs',{}).get('9',{}).get('images',[])
+                    if images: break
+                    if h.get('status',{}).get('completed'): raise RuntimeError('No output image')
+                time.sleep(2)
+            else: raise TimeoutError(pid)
+            r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output')); generated=Image.open(io.BytesIO(raw)).convert('RGB'); im=stabilize(generated,transformed,reference,v['feedback_blend'],v['color_coherence']); checkpoint.write_frame(i, im)
+        preview = out / 'preview.mp4'
+        if shutil.which('ffmpeg') and not preview.exists():
+            staged = out / f'.preview-{uuid.uuid4().hex}.mp4'
+            subprocess.run(['ffmpeg','-n','-hide_banner','-loglevel','error','-framerate',str(fps),'-i',str(out/'frame_%06d.png'),'-vf',f'fps={outfps}','-c:v','libx264','-pix_fmt','yuv420p',str(staged)],check=True)
+            publish(staged, preview)
+        if enabled:
+            print('Starting RIFE interpolation...',flush=True)
+            subprocess.run([sys.executable,str(interp_script),str(out.resolve()),*interp_args],check=True)
+        print('Done:',out)
 if __name__=='__main__': main()

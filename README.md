@@ -2,7 +2,7 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through a local ComfyUI server. Each processed frame becomes the input to the next iteration.
 
-**Status:** Pre-V1 development. The current renderer (`chain_flux_v5.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume and longer-duration validation remain planned.
+**Status:** Pre-V1 development. The current renderer (`chain_flux_v5.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The five-minute render remains pending.
 
 ## Setup
 
@@ -12,7 +12,7 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 - A working local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) installation with FLUX support and a compatible GPU. Development has used an NVIDIA RTX 5070 Ti Laptop GPU with 12 GB VRAM; performance depends on memory, resolution and offloading.
 - [FFmpeg](https://ffmpeg.org/download.html) on PATH for MP4 previews (optional for PNG-only rendering; required for integrated interpolation).
 - [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled (see setup step 4).
-- The repository files `chain_flux_v5.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON. Keep `interpolate_frames.py` alongside the renderer when using interpolation.
+- The repository files `chain_flux_v5.py`, `checkpoint_store.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON. Keep `interpolate_frames.py` alongside the renderer when using interpolation.
 
 Install the renderer's Python dependency from the repository directory (PowerShell):
 
@@ -124,9 +124,39 @@ python chain_flux_v5.py --storyboard storyboard_flux.json --dry-run
 python chain_flux_v5.py --storyboard storyboard_flux.json
 ```
 
-The output directory must not already exist. Use a new output name for each experiment, or override it with `--output`. Other options are `--image`, `--workflow` and `--server`. Run `python chain_flux_v5.py --help` for the CLI reference.
+A fresh render requires a new output directory. Set its name in the storyboard or pass `--output`. Other options are `--image`, `--workflow` and `--server`. Run `python chain_flux_v5.py --help` for the CLI reference.
 
 A ten-second render at 4 generation FPS produces 40 generated PNG frames. If FFmpeg is available, the script also produces a 24 FPS `preview.mp4` using repeated frames, not neural interpolation.
+
+## Resume an interrupted render
+
+Repeat the original command with `--resume`, using the same output directory and any original `--workflow`, `--image` and `--server` overrides.
+
+```powershell
+python chain_flux_v5.py --storyboard storyboard_flux.json --output stable_zoom_test --resume
+```
+
+Keep `checkpoint.json`, the hidden `.checkpoint` directory, the archived workflow and plan, `starter.png`, and the generated frames together. V5 verifies the PNGs and their checksums, restores the last frame and active palette, then continues with the original per-frame seed, storyboard settings and effective denoise. Resume checks the workflow, effective plan, timing, adaptive denoise settings, server URL and starter source. The saved starter supplies the pixels on resume, and an available local starter is checked for changes. Use the same models and ComfyUI environment for visual continuity.
+
+If the last frame has a valid staged PNG, resume publishes it and continues. If the last tracked frame is invalid, resume preserves the damaged artifacts under `.checkpoint` and regenerates that frame. A gap or invalid frame before later outputs stops resume so the dependent frames are preserved. An existing PNG without a checkpoint record also stops resume. Legacy render directories without checkpoints can still be used with standalone interpolation.
+
+### Retry interpolation independently
+
+Run the standalone interpolator against the completed render directory. It uses the saved generation and output rates by default. For custom settings, pass the original `--model`, `--crf` or `--rife` options as needed. If RIFE is unavailable during generation, use `--skip-interpolation` on the renderer and run interpolation later.
+
+```powershell
+python interpolate_frames.py stable_zoom_test --model rife-v4 --crf 17
+```
+
+An interpolation retry uses a new output name when a previous attempt left files. Generated PNGs and prior videos are preserved. Checkpointed runs must have a complete, verified frame sequence before interpolation can begin.
+
+### Verify checkpoint behavior
+
+```powershell
+python -B -m unittest -q
+```
+
+The automated tests use a deterministic simulated ComfyUI backend to compare interrupted and uninterrupted output. A local postprocessing smoke test used the installed RIFE and FFmpeg and verified 48 frames at 24 FPS from eight synthetic input frames. Live FLUX interruption and the full five-minute render remain pending.
 
 ## Storyboard basics
 
@@ -251,13 +281,12 @@ Lower denoise and lower feedback blend generally favor stability. Higher values 
 
 Each run saves `starter.png`, `plan.json`, zero-indexed `frame_000000.png` onward, and `color_reference_XXXXXX.png` snapshots when reference events occur. FFmpeg produces `preview.mp4` if installed. ComfyUI also retains uploaded inputs and its raw generated outputs; monitor disk usage during long runs.
 
-- Resume support remains planned.
 - No zoom-out or arbitrary external palette reference events yet.
 - GPU inference is not guaranteed to be bitwise reproducible across environments.
 - Repeated generation can accumulate artifacts; high denoise/blend settings may destabilize the scene.
 
-The renderer also saves `storyboard.json` and `run_config.json`, and records requested/effective denoise in the plan when adaptive denoise is enabled. Keep experiment storyboards, starter images, plans and representative frames for reproducibility. Do not commit model weights, private images or large render directories. Only publish media you have permission to distribute.
+The renderer also saves `storyboard.json`, `workflow.json`, `run_config.json` and checkpoint metadata, and records requested/effective denoise in the plan when adaptive denoise is enabled. Keep experiment storyboards, starter images, plans and representative frames for reproducibility. Do not commit model weights, private images or large render directories. Only publish media you have permission to distribute.
 
 ## Roadmap
 
-See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues) for guided setup, starter/palette validation, long-duration validation, checkpoint/resume, expanded storyboard documentation and a visual preset gallery with a conceptual stability map.
+See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues) for guided setup, starter/palette validation, long-duration validation, expanded storyboard documentation and a visual preset gallery with a conceptual stability map.

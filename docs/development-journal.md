@@ -144,3 +144,14 @@ User tested a dark crystalline human face as a new starter. Early runs preserved
 A subsequent experiment used explicit geometric transformation language (facial contours unfolding into nested spirals, cheekbones branching into crystalline architecture, eye sockets expanding into recursive tunnels), rather than repeatedly describing a woman with unusual skin. Suggested settings were denoise 0.82, blend 0.85, coherence 0.3, zoom 1.025, pan_y 0, with adaptive denoise enabled. The user confirmed that the revised approach freed the model from repeatedly generating faces and produced fascinating detailed geometries. Exact executed settings and source frames should be archived locally; the suggested settings are not independently verified as executed.
 
 Observation: distinguish textural, geometric and semantic evolution. Prompt direction and recursive adoption controls together can overcome subject persistence in at least this case. The user considers the engine successful across human and fractal starters. Palette-control isolation remains unverified. Next milestone: a roughly five-minute visual piece for an original completed music track; checkpoint/resume and long-duration validation should precede a costly full render.
+
+
+## 13. 2026-12-04 — Checkpoint and resume before the five-minute render
+
+The user reported validating controlled thematic evolution, facial geometry transformation, and a music-synchronized 30-second prototype with V5. The next target is a five-minute piece at 4 generated FPS, or about 1,200 generated frames.
+
+V5 now checkpoints each generated frame with a checksum and records the effective run configuration. Resume validates the frame sequence and restores the recursive input and active palette reference. The per-frame plan supplies the original seed, effective storyboard parameters and adaptive denoise envelope at the resume point. A verified staged frame can be published after interruption. A damaged final frame is retained for inspection and regenerated. An interior gap stops recovery to preserve dependent output. Interpolation can be retried from verified generated frames in a fresh output location.
+
+Verification on Windows: all seven automated tests passed with deterministic simulated ComfyUI responses. Resumed PNGs and sampler inputs matched the uninterrupted render across six interruption points around palette and timeline changes. Other cases covered interruption before publication, a corrupted final frame, an interior gap or corruption, configuration mismatch, existing-output protection, and failed RIFE or FFmpeg attempts. The installed RIFE and FFmpeg also processed eight synthetic checkpointed frames, and ffprobe confirmed a 48-frame, 24 FPS MP4.
+
+The automated comparison used simulated generation. ComfyUI did not respond on port 8188 during the run, so live FLUX recovery and the full five-minute render remain pending. Tracking issue: #5.
