@@ -1,0 +1,18 @@
+{
+  "music": {
+    "enabled": true,
+    "bpm": 134,
+    "beats_per_bar": 4,
+    "offset_seconds": 0,
+    "exclude_ranges": [[113.5, 121.5], [221.5, 230]],
+    "modulations": [
+      {"every_bars": 4, "effect": "saturation_pulse", "strength": 0.35, "decay_beats": 2},
+      {"every_bars": 8, "effect": "hue_pulse", "strength": 18, "decay_beats": 4},
+      {"every_bars": 16, "effect": "brightness_pulse", "strength": 0.18, "decay_beats": 2}
+    ],
+    "events": [
+      {"bar": 81, "effect": "hue_pulse", "strength": -25, "decay_beats": 4},
+      {"bar": 97, "effect": "hue_pulse", "strength": 30, "decay_beats": 4}
+    ]
+  }
+}

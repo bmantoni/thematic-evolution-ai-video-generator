@@ -1,10 +1,10 @@
 # Project context
 
-Snapshot: 2026-12-02. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
+Snapshot: 2026-12-05. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
 
 ## Objective
 
-Create a local, storyboard-driven generative renderer for continuous psychedelic visual evolution, with controllable geometry, transformation velocity, palette and thematic progression. The longer-term creative goal is visuals synchronized with music. Synchronization itself is not yet established as implemented.
+Create a local, storyboard-driven generative renderer for continuous psychedelic visual evolution, with controllable geometry, transformation velocity, palette and thematic progression. Musical synchronization is implemented as a separate pass on the finished video.
 
 ## Current architecture
 
@@ -23,17 +23,23 @@ Typical experimental baseline: 4 generation FPS, 24 output FPS, zoom 1.015, deno
 
 Outputs include starter.png, plan.json, generated PNG frames, reference snapshots and optional preview.mp4. The preview repeats frames; the renderer also supports RIFE interpolation, storyboard archiving and requested/effective denoise logging.
 
+### Independent post-render musical modulation
+
+After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `music_modulation.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
+
+The user validated the 134 BPM configuration against a complete five-minute render and reported excellent artistic results and synchronization. The initial gradual brightness and saturation crescendo was not perceptually effective and is tracked separately from the validated modulation stage.
+
 ## Workstreams
 
 - Recursive FLUX renderer: primary development path. Stable zoom and qualitative thematic transitions demonstrated.
 - Video-model research: earlier WAN camera-conditioned clip chaining exposed accumulated degradation. Retain as comparative research, not the primary architecture.
-- Postprocessing: upscaling tested qualitatively; neural interpolation (RIFE) validated locally; it does not resolve semantic instability.
+- Postprocessing: upscaling tested qualitatively; neural interpolation (RIFE) and independent beat-aligned modulation validated locally.
 - Creative research: study visual techniques and aesthetic references to inform future experiments without assuming how other artists implement them.
 - Publishing: document the engineering journey, capture authentic experiment evidence and eventually create a visually rich technical article for a separate personal site.
 
 ## Near-term priorities
 
-Use the GitHub issue backlog as the task tracker. README-listed priorities include guided setup (#15), new-starter and palette validation (#14), long-duration validation, checkpoint/resume, expanded storyboard documentation and a visual preset gallery with a conceptual stability map. Verify current issue status before implementing.
+Use the GitHub issue backlog as the task tracker. README-listed priorities include guided setup (#15), new-starter and palette validation (#14), custom musical crescendos, expanded storyboard documentation and a visual preset gallery with a conceptual stability map. Verify current issue status before implementing.
 
 Additional proposed publishing infrastructure (not implemented): a capture utility that creates compact web previews, contact sheets, comparison media and a manifest for selected experiments.
 

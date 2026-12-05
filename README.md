@@ -2,7 +2,7 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through a local ComfyUI server. Each processed frame becomes the input to the next iteration.
 
-**Status:** Pre-V1 development. The current renderer (`chain_flux_v5.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The five-minute render remains pending.
+**Status:** Pre-V1 development. The current renderer (`chain_flux_v5.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The independent musical modulation stage was user-validated on a five-minute render at 134 BPM.
 
 ## Setup
 
@@ -156,7 +156,7 @@ An interpolation retry uses a new output name when a previous attempt left files
 python -B -m unittest -q
 ```
 
-The automated tests use a deterministic simulated ComfyUI backend to compare interrupted and uninterrupted output. A local postprocessing smoke test used the installed RIFE and FFmpeg and verified 48 frames at 24 FPS from eight synthetic input frames. Live FLUX interruption and the full five-minute render remain pending.
+The automated tests use a deterministic simulated ComfyUI backend to compare interrupted and uninterrupted output. A local postprocessing smoke test used the installed RIFE and FFmpeg and verified 48 frames at 24 FPS from eight synthetic input frames. Live FLUX interruption recovery remains pending.
 
 ## Storyboard basics
 
@@ -266,6 +266,60 @@ Use 0 <= b <= c < 1, nonnegative rate and hold, and positive exponent. Requests 
 ```
 
 Install [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases), with the model directory alongside the executable, and put the executable and FFmpeg on PATH. Set `interpolation.rife` to the executable path if RIFE is not on PATH. Interpolation converts generated frames to output FPS without replacing the original PNGs. RIFE can smooth motion but cannot reliably resolve competing semantic interpretations between source frames.
+
+## Post-render musical modulation
+
+Run `modulate_video.py` on a finished constant-frame-rate video, typically the MP4 from RIFE. This stage uses the input video's FPS and applies effects independently to each frame. The source video and generated PNGs are preserved.
+
+Install the Python dependencies with `python -m pip install -r requirements.txt`. The modulation stage uses NumPy and OpenCV, and requires FFmpeg with H.264 encoding on PATH. ComfyUI and RIFE are unnecessary once you have the input MP4.
+
+```powershell
+# Preview the scheduled events and their output frame numbers.
+python modulate_video.py interpolated_24fps.mp4 --config music_modulation.json --dry-run
+
+# Encode a new video and use a separate audio master.
+python modulate_video.py interpolated_24fps.mp4 --config music_modulation.json --audio master.wav --output final_modulated.mp4
+
+# Run the regression suite. The video integration test uses FFmpeg.
+python -B -m unittest -q
+```
+
+`--output` defaults to a sibling file named `<input>_modulated.mp4`. The script refuses to replace an existing output. `--audio` supplies the first audio stream from a separate file starting at video time zero. If omitted, the script uses the first audio stream of the input video when present. Audio is encoded to AAC, padded if short, and trimmed to the video duration. `--crf` sets H.264 quality and defaults to 17.
+
+### Modulation configuration
+
+Pass a JSON object directly or under a top-level `music` key. The included `music_modulation.json` contains the validated 134 BPM settings.
+
+| Parameter | Meaning |
+| --- | --- |
+| `enabled` | Schedule effects when true (default). With false, the script still encodes video and audio. |
+| `bpm` | Positive tempo in beats per minute. |
+| `beats_per_bar` | Positive beats per bar, default 4. |
+| `offset_seconds` | Time of bar 1, default 0. |
+| `exclude_ranges` | Array of `[start, end]` pairs in seconds. Recurring onsets at or after the start and before the end are suppressed. |
+| `modulations` | Recurring rules with positive integer `every_bars`. The first onset is that many bars after the offset. |
+| `events` | One-off rules with absolute `seconds` or a one-based `bar`. When both are set, `seconds` takes precedence. |
+| `effect`, `strength` | Effect name and signed peak adjustment. Hue and rotation use degrees. Saturation, brightness and zoom use fractional adjustments. Zoom clamps to a minimum scale of 1. |
+| `attack_beats`, `decay_beats` | Linear rise and cosine decay in beats. Attack defaults to 0 for an immediate peak. Decay defaults to 2 and must be positive. |
+
+Available effects are `hue_pulse`, `saturation_pulse`, `brightness_pulse`, `zoom_pulse` and `rotation_pulse`. Onsets round to the nearest output frame. Overlapping effects of the same kind add together. A custom event replaces the same recurring effect at the same time and still fires inside an exclusion range.
+
+This example adds a recurring saturation pulse and a custom hue event:
+
+```json
+{
+  "music": {
+    "bpm": 134,
+    "beats_per_bar": 4,
+    "modulations": [
+      {"every_bars": 4, "effect": "saturation_pulse", "strength": 0.35, "decay_beats": 2}
+    ],
+    "events": [
+      {"bar": 81, "effect": "hue_pulse", "strength": -25, "decay_beats": 4}
+    ]
+  }
+}
+```
 
 ## How it works
 
