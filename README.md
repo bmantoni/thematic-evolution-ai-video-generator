@@ -11,17 +11,17 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 - Python 3.12 (the development environment).
 - A working local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) installation with FLUX support and a compatible GPU. Development has used an NVIDIA RTX 5070 Ti Laptop GPU with 12 GB VRAM; performance depends on memory, resolution and offloading.
 - [FFmpeg](https://ffmpeg.org/download.html) on PATH for MP4 previews (optional for PNG-only rendering; required for integrated interpolation).
-- [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled (see setup step 4).
+- [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled (see setup step 3).
 - The repository files `chain_flux_v5.py`, `checkpoint_store.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON. Keep `interpolate_frames.py` alongside the renderer when using interpolation.
 
-Install the renderer's Python dependency from the repository directory (PowerShell):
+Install the Python dependencies from the repository directory (PowerShell):
 
 ```powershell
 python -m pip install -r requirements.txt
 ffmpeg -version
 ```
 
-ComfyUI has its own Python/PyTorch environment; these requirements are for the standalone renderer only. No separate PyTorch installation is required by the renderer.
+ComfyUI has its own Python/PyTorch environment; these requirements are for the standalone renderer and modulation script. No separate PyTorch installation is required by the renderer.
 
 ### 2. Install ComfyUI and the required FLUX.1-dev models
 
@@ -55,13 +55,7 @@ Open Files and versions on the linked model repositories and download the exact 
 
 The supplied workflow uses full FLUX.1-dev weights with runtime `weight_dtype: fp8_e4m3fn` and the FP16 T5 encoder. Do not substitute a prequantized checkpoint merely because the runtime uses FP8. Restart ComfyUI or refresh its model list after copying files. The Python renderer uses the supplied API graph directly; no template or workflow needs to remain open in the UI.
 
-### 3. Start ComfyUI and choose a starter image
-
-Launch ComfyUI normally and leave it running at `http://127.0.0.1:8188`. For Windows portable installations, use the appropriate NVIDIA launch script. Open the address in a browser to confirm the server is running.
-
-Choose an RGB-compatible starter image. Set `start_image` in the storyboard to its local path, a path relative to the storyboard, or a filename in ComfyUI's input directory. The example below assumes `starter.png` is available. The renderer fits the image to dimensions divisible by 16.
-
-### 4. Install RIFE for neural frame interpolation (optional)
+### 3. Install RIFE for neural frame interpolation (optional)
 
 Required when using `interpolation.enabled: true`. Not required for PNG-only generation or the ordinary repeated-frame preview. RIFE is a standalone executable, not a Python package.
 
@@ -82,17 +76,17 @@ Test-Path (Join-Path (Split-Path (Get-Command rife-ncnn-vulkan.exe).Source) "rif
 
 The final command should return `True`. RIFE uses Vulkan; a compatible GPU and driver are required. For Linux, use the corresponding release and make its executable available on PATH; the integrated workflow has been validated locally on Windows, not Linux.
 
-Enable interpolation by adding this top-level object to your storyboard:
+The example storyboard below enables interpolation. RIFE generates intermediate frames for 24 FPS playback from the 4 FPS render and retains the original generated PNGs. See [Neural interpolation](#neural-interpolation) for configuration details.
 
-```json
-"interpolation": {"enabled": true, "model": "rife-v4", "crf": 17}
-```
+## Usage Instructions
 
-With generation FPS 4 and output FPS 24, the renderer uses RIFE to generate intermediate frames and FFmpeg to encode the interpolated video. Original generated PNGs are retained. See the neural interpolation parameter section below for limitations.
+### 1. Create or choose a starter image
 
-## Quick start
+Use an existing image of your choice or optionally generate one with a FLUX text-to-image workflow in ComfyUI. Save it as `starter.png` next to your storyboard, or set `start_image` to its local path, a path relative to the storyboard, or a filename in ComfyUI's input directory. The renderer accepts RGB-compatible images and fits them to dimensions divisible by 16.
 
-Save the following as `storyboard_flux.json` (or use an existing experiment storyboard):
+### 2. Create a storyboard
+
+Save the following as `storyboard_flux.json`, or use an existing storyboard. This example enables RIFE interpolation and adaptive denoise. The adaptive envelope applies when a timeline event requests denoise above `threshold`. The example's initial denoise of 0.3 stays constant.
 
 ```json
 {
@@ -101,6 +95,19 @@ Save the following as `storyboard_flux.json` (or use an existing experiment stor
   "output": "stable_zoom_test",
   "generation_fps": 4,
   "output_fps": 24,
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  },
+  "adaptive_denoise": {
+    "enabled": true,
+    "baseline": 0.3,
+    "threshold": 0.65,
+    "decay_rate": 6.0,
+    "exponent": 2.0,
+    "hold_seconds": 0.5
+  },
   "timeline": [
     {
       "seconds": 0,
@@ -117,7 +124,9 @@ Save the following as `storyboard_flux.json` (or use an existing experiment stor
 }
 ```
 
-Inspect the generation plan, then render:
+### 3. Start ComfyUI and render
+
+Launch ComfyUI, confirm that it is running at `http://127.0.0.1:8188`, and leave it open while rendering. From the repository directory, inspect the generation plan and then render.
 
 ```powershell
 python chain_flux_v5.py --storyboard storyboard_flux.json --dry-run
@@ -126,7 +135,18 @@ python chain_flux_v5.py --storyboard storyboard_flux.json
 
 A fresh render requires a new output directory. Set its name in the storyboard or pass `--output`. Other options are `--image`, `--workflow` and `--server`. Run `python chain_flux_v5.py --help` for the CLI reference.
 
-A ten-second render at 4 generation FPS produces 40 generated PNG frames. If FFmpeg is available, the script also produces a 24 FPS `preview.mp4` using repeated frames, not neural interpolation.
+The example produces 40 generated PNGs and `stable_zoom_test/interpolated_24fps.mp4`. FFmpeg also creates `preview.mp4` using repeated frames. If you skipped RIFE setup, set `interpolation.enabled` to `false` or pass `--skip-interpolation` to render without RIFE.
+
+### 4. Apply musical modulation (optional)
+
+Once the render is finished, use its interpolated MP4 as input to `modulate_video.py`. Set the tempo and offset in your modulation config to match your track. The included `music_modulation.json` is the validated 134 BPM example.
+
+```powershell
+python modulate_video.py stable_zoom_test/interpolated_24fps.mp4 --config music_modulation.json --dry-run
+python modulate_video.py stable_zoom_test/interpolated_24fps.mp4 --config music_modulation.json --audio master.wav --output stable_zoom_test/final_modulated.mp4
+```
+
+The dry run lists event times and output frame numbers. For the encode, replace `master.wav` with your audio file or omit `--audio` to use audio already in the input video, if present. Modulation writes a separate MP4 and can run with ComfyUI closed. See [Post-render musical modulation](#post-render-musical-modulation) for configuration and effect examples.
 
 ## Resume an interrupted render
 
