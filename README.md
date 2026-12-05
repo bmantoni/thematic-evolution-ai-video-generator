@@ -2,7 +2,7 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through a local ComfyUI server. Each processed frame becomes the input to the next iteration.
 
-**Status:** Pre-V1 development. The current renderer (`chain_flux_v5.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The independent musical modulation stage was user-validated on a five-minute render at 134 BPM.
+**Status:** V1.0.0. The current renderer (`chain_flux_v5.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The independent musical modulation stage was user-validated on a five-minute render at 134 BPM.
 
 ## Setup
 
@@ -86,7 +86,7 @@ Use an existing image of your choice or optionally generate one with a FLUX text
 
 ### 2. Create a storyboard
 
-Save the following as `storyboard_flux.json`, or use an existing storyboard. This example enables RIFE interpolation and adaptive denoise. The adaptive envelope applies when a timeline event requests denoise above `threshold`. The example's initial denoise of 0.3 stays constant.
+Start with `storyboard_flux.json`, included in the release package. The complete example is shown below. This example enables RIFE interpolation and adaptive denoise. The adaptive envelope applies when a timeline event requests denoise above `threshold`. The example's initial denoise of 0.3 stays constant.
 
 ```json
 {
@@ -123,6 +123,8 @@ Save the following as `storyboard_flux.json`, or use an existing storyboard. Thi
   ]
 }
 ```
+
+For a longer thematic example, use `storyboard_adaptive_benchmark.json` with your own `starter.png`. The starter influences the result.
 
 ### 3. Start ComfyUI and render
 
@@ -391,6 +393,15 @@ Each run saves `starter.png`, `plan.json`, zero-indexed `frame_000000.png` onwar
 - Repeated generation can accumulate artifacts; high denoise/blend settings may destabilize the scene.
 
 The renderer also saves `storyboard.json`, `workflow.json`, `run_config.json` and checkpoint metadata, and records requested/effective denoise in the plan when adaptive denoise is enabled. Keep experiment storyboards, starter images, plans and representative frames for reproducibility. Do not commit model weights, private images or large render directories. Only publish media you have permission to distribute.
+
+### Troubleshooting
+
+- For a ComfyUI connection or inference error, check the server address, terminal output and required model filenames. After resolving the error, use `--resume` with the same render settings and output directory.
+- If RIFE or FFmpeg fails, keep the generated PNGs and retry interpolation separately. For generation without RIFE, pass `--skip-interpolation`.
+- If resume reports an incompatible configuration, restore the original settings or start a new output directory. A missing or corrupt frame before later completed frames requires recovering the exact original frame before continuing.
+- Musical modulation assumes a constant frame rate and an audio master aligned to video time zero. Review the event schedule with `--dry-run` before encoding.
+
+The release package contains source, setup documentation, the ComfyUI API workflow, and example configurations. Supply your own starter image and audio. Download the required models and tools separately and review their terms before use. The FLUX.1-dev model is distributed under the [FLUX.1-dev Non-Commercial License](https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/LICENSE.md). RIFE NCNN Vulkan's source license is [MIT](https://github.com/nihui/rife-ncnn-vulkan/blob/master/LICENSE).
 
 ## Roadmap
 
