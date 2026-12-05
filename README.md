@@ -289,6 +289,10 @@ Install [rife-ncnn-vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases), 
 
 ## Post-render musical modulation
 
+![Timeline showing small impulses every four bars and taller impulses where the eight- and sixteen-bar effects coincide](docs/musical-impulse-timeline.svg)
+
+Bar 1 is the starting point. The first 4-bar impulse lands on bar 5, the first 8-bar impulse joins it on bar 9, and all three coincide on bar 17. The taller marks illustrate overlapping effects.
+
 Run `modulate_video.py` on a finished constant-frame-rate video, typically the MP4 from RIFE. This stage uses the input video's FPS and applies effects independently to each frame. The source video and generated PNGs are preserved.
 
 Install the Python dependencies with `python -m pip install -r requirements.txt`. The modulation stage uses NumPy and OpenCV, and requires FFmpeg with H.264 encoding on PATH. ComfyUI and RIFE are unnecessary once you have the input MP4.

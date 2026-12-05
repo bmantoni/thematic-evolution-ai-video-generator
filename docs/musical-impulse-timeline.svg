@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 208" role="img" aria-labelledby="title desc">
+  <title id="title">Musical impulses on a 4, 8, and 16-bar grid</title>
+  <desc id="desc">With bar 1 as the start, small pulses appear at bars 5, 13, 21 and 29. Two effects coincide at bars 9 and 25. All three coincide at bars 17 and 33.</desc>
+  <rect x="1" y="1" width="778" height="206" rx="14" fill="#f7f9fc" stroke="#d9e1ec"/>
+  <g font-family="system-ui, sans-serif" fill="#23354d">
+    <text x="34" y="32" font-size="17" font-weight="650">Recurring impulses on the musical grid</text>
+    <text x="119" y="66" font-size="14" fill="#334c80">Every 4 bars</text>
+    <text x="202" y="66" font-size="14" fill="#175c79">+ Every 8 bars</text>
+    <text x="370" y="66" font-size="14" fill="#6c3da0">+ Every 16 bars</text>
+    <line x1="50" y1="151" x2="751" y2="151" stroke="#aebbcf" stroke-width="1.5"/>
+    <text x="22" y="180" font-size="12">Bar</text>
+    <line x1="62" y1="152" x2="62" y2="159" stroke="#94a6be"/>
+    <text x="62" y="180" font-size="14" text-anchor="middle">1</text>
+    <line x1="145" y1="152" x2="145" y2="159" stroke="#94a6be"/>
+    <text x="145" y="180" font-size="14" text-anchor="middle">5</text>
+    <path d="M142 151 L145 125 C153 127 158 149 176 151 Z" fill="#5878b5" fill-opacity=".23" stroke="#5878b5" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="228" y1="152" x2="228" y2="159" stroke="#94a6be"/>
+    <text x="228" y="180" font-size="14" text-anchor="middle">9</text>
+    <path d="M225 151 L228 105 C236 107 241 149 259 151 Z" fill="#21829c" fill-opacity=".23" stroke="#21829c" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="311" y1="152" x2="311" y2="159" stroke="#94a6be"/>
+    <text x="311" y="180" font-size="14" text-anchor="middle">13</text>
+    <path d="M308 151 L311 125 C319 127 324 149 342 151 Z" fill="#5878b5" fill-opacity=".23" stroke="#5878b5" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="394" y1="152" x2="394" y2="159" stroke="#94a6be"/>
+    <text x="394" y="180" font-size="14" text-anchor="middle">17</text>
+    <path d="M391 151 L394 81 C402 83 407 149 425 151 Z" fill="#8052b5" fill-opacity=".23" stroke="#8052b5" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="477" y1="152" x2="477" y2="159" stroke="#94a6be"/>
+    <text x="477" y="180" font-size="14" text-anchor="middle">21</text>
+    <path d="M474 151 L477 125 C485 127 490 149 508 151 Z" fill="#5878b5" fill-opacity=".23" stroke="#5878b5" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="560" y1="152" x2="560" y2="159" stroke="#94a6be"/>
+    <text x="560" y="180" font-size="14" text-anchor="middle">25</text>
+    <path d="M557 151 L560 105 C568 107 573 149 591 151 Z" fill="#21829c" fill-opacity=".23" stroke="#21829c" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="643" y1="152" x2="643" y2="159" stroke="#94a6be"/>
+    <text x="643" y="180" font-size="14" text-anchor="middle">29</text>
+    <path d="M640 151 L643 125 C651 127 656 149 674 151 Z" fill="#5878b5" fill-opacity=".23" stroke="#5878b5" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="726" y1="152" x2="726" y2="159" stroke="#94a6be"/>
+    <text x="726" y="180" font-size="14" text-anchor="middle">33</text>
+    <path d="M723 151 L726 81 C734 83 739 149 757 151 Z" fill="#8052b5" fill-opacity=".23" stroke="#8052b5" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+</svg>
