@@ -7,7 +7,7 @@ import numpy as np
 
 from checkpoint_store import publish
 
-EFFECTS = {'hue_pulse','saturation_pulse','brightness_pulse','zoom_pulse','rotation_pulse'}
+EFFECTS = {'hue_pulse','saturation_pulse','brightness_pulse','zoom_pulse','rotation_pulse','bloom_pulse'}
 
 def schedule(config, duration):
     bpm=float(config['bpm']); bars=int(config.get('beats_per_bar',4)); offset=float(config.get('offset_seconds',0))
@@ -43,7 +43,37 @@ def values(events,t,fps):
         out[e]+=s*weight
     return out
 
-def transform(frame,v):
+class BloomPersistence:
+    """Keep a decaying screen-space afterimage of the highlight layer."""
+
+    def __init__(self, half_life, fps):
+        self.retention = 0.5 ** (1 / (half_life * fps))
+        self.previous = None
+
+    def blend(self, glow):
+        if self.previous is not None:
+            glow = np.maximum(glow, self.previous * self.retention)
+        self.previous = glow
+        return glow
+
+
+def apply_bloom(frame, strength, persistence=None):
+    """Spread bright, colored highlights into nearby pixels with a soft cutoff."""
+    rgb = frame.astype(np.float32) / 255
+    highlight_weight = np.clip((rgb.max(axis=2) - .60) / .40, 0, 1)
+    highlights = rgb * highlight_weight[..., None]
+    sigma = max(1.0, min(frame.shape[:2]) * .018)
+    glow = cv2.GaussianBlur(highlights, (0, 0), sigma)
+    glow *= strength
+    if persistence is not None:
+        # Store some intensity above the display limit so bright cores linger.
+        glow = persistence.blend(np.clip(glow, 0, 1.5))
+    glow = np.clip(glow, 0, 1)
+    # Screen blend keeps the glow bounded and retains the original highlights.
+    return np.rint((rgb + (1 - rgb) * glow) * 255).astype(np.uint8)
+
+
+def transform(frame,v, persistence=None):
     h,w=frame.shape[:2]
     z=max(1.,1+v['zoom_pulse']); angle=v['rotation_pulse']
     if z!=1 or angle:
@@ -57,6 +87,11 @@ def transform(frame,v):
         hsv[:,:,1]=np.clip(hsv[:,:,1]*(1+v['saturation_pulse']),0,1)
         hsv[:,:,2]=np.clip(hsv[:,:,2]*(1+v['brightness_pulse']),0,1)
         frame=np.rint(cv2.cvtColor(hsv,cv2.COLOR_HSV2BGR)*255).clip(0,255).astype(np.uint8)
+    bloom = v.get('bloom_pulse', 0)
+    if bloom > 0:
+        frame = apply_bloom(frame, bloom, persistence)
+    elif persistence is not None:
+        persistence.previous = None
     return frame
 
 def main():
@@ -67,6 +102,10 @@ def main():
     fps=cap.get(cv2.CAP_PROP_FPS); count=int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); w=int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)); h=int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     if fps<=0 or count<=0: raise SystemExit('Invalid video metadata')
     events=schedule(config,count/fps)
+    half_life = float(config.get('bloom_persistence_seconds', 0))
+    if not math.isfinite(half_life) or half_life < 0:
+        raise ValueError('bloom_persistence_seconds must be finite and nonnegative')
+    persistence = BloomPersistence(half_life, fps) if half_life else None
     print(f'{count} frames, {fps:g} FPS, {count/fps:.3f}s, {len(events)} effects')
     for t,e,s,a,d,m in events: print(f'{t:9.3f}s -> frame {math.floor(t*fps+.5):5d}  {e:18s} {s:+g}  {"manual" if m else "grid"}')
     if args.dry_run: cap.release(); return
@@ -82,7 +121,7 @@ def main():
         while True:
             ok,frame=cap.read()
             if not ok: break
-            proc.stdin.write(transform(frame,values(events,i/fps,fps)).tobytes()); i+=1
+            proc.stdin.write(transform(frame,values(events,i/fps,fps),persistence).tobytes()); i+=1
             if i%240==0: print(f'{i}/{count}',flush=True)
         proc.stdin.close()
         if proc.wait()!=0 or i!=count: raise RuntimeError(f'Encoding failed or frame count mismatch: {i}/{count}')

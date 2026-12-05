@@ -322,7 +322,7 @@ Pass a JSON object directly or under a top-level `music` key. The included `musi
 | `effect`, `strength` | Effect name and signed peak adjustment. Hue and rotation use degrees. Saturation, brightness and zoom use fractional adjustments. Zoom clamps to a minimum scale of 1. |
 | `attack_beats`, `decay_beats` | Linear rise and cosine decay in beats. Attack defaults to 0 for an immediate peak. Decay defaults to 2 and must be positive. |
 
-Available effects are `hue_pulse`, `saturation_pulse`, `brightness_pulse`, `zoom_pulse` and `rotation_pulse`. Onsets round to the nearest output frame. Overlapping effects of the same kind add together. A custom event replaces the same recurring effect at the same time and still fires inside an exclusion range.
+Available effects are `hue_pulse`, `saturation_pulse`, `brightness_pulse`, `zoom_pulse`, `rotation_pulse` and `bloom_pulse`. Onsets round to the nearest output frame. Overlapping effects of the same kind add together. A custom event replaces the same recurring effect at the same time and still fires inside an exclusion range.
 
 This example adds a recurring saturation pulse and a custom hue event:
 
@@ -339,6 +339,33 @@ This example adds a recurring saturation pulse and a custom hue event:
     ]
   }
 }
+```
+
+### Bloom crescendo
+
+`bloom_pulse` spreads bright areas into a colored glow. Positive `strength` controls how much glow is blended into the frame. A setting of zero leaves pixels unchanged. The optional `bloom_persistence_seconds` setting is the half-life of the highlight afterimage. It defaults to zero. The crescendo preset uses 0.375 seconds, or nine frames at 24 FPS, so highlights can linger briefly across a cut. The effect is more pronounced on bright highlights against dark surroundings.
+
+The validated `music_modulation_bloom.json` preset combines the baseline 4/8/16-bar color pulses, custom hue events, and the bloom crescendo in one modulation pass. At 134 BPM with four beats per bar, the bloom starts at bar 125 (3:42.09), builds over 16 beats to strength 21 at bar 129 (3:49.25), and rolls off over 16 beats to bar 133 (3:56.42). The afterimage carries only the glow across a cut, so the underlying scene change stays sharp.
+
+This standalone configuration illustrates the crescendo settings. To combine it with other modulations, add the bloom entry to your existing `events` array and set `bloom_persistence_seconds` alongside `bpm`. Use `exclude_ranges` to suppress recurring onsets where they would compete with the build.
+
+```json
+{
+  "music": {
+    "bpm": 134,
+    "beats_per_bar": 4,
+    "bloom_persistence_seconds": 0.375,
+    "events": [
+      {"bar": 125, "effect": "bloom_pulse", "strength": 21.0, "attack_beats": 16, "decay_beats": 16}
+    ]
+  }
+}
+```
+
+Adjust `bar` for the start, `attack_beats` for when the climax lands, `strength` for its intensity, and `decay_beats` for the fade. Run the included preset on the original interpolated MP4 with the audio master aligned to video time zero.
+
+```powershell
+python modulate_video.py interpolated_24fps.mp4 --config music_modulation_bloom.json --audio master.wav --output bloom_crescendo.mp4
 ```
 
 ## How it works

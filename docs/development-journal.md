@@ -161,3 +161,17 @@ The automated comparison used simulated generation. ComfyUI did not respond on p
 The first five-minute luminous seed render was artistically successful. A second render with revised generative transition timings was less compelling and not precisely synchronized; recursive path dependence means early changes alter later imagery. The project pivoted to independent post-render modulation at 24 FPS, using the 134 BPM grid (Ableton export starts at zero). The standalone modulate_video.py and music_modulation.json prototype applies recurring 4/8/16-bar HSV color impulses to the existing interpolated MP4 without regenerating FLUX frames. User reports a massive improvement, natural-looking color shifts rather than an obvious filter, and approximately 95% of the desired result. The first pulse near seven seconds is more jarring. Preserve original and modulated videos, exact configuration and representative clips for a follow-up blog post. Source integration and independent code verification remain pending.
 
 Next experiment: a custom crescendo envelope beginning bar 125 (222.08955 s), peaking bar 129 (229.25373 s), and provisionally releasing by bar 133 (236.41791 s). Ramp brightness and saturation, avoid excessive clipping, and consider suppressing recurring pulses during this interval. This is proposed, not yet validated. The architectural insight is that musical expression can be iterated independently of expensive path-dependent world generation.
+
+
+### Bloom crescendo and highlight persistence
+
+The gradual brightness and saturation ramp was not perceptually effective in the first test. Bloom gave the climax a more distinct visual shape by spreading bright areas into a soft, colored glow. At peak bloom, a scene change abruptly moved the brightest areas. Carrying forward only the glow let the outgoing highlights briefly bleed into the incoming scene while the cut itself stayed sharp. A three-frame half-life was too subtle in playback. The approved version uses a nine-frame half-life at 24 FPS (0.375 seconds) and lets the brightest areas hold their glow briefly before fading.
+
+The approved `music_modulation_bloom.json` combines the existing color modulation with a strength-21 bloom pulse. At 134 BPM, it begins at bar 125 (3:42.09), peaks at bar 129 (3:49.25), and releases by bar 133 (3:56.42). The user approved the full 5:01 export with the mastered audio. FFprobe confirmed that it preserved all 7,224 frames at 24 FPS and included a full-duration audio stream.
+
+Two creative lessons from playback:
+
+- **Separate visual evolution from musical modulation.** The original render fixes the creative evolution, including the geometry and imagery that emerged through recursive generation. Applying musical accents in post lets us refine timing, color, and the climax without risking that evolution on a rerender.
+- **Subtle color changes can make the image feel responsive to music.** The recurring bar-aligned shifts were perceptible as musical accents while still looking natural within the scene. The stronger bloom served a different purpose at the climax, where a pronounced change was wanted.
+
+Tracking issue: #17.

@@ -11,7 +11,7 @@ import unittest
 import cv2
 import numpy as np
 
-from modulate_video import schedule, transform, values
+from modulate_video import BloomPersistence, schedule, transform, values
 
 ROOT = Path(__file__).resolve().parent
 
@@ -67,6 +67,20 @@ class MusicalTimingTests(unittest.TestCase):
         self.assertEqual(values(events, 2.1, 10)['zoom_pulse'], 0)
 
 
+    def test_bloom_preset_preserves_baseline_and_peaks_at_bar_129(self):
+        baseline = json.loads((ROOT / 'music_modulation.json').read_text())['music']
+        preset = json.loads((ROOT / 'music_modulation_bloom.json').read_text())['music']
+        self.assertEqual(preset.pop('bloom_persistence_seconds'), .375)
+        self.assertEqual({**preset, 'events': preset['events'][:-1]}, baseline)
+        events = schedule(preset, 300)
+        bar_seconds = 4 * 60 / 134
+        onset = math.floor(124 * bar_seconds * 24 + .5) / 24
+        for elapsed, expected in [(-1, 0), (0, 0), (2, 10.5), (4, 21), (6, 10.5), (8, 0)]:
+            with self.subTest(bars_since_onset=elapsed):
+                amount = values(events, onset + elapsed * bar_seconds, 24)['bloom_pulse']
+                self.assertAlmostEqual(amount, expected)
+
+
 class TransformTests(unittest.TestCase):
     def test_zero_modulation_preserves_pixels(self):
         frame = np.arange(60, dtype=np.uint8).reshape(4, 5, 3)
@@ -85,6 +99,38 @@ class TransformTests(unittest.TestCase):
                 np.testing.assert_allclose(result[0, 0], expected, atol=1)
                 self.assertEqual(result.dtype, np.uint8)
         np.testing.assert_array_equal(frame, [[[0, 0, 200]]])
+
+    def test_bloom_spreads_highlights_and_leaves_dark_frames_unchanged(self):
+        frame = np.full((48, 64, 3), 24, dtype=np.uint8)
+        frame[21:27, 29:35] = [255, 200, 20]
+        intensities = []
+        for strength in (.5, 2):
+            result = transform(frame, dict(values([], 0, 24), bloom_pulse=strength))
+            self.assertEqual(result.shape, frame.shape)
+            self.assertEqual(result.dtype, frame.dtype)
+            np.testing.assert_array_equal(result[0, 0], frame[0, 0])
+            intensities.append(int(result[24, 28, 0]))
+        self.assertLess(24, intensities[0])
+        self.assertLess(intensities[0], intensities[1])
+        dark = np.full_like(frame, 100)
+        np.testing.assert_array_equal(transform(dark, dict(values([], 0, 24), bloom_pulse=2)), dark)
+
+    def test_bloom_afterimage_crosses_cut_and_decays_without_frame_feedback(self):
+        old = np.zeros((48, 64, 3), dtype=np.uint8)
+        new = old.copy()
+        old[20:28, 12:20] = 255
+        new[20:28, 44:52] = 255
+        pulse = dict(values([], 0, 24), bloom_pulse=21)
+        state = BloomPersistence(.125, 24)
+        transform(old, pulse, state)
+        first, second, third = [transform(new, pulse, state) for _ in range(3)]
+        self.assertGreater(first[24, 16, 0], second[24, 16, 0])
+        self.assertGreater(second[24, 16, 0], third[24, 16, 0])
+        self.assertAlmostEqual(int(third[24, 16, 0]), 191, delta=1)
+        self.assertEqual(first[24, 48, 0], 255)
+        self.assertEqual(transform(new, pulse)[24, 16, 0], 0)
+        np.testing.assert_array_equal(transform(new, values([], 0, 24), state), new)
+        self.assertIsNone(state.previous)
 
     def test_zoom_and_rotation_keep_dimensions_and_cover_corners(self):
         frame = np.full((11, 19, 3), 24, dtype=np.uint8)
