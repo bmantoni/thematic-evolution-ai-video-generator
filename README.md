@@ -1,10 +1,35 @@
 # Thematic Evolution AI Video Generator
 
+[![Watch the full-length project demo on YouTube](https://i.ytimg.com/vi/X2T_MiwQwBw/hqdefault.jpg)](https://www.youtube.com/watch?v=X2T_MiwQwBw)
+
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through a local ComfyUI server. Each processed frame becomes the input to the next iteration.
 
 **Status:** V1.0.0. The current renderer (`chain_flux.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The independent musical modulation stage was user-validated on a five-minute render at 134 BPM.
 
 ## Setup
+
+```mermaid
+flowchart TB
+    grid["Musical grid<br/>BPM, beats per bar, offset"]
+    story["Storyboard<br/>Timeline, prompts, and musical effects"]
+    starter["Starter image"]
+    render["Recursive FLUX frame generation<br/>Duration and generation FPS<br/>Zoom, pan, and rotation<br/>Denoise and adaptive denoise<br/>Feedback blend, color coherence, and reference<br/>Seed and sampler settings"]
+    frames["Generated PNGs and preview MP4"]
+    interpolate["RIFE interpolation<br/>Smooth motion at output FPS"]
+    modulate["Musical modulation<br/>Beat-aligned effects and optional mastered audio"]
+    upscale["Real-ESRGAN upscaling<br/>Larger finished video"]
+
+    grid --> story
+    story --> render
+    starter --> render
+    render -->|"Each frame feeds the next"| render
+    render --> frames
+    frames -.-> interpolate
+    interpolate -.-> modulate
+    modulate -.-> upscale
+```
+
+Dotted arrows mark optional steps. You can modulate the preview MP4 if you skip interpolation, or upscale the interpolated MP4 if you skip modulation.
 
 ### 1. Prerequisites
 
