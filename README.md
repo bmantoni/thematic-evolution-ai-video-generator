@@ -12,8 +12,7 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 flowchart LR
     board["Storyboard<br/>BPM, timing, prompts"] --> flux_step["Recursive<br/>FLUX generation"]
     starter["Starter image"] --> flux_step
-    flux_step --> frames["PNGs and<br/>MP4 preview"]
-    frames -.-> rife_step["RIFE<br/>interpolation"]
+    flux_step --> rife_step["RIFE<br/>interpolation"]
     rife_step -.-> music_step["Musical<br/>modulation"]
     music_step -.-> scale_step["Real-ESRGAN<br/>upscaling"]
 ```
