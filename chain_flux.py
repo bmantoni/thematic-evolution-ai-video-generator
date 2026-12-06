@@ -150,6 +150,11 @@ def main():
         relative = pathlib.Path(a.storyboard).parent / path
         if relative.is_file():
             path = relative
+        elif path.name == source:
+            # Archived storyboards still refer to the previous root filenames.
+            sample = pathlib.Path(__file__).resolve().parent / 'samples' / path
+            if sample.is_file():
+                path = sample
 
     compatibility = {
         'workflow': signature(w),

@@ -132,7 +132,7 @@
   },
   "56:57": {
     "inputs": {
-      "image": "fibnacci-brigher-1.png"
+      "image": "samples/fibnacci-brigher-1.png"
     },
     "class_type": "LoadImage",
     "_meta": {

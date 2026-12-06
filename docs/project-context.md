@@ -8,7 +8,7 @@ Create a local, storyboard-driven generative renderer for continuous psychedelic
 
 ## Current architecture
 
-The current repository renderer is chain_flux_v5.py, with adaptive denoise, pan and integrated RIFE interpolation. Python orchestrates a local ComfyUI FLUX.1-dev img2img API workflow (flux-fp16-image-to-image.json, FP8 runtime diffusion weights). Pillow handles camera transforms, blending and chroma correction. FFmpeg creates optional MP4 previews.
+The current repository renderer is chain_flux.py, with adaptive denoise, pan and integrated RIFE interpolation. Python orchestrates a local ComfyUI FLUX.1-dev img2img API workflow (flux-fp16-image-to-image.json, FP8 runtime diffusion weights). Pillow handles camera transforms, blending and chroma correction. FFmpeg creates optional MP4 previews.
 
 Per generated frame:
 1. Apply affine zoom/rotation/pan to the previous processed frame.
@@ -25,11 +25,11 @@ Outputs include starter.png, plan.json, generated PNG frames, reference snapshot
 
 ### Unified storyboard and independent postprocessing
 
-Use `storyboard_unified_demo.json` for a roughly 30-second example. A shared clock resolves seconds or one-based bars/beats for both the recursive renderer and output effects. Timeline entries can combine persistent generative settings with transient effects. Legacy configs remain supported. `chain_flux_v5.py --modulate` runs the full pipeline. Without that flag, generation and interpolation run alone. Run `modulate_video.py --config` against an existing unmodulated MP4 to iterate without regeneration. The production example preserves the 134 BPM generation and modulation settings.
+Use `storyboard_unified_demo.json` for a roughly 30-second example. A shared clock resolves seconds or one-based bars/beats for both the recursive renderer and output effects. Timeline entries can combine persistent generative settings with transient effects. Legacy configs remain supported. `chain_flux.py --modulate` runs the full pipeline. Without that flag, generation and interpolation run alone. Run `modulate_video.py --config` against an existing unmodulated MP4 to iterate without regeneration. The production example at `samples/storyboard_unified_134bpm.json` preserves the 134 BPM generation and modulation settings.
 
 #### Musical modulation
 
-After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `music_modulation.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
+After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `samples/music_modulation.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
 
 The user validated the 134 BPM configuration against a complete five-minute render and reported excellent artistic results and synchronization. The approved bloom crescendo uses highlight persistence across a cut. Real-ESRGAN upscaling remains an optional final pass.
 

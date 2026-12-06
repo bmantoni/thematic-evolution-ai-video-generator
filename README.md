@@ -2,7 +2,7 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through a local ComfyUI server. Each processed frame becomes the input to the next iteration.
 
-**Status:** V1.0.0. The current renderer (`chain_flux_v5.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The independent musical modulation stage was user-validated on a five-minute render at 134 BPM.
+**Status:** V1.0.0. The current renderer (`chain_flux.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The independent musical modulation stage was user-validated on a five-minute render at 134 BPM.
 
 ## Setup
 
@@ -12,7 +12,7 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 - A working local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) installation with FLUX support and a compatible GPU. Development has used an NVIDIA RTX 5070 Ti Laptop GPU with 12 GB VRAM; performance depends on memory, resolution and offloading.
 - [FFmpeg](https://ffmpeg.org/download.html) on PATH for MP4 previews (optional for PNG-only rendering; required for integrated interpolation).
 - [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled (see setup step 3).
-- The repository files `chain_flux_v5.py`, `checkpoint_store.py`, `storyboard_timing.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON. Keep `interpolate_frames.py` alongside the renderer when using interpolation.
+- The repository files `chain_flux.py`, `checkpoint_store.py`, `storyboard_timing.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON. Keep `interpolate_frames.py` alongside the renderer when using interpolation.
 
 Install the Python dependencies from the repository directory (PowerShell):
 
@@ -80,94 +80,47 @@ The example storyboard below enables interpolation. RIFE generates intermediate 
 
 ## Usage Instructions
 
-For a single file that defines both the generative timeline and musical effects, start with the [unified storyboard demo](#unified-musical-storyboard). The separate generation and modulation configs are still supported.
+`storyboard_unified_demo.json` is the root starting point. It runs about 30 seconds and uses one timeline for generation and musical modulation. Run these commands from the repository root.
 
-Generate and interpolate with `chain_flux_v5.py`, optionally apply music effects with `modulate_video.py`, then optionally enlarge the finished video with `upscale_video.py`. Each postprocessing step takes an MP4 and writes a separate MP4.
+### 1. Choose a starter and generate
 
-### 1. Create or choose a starter image
+Set `start_image` in the storyboard to your image, or pass `--image` for a one-off override. Starter images live in `samples/`. The current demo references the local `samples/eye-closeup-1.png`. If you do not have that image, use the included `samples/fibnacci-brigher-1.png` or an image of your choice. You can also generate a starter in ComfyUI with FLUX text-to-image.
 
-Use an existing image of your choice or optionally generate one with a FLUX text-to-image workflow in ComfyUI. Save it as `starter.png` next to your storyboard, or set `start_image` to its local path, a path relative to the storyboard, or a filename in ComfyUI's input directory. The renderer accepts RGB-compatible images and fits them to dimensions divisible by 16.
-
-### 2. Create a storyboard
-
-Start with `storyboard_flux.json`, included in the release package. The complete example is shown below. This example enables RIFE interpolation and adaptive denoise. The adaptive envelope applies when a timeline event requests denoise above `threshold`. The example's initial denoise of 0.3 stays constant.
-
-```json
-{
-  "start_image": "starter.png",
-  "duration": 10,
-  "output": "stable_zoom_test",
-  "generation_fps": 4,
-  "output_fps": 24,
-  "interpolation": {
-    "enabled": true,
-    "model": "rife-v4",
-    "crf": 17
-  },
-  "adaptive_denoise": {
-    "enabled": true,
-    "baseline": 0.3,
-    "threshold": 0.65,
-    "decay_rate": 6.0,
-    "exponent": 2.0,
-    "hold_seconds": 0.5
-  },
-  "timeline": [
-    {
-      "seconds": 0,
-      "zoom": 1.015,
-      "rotation": 0,
-      "denoise": 0.3,
-      "seed": 12345,
-      "seed_mode": "random",
-      "color_coherence": 0.8,
-      "feedback_blend": 0.5,
-      "prompt": "Intricate recursive fractal architecture, precision-machined bronze and silver metallic surfaces, microscopic geometric details, realistic textures, sharp structural edges."
-    }
-  ]
-}
-```
-
-For a longer thematic example, use `storyboard_adaptive_benchmark.json` with your own `starter.png`. The starter influences the result.
-
-### 3. Start ComfyUI and render
-
-Launch ComfyUI, confirm that it is running at `http://127.0.0.1:8188`, and leave it open while rendering. From the repository directory, inspect the generation plan and then render.
+Start ComfyUI at `http://127.0.0.1:8188`, then inspect the plan and render.
 
 ```powershell
-python chain_flux_v5.py --storyboard storyboard_flux.json --dry-run
-python chain_flux_v5.py --storyboard storyboard_flux.json
+python chain_flux.py --storyboard storyboard_unified_demo.json --dry-run
+python chain_flux.py --storyboard storyboard_unified_demo.json
 ```
 
-A fresh render requires a new output directory. Set its name in the storyboard or pass `--output`. Other options are `--image`, `--workflow` and `--server`. Run `python chain_flux_v5.py --help` for the CLI reference.
+For a fresh checkout without the local demo starter, run `python chain_flux.py --storyboard storyboard_unified_demo.json --image samples/fibnacci-brigher-1.png`.
 
-The example produces 40 generated PNGs and `stable_zoom_test/interpolated_24fps.mp4`. FFmpeg also creates `preview.mp4` using repeated frames. If you skipped RIFE setup, set `interpolation.enabled` to `false` or pass `--skip-interpolation` to render without RIFE.
+The demo enables adaptive denoise and RIFE interpolation. It writes generated frames and `unified_music_demo/interpolated_24fps.mp4`. Use a new output directory for another render, or pass `--skip-interpolation` to generate without RIFE.
 
-### 4. Apply musical modulation (optional)
+### 2. Apply musical modulation (optional)
 
-Once the render is finished, use its interpolated MP4 as input to `modulate_video.py`. Set the tempo and offset in your modulation config to match your track. The included `music_modulation.json` is the validated 134 BPM example.
+Use the same storyboard and the original interpolated MP4. Replace `master.wav` with your audio master or omit `--audio` to use any audio in the input.
 
 ```powershell
-python modulate_video.py stable_zoom_test/interpolated_24fps.mp4 --config music_modulation.json --dry-run
-python modulate_video.py stable_zoom_test/interpolated_24fps.mp4 --config music_modulation.json --audio master.wav --output stable_zoom_test/final_modulated.mp4
+python modulate_video.py unified_music_demo/interpolated_24fps.mp4 --config storyboard_unified_demo.json --audio master.wav --output unified_music_demo/modulated_take2.mp4
 ```
 
-The dry run lists event times and output frame numbers. For the encode, replace `master.wav` with your audio file or omit `--audio` to use audio already in the input video, if present. Modulation writes a separate MP4 and can run with ComfyUI closed. See [Post-render musical modulation](#post-render-musical-modulation) for configuration and effect examples.
+To generate, interpolate, and modulate in one pass, use `python chain_flux.py --storyboard storyboard_unified_demo.json --modulate --audio master.wav` on a new run. For timing, effect configuration, and legacy formats, see [Unified musical storyboard](#unified-musical-storyboard).
 
-### 5. Upscale the finished video (optional)
+### 3. Upscale the finished video (optional)
 
-Use `upscale_video.py` for the last step. Run it on the modulated MP4, or on the interpolated MP4 if you skipped modulation. The default 2× upscale preserves the source frame rate, frame count, and encoded audio. The five-minute production used this step after the bloom modulation to go from 1024 × 576 to 2048 × 1152.
+Upscale the modulated MP4 or use the interpolated MP4 if you skipped modulation. The default 2× upscale preserves frame rate, frame count, and encoded audio. It requires FFmpeg and ffprobe, CUDA-enabled PyTorch, Spandrel, and the Real-ESRGAN x4plus model. ComfyUI's server can be closed.
 
-Upscaling requires FFmpeg and ffprobe on PATH, an NVIDIA GPU with CUDA-enabled PyTorch, Spandrel, and the Real-ESRGAN x4plus model file. The generation and modulation commands keep using your regular Python environment. For Windows portable ComfyUI, point the variables below at your installation and put `RealESRGAN_x4plus.safetensors` under `ComfyUI/models/upscale_models`. ComfyUI's server can be closed during this step. You can also use the official [RealESRGAN_x4plus.pth](https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth) by pointing `$upscaleModel` at that file.
+For Windows portable ComfyUI, set `$comfy` to the installation directory and `$upscaleModel` to your local model file. The official [RealESRGAN_x4plus.pth](https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth) also works.
 
 ```powershell
 $comfy = "C:/Tools/ComfyUI_windows_portable"
 $upscalePython = Join-Path $comfy "python_embeded/python.exe"
 $upscaleModel = Join-Path $comfy "ComfyUI/models/upscale_models/RealESRGAN_x4plus.safetensors"
-& $upscalePython -B upscale_video.py stable_zoom_test/final_modulated.mp4 --model $upscaleModel
+& $upscalePython -B upscale_video.py unified_music_demo/modulated_take2.mp4 --model $upscaleModel
 ```
 
-The command creates `stable_zoom_test/final_modulated_upscaled_2x.mp4`. Use `--output` to choose another MP4 path or `--scale 4` for the model's native size. The input must be constant-frame-rate with a reported frame count, and its audio must be compatible with MP4 stream copying. If interrupted, rerun the same command to reuse completed chunks from the adjacent `.upscale-work` directory. Use a new output path for a different input, model, or scale. Full-length upscaling can take hours.
+The result is `unified_music_demo/modulated_take2_upscaled_2x.mp4`. Use `--output` to choose a different MP4 path, or `--scale 4` for native model scale. The input must have a constant frame rate, a reported frame count, and MP4-compatible audio. Rerun the same command after an interruption to reuse the adjacent `.upscale-work` directory. Full-length upscaling can take hours.
 
 ## Unified musical storyboard
 
@@ -175,13 +128,13 @@ The command creates `stable_zoom_test/final_modulated_upscaled_2x.mp4`. Use `--o
 
 ```powershell
 # Inspect both generation and modulation timing.
-python chain_flux_v5.py --storyboard storyboard_unified_demo.json --modulate --dry-run
+python chain_flux.py --storyboard storyboard_unified_demo.json --modulate --dry-run
 
 # Run generation, interpolation, and musical modulation in order.
-python chain_flux_v5.py --storyboard storyboard_unified_demo.json --modulate
+python chain_flux.py --storyboard storyboard_unified_demo.json --modulate
 
 # Or generate and interpolate first. Use a fresh output directory for a new render.
-python chain_flux_v5.py --storyboard storyboard_unified_demo.json
+python chain_flux.py --storyboard storyboard_unified_demo.json
 
 # Iterate on effects using the original unmodulated MP4.
 python modulate_video.py unified_music_demo/interpolated_24fps.mp4 --config storyboard_unified_demo.json --output unified_music_demo/modulated_take2.mp4
@@ -198,7 +151,7 @@ Pass `--audio master.wav` to either modulation command to add audio aligned to v
 - Keep recurring `modulations`, `exclude_ranges`, and `bloom_persistence_seconds` under `music`. Exclusion windows are start-inclusive and end-exclusive, and each endpoint can be seconds or a `bar`/`beat` object. They suppress recurring onsets. Manual effects still fire, replace a recurring effect of the same kind at the same time, and add together with other overlapping impulses as before.
 - The source video's frame count and FPS determine the duration and rounding during modulation-only runs. Bar-based lengths may round up to a whole generation frame when rendering.
 
-For migration, keep the old generation entries in seconds, copy the music grid and recurring rules into `music`, and move each legacy `music.events` entry into `timeline` with its trigger on the timeline entry and its effect parameters under `effects`. `storyboard_unified_134bpm.json` combines the validated 134 BPM production settings and preserves the original generation times and modulation schedule. To regenerate it with the original look, supply the original local `seed1.png`. You can also use it directly for modulation-only on an existing unmodulated production MP4.
+For migration, keep the old generation entries in seconds, copy the music grid and recurring rules into `music`, and move each legacy `music.events` entry into `timeline` with its trigger on the timeline entry and its effect parameters under `effects`. `samples/storyboard_unified_134bpm.json` combines the validated 134 BPM production settings and preserves the original generation times and modulation schedule. To regenerate it with the original look, supply the original local `samples/seed1.png`. You can also use it directly for modulation-only on an existing unmodulated production MP4.
 
 New modulated MP4s record source, config, schedule and external audio fingerprints in their metadata. The modulation command rejects inputs carrying that marker, including renamed outputs. Older exports and files whose metadata has been stripped cannot be identified reliably, so use the original interpolated MP4 as the input. Full pipeline runs also save the exact modulation storyboard alongside the outputs. Changing only post-effects leaves the generation plan and its checkpoint compatibility intact.
 
@@ -207,10 +160,16 @@ New modulated MP4s record source, config, schedule and external audio fingerprin
 Repeat the original command with `--resume`, using the same output directory and any original `--workflow`, `--image` and `--server` overrides.
 
 ```powershell
-python chain_flux_v5.py --storyboard storyboard_flux.json --output stable_zoom_test --resume
+python chain_flux.py --storyboard storyboard_unified_demo.json --output unified_music_demo --resume
 ```
 
 Keep `checkpoint.json`, the hidden `.checkpoint` directory, the archived workflow and plan, `starter.png`, and the generated frames together. V5 verifies the PNGs and their checksums, restores the last frame and active palette, then continues with the original per-frame seed, storyboard settings and effective denoise. Resume checks the workflow, effective plan, timing, adaptive denoise settings, server URL and starter source. The saved starter supplies the pixels on resume, and an available local starter is checked for changes. Use the same models and ComfyUI environment for visual continuity.
+
+To resume an existing checkpoint created before the root cleanup, use that run's archived storyboard and workflow so their original configuration remains available:
+
+```powershell
+python chain_flux.py --storyboard old_run/storyboard.json --workflow old_run/workflow.json --output old_run --resume
+```
 
 If the last frame has a valid staged PNG, resume publishes it and continues. If the last tracked frame is invalid, resume preserves the damaged artifacts under `.checkpoint` and regenerates that frame. A gap or invalid frame before later outputs stops resume so the dependent frames are preserved. An existing PNG without a checkpoint record also stops resume. Legacy render directories without checkpoints can still be used with standalone interpolation.
 
@@ -219,7 +178,7 @@ If the last frame has a valid staged PNG, resume publishes it and continues. If 
 Run the standalone interpolator against the completed render directory. It uses the saved generation and output rates by default. For custom settings, pass the original `--model`, `--crf` or `--rife` options as needed. If RIFE is unavailable during generation, use `--skip-interpolation` on the renderer and run interpolation later.
 
 ```powershell
-python interpolate_frames.py stable_zoom_test --model rife-v4 --crf 17
+python interpolate_frames.py unified_music_demo --model rife-v4 --crf 17
 ```
 
 An interpolation retry uses a new output name when a previous attempt left files. Generated PNGs and prior videos are preserved. Checkpointed runs must have a complete, verified frame sequence before interpolation can begin.
@@ -353,10 +312,10 @@ Install the Python dependencies with `python -m pip install -r requirements.txt`
 
 ```powershell
 # Preview the scheduled events and their output frame numbers.
-python modulate_video.py interpolated_24fps.mp4 --config music_modulation.json --dry-run
+python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation.json --dry-run
 
 # Encode a new video and use a separate audio master.
-python modulate_video.py interpolated_24fps.mp4 --config music_modulation.json --audio master.wav --output final_modulated.mp4
+python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation.json --audio master.wav --output final_modulated.mp4
 
 # Run the regression suite. The video integration test uses FFmpeg.
 python -B -m unittest -q
@@ -366,7 +325,7 @@ python -B -m unittest -q
 
 ### Modulation configuration
 
-Pass a JSON object directly or under a top-level `music` key. The included `music_modulation.json` contains the validated 134 BPM settings.
+Pass a JSON object directly or under a top-level `music` key. The included `samples/music_modulation.json` contains the validated 134 BPM settings.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -403,7 +362,7 @@ This example adds a recurring saturation pulse and a custom hue event:
 
 `bloom_pulse` spreads bright areas into a colored glow. Positive `strength` controls how much glow is blended into the frame. A setting of zero leaves pixels unchanged. The optional `bloom_persistence_seconds` setting is the half-life of the highlight afterimage. It defaults to zero. The crescendo preset uses 0.375 seconds, or nine frames at 24 FPS, so highlights can linger briefly across a cut. The effect is more pronounced on bright highlights against dark surroundings.
 
-The validated `music_modulation_bloom.json` preset combines the baseline 4/8/16-bar color pulses, custom hue events, and the bloom crescendo in one modulation pass. At 134 BPM with four beats per bar, the bloom starts at bar 125 (3:42.09), builds over 16 beats to strength 21 at bar 129 (3:49.25), and rolls off over 16 beats to bar 133 (3:56.42). The afterimage carries only the glow across a cut, so the underlying scene change stays sharp.
+The validated `samples/music_modulation_bloom.json` preset combines the baseline 4/8/16-bar color pulses, custom hue events, and the bloom crescendo in one modulation pass. At 134 BPM with four beats per bar, the bloom starts at bar 125 (3:42.09), builds over 16 beats to strength 21 at bar 129 (3:49.25), and rolls off over 16 beats to bar 133 (3:56.42). The afterimage carries only the glow across a cut, so the underlying scene change stays sharp.
 
 This standalone configuration illustrates the crescendo settings. To combine it with other modulations, add the bloom entry to your existing `events` array and set `bloom_persistence_seconds` alongside `bpm`. Use `exclude_ranges` to suppress recurring onsets where they would compete with the build.
 
@@ -423,7 +382,7 @@ This standalone configuration illustrates the crescendo settings. To combine it 
 Adjust `bar` for the start, `attack_beats` for when the climax lands, `strength` for its intensity, and `decay_beats` for the fade. Run the included preset on the original interpolated MP4 with the audio master aligned to video time zero.
 
 ```powershell
-python modulate_video.py interpolated_24fps.mp4 --config music_modulation_bloom.json --audio master.wav --output bloom_crescendo.mp4
+python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation_bloom.json --audio master.wav --output bloom_crescendo.mp4
 ```
 
 ## How it works

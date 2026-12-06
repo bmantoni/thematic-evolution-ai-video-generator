@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from PIL import Image
 
-import chain_flux_v5 as renderer
+import chain_flux as renderer
 import checkpoint_store
 import interpolate_frames
 
@@ -79,7 +79,7 @@ class RenderTests(unittest.TestCase):
 
     def render(self, output, *, resume=False, interrupt_at=None):
         api = FakeComfy(interrupt_at)
-        args = ['chain_flux_v5.py', '--storyboard', str(self.storyboard),
+        args = ['chain_flux.py', '--storyboard', str(self.storyboard),
                 '--workflow', str(WORKFLOW), '--output', str(output)]
         if resume:
             args.append('--resume')

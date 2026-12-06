@@ -1,6 +1,6 @@
 {
   "storyboard_version": 2,
-  "start_image": "eye-closeup-1.png",
+  "start_image": "samples/eye-closeup-1.png",
   "duration_bars": 17,
   "generation_fps": 4,
   "output_fps": 24,

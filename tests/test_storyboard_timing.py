@@ -11,16 +11,16 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 
-import chain_flux_v5
+import chain_flux
 from modulate_video import BloomPersistence, PROVENANCE_TAG, modulation_config, schedule, source_metadata, transform, values
 from storyboard_timing import MusicalClock, generation_due, output_frame, split_storyboard
-from test_checkpoint_resume import FakeComfy
+from tests.test_checkpoint_resume import FakeComfy
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def load(name):
-    return json.loads((ROOT / name).read_text(encoding='utf-8'))
+    return json.loads((ROOT / 'samples' / name).read_text(encoding='utf-8'))
 
 
 class TimingTests(unittest.TestCase):
@@ -104,17 +104,17 @@ class PipelineTests(unittest.TestCase):
             ],
         }), encoding='utf-8')
         out = root / 'render'
-        args = ['chain_flux_v5.py', '--storyboard', str(story), '--workflow',
+        args = ['chain_flux.py', '--storyboard', str(story), '--workflow',
                 str(ROOT / 'flux-fp16-image-to-image.json'), '--output', str(out), '--modulate']
         api = FakeComfy()
-        with patch.object(sys, 'argv', args), patch.object(chain_flux_v5.shutil, 'which', return_value='ffmpeg'), \
-                patch.object(chain_flux_v5.urllib.request, 'urlopen', side_effect=api.request), \
-                patch.object(chain_flux_v5.subprocess, 'run') as run:
+        with patch.object(sys, 'argv', args), patch.object(chain_flux.shutil, 'which', return_value='ffmpeg'), \
+                patch.object(chain_flux.urllib.request, 'urlopen', side_effect=api.request), \
+                patch.object(chain_flux.subprocess, 'run') as run:
             def stage(command, **kwargs):
                 if command[0] == 'ffmpeg':
                     Path(command[-1]).touch()
             run.side_effect = stage
-            chain_flux_v5.main()
+            chain_flux.main()
         self.assertEqual(api.prompts, ['seed', 'seed', 'climax', 'climax'])
         self.assertEqual(len(list(out.glob('frame_*.png'))), 4)
         concat, modulation = [call.args[0] for call in run.call_args_list][1:]
