@@ -9,25 +9,16 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 ## Setup
 
 ```mermaid
-flowchart TB
-    grid["Musical grid<br/>BPM, beats per bar, offset"]
-    story["Storyboard<br/>Timeline, prompts, and musical effects"]
-    starter["Starter image"]
-    render["Recursive FLUX frame generation<br/>Duration and generation FPS<br/>Zoom, pan, and rotation<br/>Denoise and adaptive denoise<br/>Feedback blend, color coherence, and reference<br/>Seed and sampler settings"]
-    frames["Generated PNGs and preview MP4"]
-    rife_step["RIFE interpolation<br/>Smooth motion at output FPS"]
-    modulate["Musical modulation<br/>Beat-aligned effects and optional mastered audio"]
-    upscale["Real-ESRGAN upscaling<br/>Larger finished video"]
-
-    grid --> story
-    story --> render
-    starter --> render
-    render -->|"Each frame feeds the next"| render
-    render --> frames
-    frames -.-> rife_step
-    rife_step -.-> modulate
-    modulate -.-> upscale
+flowchart LR
+    board["Storyboard<br/>BPM, timing, prompts"] --> flux_step["Recursive<br/>FLUX generation"]
+    starter["Starter image"] --> flux_step
+    flux_step --> frames["PNGs and<br/>MP4 preview"]
+    frames -.-> rife_step["RIFE<br/>interpolation"]
+    rife_step -.-> music_step["Musical<br/>modulation"]
+    music_step -.-> scale_step["Real-ESRGAN<br/>upscaling"]
 ```
+
+Each generated frame feeds the next. **Key generation settings** include duration and generation FPS, zoom/pan/rotation, adaptive denoise, feedback blend, color coherence and reference, seed, and sampler.
 
 Dotted arrows mark optional steps. You can modulate the preview MP4 if you skip interpolation, or upscale the interpolated MP4 if you skip modulation.
 
