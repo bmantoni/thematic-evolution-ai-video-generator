@@ -17,7 +17,7 @@ Per generated frame:
 4. Apply optional YCbCr chroma histogram matching toward the active reference.
 5. Save the corrected frame and feed it back into the next iteration.
 
-The README documents persistent timeline settings and one-shot color_reference events (current/original). Supported controls include prompt, zoom, rotation, denoise, seed, seed_mode, feedback_blend, color_coherence, steps, cfg, sampler_name and scheduler. Timeline changes are steps; the renderer optionally regulates effective denoise with a nonlinear decay envelope. Camera controls include persistent pan_x/pan_y, fractions of source dimensions per generated frame. See README for signs and boundary warnings.
+The README documents persistent timeline settings and one-shot color_reference events (current/original). Supported controls include prompt, zoom, rotation, denoise, seed, seed_mode, feedback_blend, color_coherence, steps, cfg, sampler_name and scheduler. Timeline changes are steps by default. Optional top-level camera easing resolves zoom, pan, and rotation transitions into the frame plan. The renderer independently regulates effective denoise with an optional nonlinear decay envelope. Camera controls include persistent pan_x/pan_y, fractions of source dimensions per generated frame. See README for signs and boundary warnings.
 
 Typical experimental baseline: 4 generation FPS, 24 output FPS, zoom 1.015, denoise 0.30, blend 0.50, coherence 0.80, random seed mode. This is a useful starting point, not a guarantee of stability.
 

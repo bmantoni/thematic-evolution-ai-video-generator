@@ -1,0 +1,50 @@
+{
+  "storyboard_version": 2,
+  "start_image": "carbon-fiber-woman.png",
+  "duration_bars": 8,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "output": "camera_easing_demo",
+  "music": {
+    "bpm": 120,
+    "beats_per_bar": 4
+  },
+  "camera_easing": {
+    "duration_beats": 4
+  },
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  },
+  "timeline": [
+    {
+      "bar": 1,
+      "zoom": 1.01,
+      "denoise": 0.3,
+      "feedback_blend": 0.5,
+      "color_coherence": 0.8,
+      "seed": 12345,
+      "seed_mode": "random",
+      "prompt": "Luminous filaments pulsing with deep blue plasma, concentric mineral architecture, intricate deep-blue and amber geometric detail."
+    },
+    {
+      "bar": 2,
+      "zoom": 1.038,
+      "pan_y": -0.002,
+      "rotation": 0.4
+    },
+    {
+      "bar": 4,
+      "zoom": 1.008,
+      "pan_y": 0.002,
+      "rotation": -0.3
+    },
+    {
+      "bar": 6,
+      "zoom": 1,
+      "pan_y": 0,
+      "rotation": 0
+    }
+  ]
+}

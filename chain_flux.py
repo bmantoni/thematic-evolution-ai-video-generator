@@ -1,7 +1,7 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
 import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
 from PIL import Image, ImageOps
-from storyboard_timing import generation_due, split_storyboard
+from storyboard_timing import MusicalClock, generation_due, is_unified, number, split_storyboard
 from checkpoint_store import Checkpoint, publish, read_png, run_lock, signature, write_json
 
 def stabilize(generated, transformed, reference, blend, coherence):
@@ -42,6 +42,39 @@ def effective_denoise(requested, elapsed, c):
     if c is None or requested <= c['threshold']: return requested
     rate = c['decay_rate'] * ((requested-c['threshold'])/(1-c['threshold']))**c['exponent']
     return c['baseline'] + (requested-c['baseline'])*math.exp(-rate*max(0,elapsed-c['hold_seconds']))
+
+
+CAMERA_SETTINGS = ('zoom', 'pan_x', 'pan_y', 'rotation')
+
+
+def camera_easing_seconds(storyboard):
+    if 'camera_easing' not in storyboard:
+        return None
+    config = storyboard['camera_easing']
+    if not isinstance(config, dict) or set(config) not in ({'duration_seconds'}, {'duration_beats'}):
+        raise ValueError('camera_easing requires exactly one of duration_seconds or duration_beats')
+    units, duration = next(iter(config.items()))
+    duration = number(duration, f'camera_easing.{units}')
+    if units == 'duration_beats':
+        if not is_unified(storyboard):
+            raise ValueError('camera_easing.duration_beats requires a unified musical storyboard')
+        duration *= MusicalClock.from_config(storyboard['music'], strict=True).beat_seconds
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError('camera_easing duration must be positive and finite')
+    return duration
+
+
+def camera_value(key, ramp, time, duration):
+    onset, start, target = ramp
+    if start == target or time - onset + 1e-9 >= duration:
+        return target
+    if time == onset:
+        return start
+    progress = (time - onset) / duration
+    weight = progress * progress * (3 - 2 * progress)
+    if key == 'zoom':
+        return math.exp((1 - weight) * math.log(start) + weight * math.log(target))
+    return start + (target - start) * weight
 
 
 def fit_starter(source):
@@ -113,6 +146,8 @@ def main():
         if not a.dry_run and not shutil.which('ffmpeg'):
             p.error('--modulate requires FFmpeg on PATH')
     adaptive = adaptive_config(s)
+    camera_duration = camera_easing_seconds(s)
+    camera_ramps = {}
     trigger_frame = 0
     plan=[]
     for i in range(n):
@@ -124,13 +159,23 @@ def main():
                 reference_event=event['color_reference']
                 if reference_event not in ('current','original'): raise ValueError('color_reference must be current or original')
             state.update({k:v for k,v in event.items() if k in state}); idx+=1
-        if not 0<=state['denoise']<=1 or state['zoom']<1: raise ValueError('denoise must be 0–1; v1 zoom must be >=1')
+        if not 0<=state['denoise']<=1 or number(state['zoom'], 'zoom')<1: raise ValueError('denoise must be 0–1; v1 zoom must be >=1')
         if any(type(state[k]) not in (int,float) or not math.isfinite(state[k]) or abs(state[k]) > 0.5 for k in ('pan_x','pan_y')): raise ValueError('pan_x and pan_y must be finite fractions in [-0.5, 0.5]')
         if state['seed_mode'] not in ('fixed','increment','random'): raise ValueError('invalid seed_mode')
         if not all(0<=state[k]<=1 for k in ('color_coherence','feedback_blend')): raise ValueError('coherence and blend must be 0–1')
         if not isinstance(state['seed'],int) or not 0<=state['seed']<2**64: raise ValueError('seed must be an unsigned 64-bit integer')
         if not isinstance(state['steps'],int) or state['steps']<1 or state['cfg']<0: raise ValueError('invalid steps or cfg')
         v=dict(state)
+        if camera_duration is not None:
+            frame_time = i / fps
+            for key in CAMERA_SETTINGS:
+                target = number(state[key], key)
+                ramp = camera_ramps.get(key, (frame_time, target, target))
+                if target != ramp[2]:
+                    current = camera_value(key, ramp, frame_time, camera_duration)
+                    ramp = (frame_time, current, target)
+                camera_ramps[key] = ramp
+                v[key] = camera_value(key, ramp, frame_time, camera_duration)
         if adaptive is not None:
             v['requested_denoise'] = state['denoise']
             v['denoise'] = effective_denoise(state['denoise'], (i-trigger_frame)/fps, adaptive)

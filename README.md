@@ -229,6 +229,7 @@ Timeline events take effect at the first generated frame at or after their times
 | `steps`, `cfg`, `sampler_name`, `scheduler` | ComfyUI sampler controls; defaults inherited from workflow |
 | `pan_x` | Persistent horizontal camera displacement per generated frame, as a fraction of source width; negative left, positive right; default 0 |
 | `pan_y` | Persistent vertical camera displacement per generated frame, as a fraction of source height; negative up, positive down; default 0 |
+| `camera_easing` | Optional top-level ease-in-out duration shared by zoom, pan, and rotation |
 | `adaptive_denoise` | Optional top-level nonlinear denoise envelope; disabled uses requested denoise directly |
 | `interpolation` | Optional top-level RIFE postprocessing configuration |
 
@@ -287,6 +288,25 @@ This moves the camera upward by 0.5% of source height per generated frame while 
 For zero rotation, the nominal per-axis pan margin that keeps the sampled viewport inside the previous image is (1 - 1/zoom)/2. At zoom 1.015 this is approximately 0.00739 (0.739%). Rotation can reduce the available margin. The upward example has been validated qualitatively.
 
 **Experimental boundary warning:** If pan exceeds the available zoom margin, or if rotation exposes areas outside the previous image, the affine transform uses reflected padding. This is not true outpainting. FLUX may reinterpret the reflected region into convincing new detail, or may introduce mirrored structures, seams or recursive artifacts. Behavior outside the margin is unvalidated; experiment rather than assume it will fail or succeed. Pure pan at zoom 1 also exposes boundaries.
+
+### Camera easing
+
+Add a top-level `camera_easing` object to smooth changes in the per-frame `zoom`, `pan_x`, `pan_y`, and `rotation` rates:
+
+```json
+"camera_easing": {"duration_beats": 4}
+```
+
+Use exactly one positive duration. `duration_beats` uses the unified storyboard's BPM, and `duration_seconds` works with either storyboard format. The same smooth ease-in-out curve and duration apply to all four settings. A larger change moves faster through the middle of the ramp. Zoom interpolates multiplicatively, while pan and rotation interpolate directly. Tweening zoom to `1` eases to a stop at the current magnification.
+
+The first frame uses its camera settings immediately. Later transitions begin at the first generation frame at or after the event. When a new target arrives before a ramp finishes, it starts from the current eased value. Repeating a target lets its ramp continue. Prompts, palette events, and adaptive denoise follow their usual timing. Omit `camera_easing` for step changes.
+
+The user validated eased zoom, pan, and rotation in an 88-second render at 134 BPM with musical modulation. Try the shorter 16-second demo from the repository root:
+
+```powershell
+python chain_flux.py --storyboard samples/storyboard_camera_easing_short.json --dry-run
+python chain_flux.py --storyboard samples/storyboard_camera_easing_short.json --image samples/fibnacci-brigher-1.png
+```
 
 ### Adaptive denoise
 

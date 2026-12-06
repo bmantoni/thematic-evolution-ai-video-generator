@@ -182,3 +182,12 @@ Tracking issue: #17.
 The V2 storyboard brings musical and generative intent onto one clock. A single timeline entry can change the recursive render at generation FPS and schedule an effect at playback FPS. Explicit seconds remain useful for reproducing the first production. The unified production example retains the original second-based generation events and the approved 134 BPM modulation schedule.
 
 The first unified-format demo spans 17 bars at 134 BPM. Its plan contains 122 generated frames at 4 FPS and seven scheduled post-effects. Automated tests compare legacy and unified effect schedules and bloom output, exercise full-pipeline routing with simulated ComfyUI, and run real FFmpeg modulation-only with provenance and double-modulation checks. The user rendered and reviewed the demo with audio and confirmed that the visuals lined up with the musical grid and looked great. Tracking issue: #18.
+
+
+## 15. 2026-12-06 — Eased camera movement
+
+The camera planner now supports a shared opt-in ease-in-out duration for zoom, pan, and rotation in seconds or beats. Zoom follows a multiplicative ramp. Larger changes cover more ground over the same duration. Existing storyboard plans were identical before and after the change.
+
+The user approved an 88-second, 49-bar carbon-fiber portrait-to-architecture render at 134 BPM. The run used an eight-beat camera transition, 768 × 768 resolution, 12 sampling steps, and 352 generated frames. RIFE produced 2,112 frames at 24 FPS, and the final export included the mastered audio and musical effects. The camera eased to a stop in the final section. The slower initial 1024-pixel attempt was stopped and its completed frames were retained. The repository includes a separate 16-second demo. The README shows how to run it with a tracked starter.
+
+This playback review validates the camera-only work in #7. General-purpose ramps for denoise, feedback blend, and color coherence remain outside this implementation.
