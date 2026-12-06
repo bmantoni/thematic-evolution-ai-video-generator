@@ -212,7 +212,8 @@ Timeline events take effect at the first generated frame at or after their times
 
 | Setting | Meaning |
 | --- | --- |
-| `duration` | Total duration in seconds |
+| `duration` | Total length in seconds. Use this for legacy storyboards or as the seconds option in a unified storyboard. |
+| `duration_bars` | Total length in bars for a [unified storyboard](#unified-musical-storyboard), calculated from its BPM and beats per bar. Set exactly one of `duration` or `duration_bars`. |
 | `generation_fps` | AI-generated frames per second (default 4) |
 | `output_fps` | Video output FPS (default 24) |
 | `seconds` | Timeline event timestamp |
