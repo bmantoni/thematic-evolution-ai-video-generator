@@ -80,6 +80,8 @@ The example storyboard below enables interpolation. RIFE generates intermediate 
 
 ## Usage Instructions
 
+Generate and interpolate with `chain_flux_v5.py`, optionally apply music effects with `modulate_video.py`, then optionally enlarge the finished video with `upscale_video.py`. Each postprocessing step takes an MP4 and writes a separate MP4.
+
 ### 1. Create or choose a starter image
 
 Use an existing image of your choice or optionally generate one with a FLUX text-to-image workflow in ComfyUI. Save it as `starter.png` next to your storyboard, or set `start_image` to its local path, a path relative to the storyboard, or a filename in ComfyUI's input directory. The renderer accepts RGB-compatible images and fits them to dimensions divisible by 16.
@@ -149,6 +151,21 @@ python modulate_video.py stable_zoom_test/interpolated_24fps.mp4 --config music_
 ```
 
 The dry run lists event times and output frame numbers. For the encode, replace `master.wav` with your audio file or omit `--audio` to use audio already in the input video, if present. Modulation writes a separate MP4 and can run with ComfyUI closed. See [Post-render musical modulation](#post-render-musical-modulation) for configuration and effect examples.
+
+### 5. Upscale the finished video (optional)
+
+Use `upscale_video.py` for the last step. Run it on the modulated MP4, or on the interpolated MP4 if you skipped modulation. The default 2× upscale preserves the source frame rate, frame count, and encoded audio. The five-minute production used this step after the bloom modulation to go from 1024 × 576 to 2048 × 1152.
+
+Upscaling requires FFmpeg and ffprobe on PATH, an NVIDIA GPU with CUDA-enabled PyTorch, Spandrel, and the Real-ESRGAN x4plus model file. The generation and modulation commands keep using your regular Python environment. For Windows portable ComfyUI, point the variables below at your installation and put `RealESRGAN_x4plus.safetensors` under `ComfyUI/models/upscale_models`. ComfyUI's server can be closed during this step. You can also use the official [RealESRGAN_x4plus.pth](https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth) by pointing `$upscaleModel` at that file.
+
+```powershell
+$comfy = "C:/Tools/ComfyUI_windows_portable"
+$upscalePython = Join-Path $comfy "python_embeded/python.exe"
+$upscaleModel = Join-Path $comfy "ComfyUI/models/upscale_models/RealESRGAN_x4plus.safetensors"
+& $upscalePython -B upscale_video.py stable_zoom_test/final_modulated.mp4 --model $upscaleModel
+```
+
+The command creates `stable_zoom_test/final_modulated_upscaled_2x.mp4`. Use `--output` to choose another MP4 path or `--scale 4` for the model's native size. The input must be constant-frame-rate with a reported frame count, and its audio must be compatible with MP4 stream copying. If interrupted, rerun the same command to reuse completed chunks from the adjacent `.upscale-work` directory. Use a new output path for a different input, model, or scale. Full-length upscaling can take hours.
 
 ## Resume an interrupted render
 
