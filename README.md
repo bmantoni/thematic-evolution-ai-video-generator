@@ -15,7 +15,7 @@ flowchart TB
     starter["Starter image"]
     render["Recursive FLUX frame generation<br/>Duration and generation FPS<br/>Zoom, pan, and rotation<br/>Denoise and adaptive denoise<br/>Feedback blend, color coherence, and reference<br/>Seed and sampler settings"]
     frames["Generated PNGs and preview MP4"]
-    interpolate["RIFE interpolation<br/>Smooth motion at output FPS"]
+    rife_step["RIFE interpolation<br/>Smooth motion at output FPS"]
     modulate["Musical modulation<br/>Beat-aligned effects and optional mastered audio"]
     upscale["Real-ESRGAN upscaling<br/>Larger finished video"]
 
@@ -24,8 +24,8 @@ flowchart TB
     starter --> render
     render -->|"Each frame feeds the next"| render
     render --> frames
-    frames -.-> interpolate
-    interpolate -.-> modulate
+    frames -.-> rife_step
+    rife_step -.-> modulate
     modulate -.-> upscale
 ```
 
