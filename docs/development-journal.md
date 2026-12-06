@@ -175,3 +175,10 @@ Two creative lessons from playback:
 - **Subtle color changes can make the image feel responsive to music.** The recurring bar-aligned shifts were perceptible as musical accents while still looking natural within the scene. The stronger bloom served a different purpose at the climax, where a pronounced change was wanted.
 
 Tracking issue: #17.
+
+
+## 14. 2026-12-06 — One musical storyboard, independent render stages
+
+The V2 storyboard brings musical and generative intent onto one clock. A single timeline entry can change the recursive render at generation FPS and schedule an effect at playback FPS. Explicit seconds remain useful for reproducing the first production. The unified production example retains the original second-based generation events and the approved 134 BPM modulation schedule.
+
+The first unified-format demo spans 17 bars at 134 BPM. Its plan contains 122 generated frames at 4 FPS and seven scheduled post-effects. Automated tests compare legacy and unified effect schedules and bloom output, exercise full-pipeline routing with simulated ComfyUI, and run real FFmpeg modulation-only with provenance and double-modulation checks. The user rendered and reviewed the demo with audio and confirmed that the visuals lined up with the musical grid and looked great. Tracking issue: #18.

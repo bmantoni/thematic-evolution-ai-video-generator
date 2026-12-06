@@ -21,6 +21,7 @@ def main():
     p.add_argument('--model', default='rife-v4')
     p.add_argument('--crf', type=int, default=17)
     p.add_argument('--dry-run', action='store_true')
+    p.add_argument('--video-name', help='Fixed output filename inside the experiment directory')
     a = p.parse_args()
     root = a.experiment.resolve()
     checkpoint = Checkpoint(root)
@@ -64,6 +65,12 @@ def main():
         attempt = uuid4().hex
         out = root / f'interpolated_{label}fps-{attempt}'
         video = root / f'interpolated_{label}fps-{attempt}.mp4'
+    if a.video_name:
+        if Path(a.video_name).name != a.video_name or Path(a.video_name).suffix.lower() != '.mp4':
+            p.error('--video-name must be an MP4 filename')
+        video = root / a.video_name
+        if video.exists():
+            p.error(f'Output already exists: {video}')
     print(f'{len(frames)} frames at {a.source_fps} FPS -> {n} frames at {a.output_fps} FPS; duration {float(n/a.output_fps):.3f}s', flush=True)
     print(f'Output: {video}', flush=True)
     if a.dry_run:

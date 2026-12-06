@@ -12,7 +12,7 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 - A working local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) installation with FLUX support and a compatible GPU. Development has used an NVIDIA RTX 5070 Ti Laptop GPU with 12 GB VRAM; performance depends on memory, resolution and offloading.
 - [FFmpeg](https://ffmpeg.org/download.html) on PATH for MP4 previews (optional for PNG-only rendering; required for integrated interpolation).
 - [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled (see setup step 3).
-- The repository files `chain_flux_v5.py`, `checkpoint_store.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON. Keep `interpolate_frames.py` alongside the renderer when using interpolation.
+- The repository files `chain_flux_v5.py`, `checkpoint_store.py`, `storyboard_timing.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON. Keep `interpolate_frames.py` alongside the renderer when using interpolation.
 
 Install the Python dependencies from the repository directory (PowerShell):
 
@@ -79,6 +79,8 @@ The final command should return `True`. RIFE uses Vulkan; a compatible GPU and d
 The example storyboard below enables interpolation. RIFE generates intermediate frames for 24 FPS playback from the 4 FPS render and retains the original generated PNGs. See [Neural interpolation](#neural-interpolation) for configuration details.
 
 ## Usage Instructions
+
+For a single file that defines both the generative timeline and musical effects, start with the [unified storyboard demo](#unified-musical-storyboard). The separate generation and modulation configs are still supported.
 
 Generate and interpolate with `chain_flux_v5.py`, optionally apply music effects with `modulate_video.py`, then optionally enlarge the finished video with `upscale_video.py`. Each postprocessing step takes an MP4 and writes a separate MP4.
 
@@ -166,6 +168,39 @@ $upscaleModel = Join-Path $comfy "ComfyUI/models/upscale_models/RealESRGAN_x4plu
 ```
 
 The command creates `stable_zoom_test/final_modulated_upscaled_2x.mp4`. Use `--output` to choose another MP4 path or `--scale 4` for the model's native size. The input must be constant-frame-rate with a reported frame count, and its audio must be compatible with MP4 stream copying. If interrupted, rerun the same command to reuse completed chunks from the adjacent `.upscale-work` directory. Use a new output path for a different input, model, or scale. Full-length upscaling can take hours.
+
+## Unified musical storyboard
+
+`storyboard_unified_demo.json` is a roughly 30-second demo at 134 BPM. It uses a 17-bar musical grid, an evolving crystalline motif, recurring color accents, and a bloom crescendo. The same timeline entry can change the generation settings and trigger an output effect.
+
+```powershell
+# Inspect both generation and modulation timing.
+python chain_flux_v5.py --storyboard storyboard_unified_demo.json --modulate --dry-run
+
+# Run generation, interpolation, and musical modulation in order.
+python chain_flux_v5.py --storyboard storyboard_unified_demo.json --modulate
+
+# Or generate and interpolate first. Use a fresh output directory for a new render.
+python chain_flux_v5.py --storyboard storyboard_unified_demo.json
+
+# Iterate on effects using the original unmodulated MP4.
+python modulate_video.py unified_music_demo/interpolated_24fps.mp4 --config storyboard_unified_demo.json --output unified_music_demo/modulated_take2.mp4
+```
+
+Pass `--audio master.wav` to either modulation command to add audio aligned to video time zero. The full pipeline writes `modulated.mp4` alongside the source MP4. If interpolation is disabled or skipped, it uses the repeated-frame preview. The unified storyboard does not require a separate modulation file, and upscaling remains an optional final command.
+
+### Timing and schema
+
+- Set `"storyboard_version": 2` and define `bpm`, `beats_per_bar` (default 4), and `offset_seconds` (default 0) in `music`. Bar 1, beat 1 is at the offset. Bars and beats start at 1, `beat` defaults to 1, and fractional beats are allowed within the bar.
+- Use exactly one of `duration` (seconds) or `duration_bars`. A bar-based duration is a length, so the offset shifts musical events without extending the video. Each timeline entry uses either absolute `seconds` or `bar` with an optional `beat`.
+- Generation applies timeline changes at the first generation frame at or after the trigger. Persistent controls last until changed. For equal timestamps, later entries replace earlier values for the same setting. One-shot color references and adaptive denoise retain their existing behavior.
+- Effects inside `timeline[].effects` inherit the entry's timestamp and use the existing names, strengths, and beat envelopes. Their onsets round to the nearest output frame, with ties going to the later frame. Generation and output timestamps can differ by a frame on their respective grids. Effects that start outside the input video's duration are skipped.
+- Keep recurring `modulations`, `exclude_ranges`, and `bloom_persistence_seconds` under `music`. Exclusion windows are start-inclusive and end-exclusive, and each endpoint can be seconds or a `bar`/`beat` object. They suppress recurring onsets. Manual effects still fire, replace a recurring effect of the same kind at the same time, and add together with other overlapping impulses as before.
+- The source video's frame count and FPS determine the duration and rounding during modulation-only runs. Bar-based lengths may round up to a whole generation frame when rendering.
+
+For migration, keep the old generation entries in seconds, copy the music grid and recurring rules into `music`, and move each legacy `music.events` entry into `timeline` with its trigger on the timeline entry and its effect parameters under `effects`. `storyboard_unified_134bpm.json` combines the validated 134 BPM production settings and preserves the original generation times and modulation schedule. To regenerate it with the original look, supply the original local `seed1.png`. You can also use it directly for modulation-only on an existing unmodulated production MP4.
+
+New modulated MP4s record source, config, schedule and external audio fingerprints in their metadata. The modulation command rejects inputs carrying that marker, including renamed outputs. Older exports and files whose metadata has been stripped cannot be identified reliably, so use the original interpolated MP4 as the input. Full pipeline runs also save the exact modulation storyboard alongside the outputs. Changing only post-effects leaves the generation plan and its checkpoint compatibility intact.
 
 ## Resume an interrupted render
 

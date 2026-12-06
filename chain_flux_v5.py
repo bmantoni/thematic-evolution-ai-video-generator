@@ -1,6 +1,7 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
 import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
 from PIL import Image, ImageOps
+from storyboard_timing import generation_due, split_storyboard
 from checkpoint_store import Checkpoint, publish, read_png, run_lock, signature, write_json
 
 def stabilize(generated, transformed, reference, blend, coherence):
@@ -60,7 +61,13 @@ def main():
     p.add_argument('--image'); p.add_argument('--output'); p.add_argument('--server',default='http://127.0.0.1:8188'); p.add_argument('--dry-run',action='store_true')
     p.add_argument('--resume', action='store_true', help='Continue an existing checkpointed run')
     p.add_argument('--skip-interpolation', action='store_true', help='Skip RIFE; retry it separately')
+    p.add_argument('--modulate', action='store_true', help='Apply unified storyboard effects after generation')
+    p.add_argument('--audio', type=pathlib.Path, help='Master audio for --modulate (starts at video time zero)')
     a=p.parse_args(); base=a.server.rstrip('/')
+    if a.audio and not a.modulate:
+        p.error('--audio requires --modulate')
+    if a.audio and not a.audio.is_file():
+        p.error(f'Audio file does not exist: {a.audio}')
     if a.resume and a.dry_run:
         p.error('--resume and --dry-run cannot be combined')
     def req(path,data=None,headers=None):
@@ -71,8 +78,9 @@ def main():
         b=io.BytesIO(); im.save(b,format='PNG'); boundary=uuid.uuid4().hex; name='recursive_'+uuid.uuid4().hex+'.png'
         data=(f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n').encode()+b.getvalue()+f'\r\n--{boundary}--\r\n'.encode()
         r=json.loads(req('/upload/image',data,{'Content-Type':'multipart/form-data; boundary='+boundary})); return '/'.join(filter(None,[r.get('subfolder'),r['name']]))
-    w=json.loads(pathlib.Path(a.workflow).read_text()); s=json.loads(pathlib.Path(a.storyboard).read_text()); sampler=w['56:52']['inputs']; prompt=w['56:51']['inputs']['text']
-    fps=float(s.get('generation_fps',4)); duration=float(s['duration']); outfps=int(s.get('output_fps',24)); assert fps>0 and duration>0 and outfps>0
+    w=json.loads(pathlib.Path(a.workflow).read_text()); s=json.loads(pathlib.Path(a.storyboard).read_text(encoding='utf-8-sig')); sampler=w['56:52']['inputs']; prompt=w['56:51']['inputs']['text']
+    duration, generation_timeline, modulation = split_storyboard(s)
+    fps=float(s.get('generation_fps',4)); outfps=int(s.get('output_fps',24)); assert fps>0 and duration>0 and outfps>0
     interpolation=s.get('interpolation', {})
     if not isinstance(interpolation, dict): raise ValueError('interpolation must be an object')
     enabled=interpolation.get('enabled', False)
@@ -94,13 +102,22 @@ def main():
             rife=pathlib.Path(rife).resolve()
             if not rife.is_file() or not (rife.parent/model).is_dir() or not shutil.which('ffmpeg'): raise RuntimeError('RIFE executable, model directory or FFmpeg missing')
         if rife: interp_args+=['--rife',str(pathlib.Path(rife).resolve())]
-    n=math.ceil(fps*duration); events=sorted(s.get('timeline',[]),key=lambda e:e['seconds']); state=dict(prompt=prompt,denoise=sampler['denoise'],zoom=1.015,rotation=0,pan_x=0.0,pan_y=0.0,seed=sampler['seed'],seed_mode="fixed",color_coherence=0.0,feedback_blend=1.0,steps=sampler["steps"],cfg=sampler["cfg"],sampler_name=sampler["sampler_name"],scheduler=sampler["scheduler"]); idx=0
+    n=math.ceil(fps*duration); events=sorted(generation_timeline,key=lambda e:e['seconds']); state=dict(prompt=prompt,denoise=sampler['denoise'],zoom=1.015,rotation=0,pan_x=0.0,pan_y=0.0,seed=sampler['seed'],seed_mode="fixed",color_coherence=0.0,feedback_blend=1.0,steps=sampler["steps"],cfg=sampler["cfg"],sampler_name=sampler["sampler_name"],scheduler=sampler["scheduler"]); idx=0
+    if a.modulate:
+        if modulation is None or not modulation.get('enabled', True):
+            p.error('--modulate requires a unified storyboard with enabled music')
+        from modulate_video import bloom_half_life, schedule
+        bloom_half_life(modulation)
+        post_duration = round(n * outfps / fps) / outfps
+        post_events = schedule(modulation, post_duration)
+        if not a.dry_run and not shutil.which('ffmpeg'):
+            p.error('--modulate requires FFmpeg on PATH')
     adaptive = adaptive_config(s)
     trigger_frame = 0
     plan=[]
     for i in range(n):
         reference_event=None
-        while idx<len(events) and events[idx]['seconds']<=i/fps+1e-9:
+        while idx<len(events) and generation_due(events[idx]['seconds'], i, fps):
             event=events[idx]
             if 'denoise' in event: trigger_frame = i
             if 'color_reference' in event:
@@ -124,6 +141,7 @@ def main():
     if a.dry_run:
         for i,v in enumerate(plan): print(i,round(i/fps,3),v)
         if enabled: print("Interpolation enabled:", interp_args)
+        if a.modulate: print(f"Post-render modulation: {len(post_events)} scheduled effects")
         return
     out = pathlib.Path(a.output or s.get('output', 'recursive_test'))
     source = a.image or s.get('start_image') or w['56:57']['inputs']['image']
@@ -149,7 +167,11 @@ def main():
     else:
         out.mkdir(parents=True, exist_ok=False)
     checkpoint = Checkpoint(out)
+    interpolated = out / f'interpolated_{outfps}fps.mp4'
+    modulated = out / 'modulated.mp4'
     with run_lock(out):
+        if a.modulate and modulated.exists():
+            p.error(f'{modulated} already exists; use modulate_video.py for a separate export')
         if a.resume:
             original, _ = checkpoint.load(compatibility)
             if signature(json.loads((out / 'plan.json').read_text(encoding='utf-8'))) != compatibility['plan']:
@@ -218,8 +240,20 @@ def main():
             staged = out / f'.preview-{uuid.uuid4().hex}.mp4'
             subprocess.run(['ffmpeg','-n','-hide_banner','-loglevel','error','-framerate',str(fps),'-i',str(out/'frame_%06d.png'),'-vf',f'fps={outfps}','-c:v','libx264','-pix_fmt','yuv420p',str(staged)],check=True)
             publish(staged, preview)
-        if enabled:
-            print('Starting RIFE interpolation...',flush=True)
-            subprocess.run([sys.executable,str(interp_script),str(out.resolve()),*interp_args],check=True)
+        if enabled and (not a.modulate or not interpolated.is_file()):
+            print('Starting RIFE interpolation...', flush=True)
+            fixed_output = ['--video-name', interpolated.name] if a.modulate else []
+            subprocess.run([sys.executable, str(interp_script), str(out.resolve()),
+                            *interp_args, *fixed_output], check=True)
+        if a.modulate:
+            snapshot = out / f'modulation-storyboard-{signature(s)}.json'
+            if not snapshot.exists():
+                write_json(snapshot, s)
+            elif signature(json.loads(snapshot.read_text(encoding='utf-8'))) != signature(s):
+                raise ValueError(f'Modulation storyboard snapshot checksum mismatch: {snapshot}')
+            modulator = pathlib.Path(__file__).resolve().with_name('modulate_video.py')
+            audio = ['--audio', str(a.audio)] if a.audio else []
+            subprocess.run([sys.executable, str(modulator), str(interpolated if enabled else preview),
+                            '--config', str(snapshot), '--output', str(modulated), *audio], check=True)
         print('Done:',out)
 if __name__=='__main__': main()

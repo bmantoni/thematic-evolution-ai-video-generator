@@ -164,8 +164,8 @@ def run(source, output, model_path, scale):
         timestamps = f'setts=pts=N*{ticks}:dts=N*{ticks}:duration={ticks}:time_base=1/{timescale}'
         subprocess.run(['ffmpeg', '-v', 'error', '-n', '-f', 'concat', '-safe', '1',
                         '-i', listing.name, '-i', str(source), '-map', '0:v:0', '-map', '1:a?',
-                        '-c', 'copy', '-bsf:v', timestamps, '-video_track_timescale', timescale,
-                        '-movflags', '+faststart', str(pending)], cwd=work, check=True)
+                        '-map_metadata', '1', '-c', 'copy', '-bsf:v', timestamps, '-video_track_timescale', timescale,
+                        '-movflags', '+faststart+use_metadata_tags', str(pending)], cwd=work, check=True)
         if probe(pending) != target:
             raise RuntimeError(f'Unexpected final frame count, format, or audio streams: {pending}')
         publish(pending, output)

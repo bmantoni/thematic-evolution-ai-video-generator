@@ -1,0 +1,108 @@
+{
+  "storyboard_version": 2,
+  "start_image": "eye-closeup-1.png",
+  "duration_bars": 17,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "output": "unified_music_demo",
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  },
+  "adaptive_denoise": {
+    "enabled": true,
+    "baseline": 0.3,
+    "threshold": 0.65,
+    "decay_rate": 8,
+    "exponent": 2,
+    "hold_seconds": 0
+  },
+  "music": {
+    "enabled": true,
+    "bpm": 134,
+    "beats_per_bar": 4,
+    "offset_seconds": 0,
+    "bloom_persistence_seconds": 0.375,
+    "exclude_ranges": [
+      [
+        {
+          "bar": 9
+        },
+        {
+          "bar": 13
+        }
+      ]
+    ],
+    "modulations": [
+      {
+        "every_bars": 4,
+        "effect": "saturation_pulse",
+        "strength": 0.35,
+        "decay_beats": 2
+      },
+      {
+        "every_bars": 8,
+        "effect": "hue_pulse",
+        "strength": 18,
+        "decay_beats": 4
+      },
+      {
+        "every_bars": 16,
+        "effect": "brightness_pulse",
+        "strength": 0.18,
+        "decay_beats": 2
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "bar": 1,
+      "prompt": "A radiant golden crystalline seed in recursive mineral chambers, deep blue porous stone, amber filaments, and crisp microscopic detail.",
+      "zoom": 1.012,
+      "denoise": 0.32,
+      "seed": 12345,
+      "seed_mode": "random",
+      "color_coherence": 0.8,
+      "feedback_blend": 0.55
+    },
+    {
+      "bar": 5,
+      "prompt": "The golden seed unfolds into interlocking crystalline shells, with cool slate blue bridges and delicate warm amber inclusions.",
+      "denoise": 0.52,
+      "feedback_blend": 0.68
+    },
+    {
+      "bar": 9,
+      "prompt": "Crystalline walls open into a luminous lattice of concentric chambers, turquoise stone ribs and brilliant golden energy channels.",
+      "zoom": 1.018,
+      "denoise": 0.82,
+      "feedback_blend": 0.82,
+      "color_coherence": 0.45,
+      "color_reference": "current",
+      "effects": [
+        {
+          "effect": "bloom_pulse",
+          "strength": 21,
+          "attack_beats": 8,
+          "decay_beats": 8
+        }
+      ]
+    },
+    {
+      "bar": 13,
+      "beat": 2,
+      "prompt": "An open crystalline cathedral of translucent turquoise arches and quiet gold light, stable sharp geometric detail.",
+      "zoom": 1.008,
+      "denoise": 0.35,
+      "feedback_blend": 0.6,
+      "effects": [
+        {
+          "effect": "hue_pulse",
+          "strength": 18,
+          "decay_beats": 4
+        }
+      ]
+    }
+  ]
+}

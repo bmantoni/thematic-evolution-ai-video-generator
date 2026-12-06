@@ -1,10 +1,10 @@
 # Project context
 
-Snapshot: 2026-12-05. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
+Snapshot: 2026-12-06. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
 
 ## Objective
 
-Create a local, storyboard-driven generative renderer for continuous psychedelic visual evolution, with controllable geometry, transformation velocity, palette and thematic progression. Musical synchronization is implemented as a separate pass on the finished video.
+Create a local, storyboard-driven generative renderer for continuous psychedelic visual evolution, with controllable geometry, transformation velocity, palette and thematic progression. A unified version-2 storyboard can author world-building and musical expression together. Rendering and modulation remain independent passes.
 
 ## Current architecture
 
@@ -23,11 +23,15 @@ Typical experimental baseline: 4 generation FPS, 24 output FPS, zoom 1.015, deno
 
 Outputs include starter.png, plan.json, generated PNG frames, reference snapshots and optional preview.mp4. The preview repeats frames; the renderer also supports RIFE interpolation, storyboard archiving and requested/effective denoise logging.
 
-### Independent post-render musical modulation
+### Unified storyboard and independent postprocessing
+
+Use `storyboard_unified_demo.json` for a roughly 30-second example. A shared clock resolves seconds or one-based bars/beats for both the recursive renderer and output effects. Timeline entries can combine persistent generative settings with transient effects. Legacy configs remain supported. `chain_flux_v5.py --modulate` runs the full pipeline. Without that flag, generation and interpolation run alone. Run `modulate_video.py --config` against an existing unmodulated MP4 to iterate without regeneration. The production example preserves the 134 BPM generation and modulation settings.
+
+#### Musical modulation
 
 After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `music_modulation.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
 
-The user validated the 134 BPM configuration against a complete five-minute render and reported excellent artistic results and synchronization. The initial gradual brightness and saturation crescendo was not perceptually effective and is tracked separately from the validated modulation stage.
+The user validated the 134 BPM configuration against a complete five-minute render and reported excellent artistic results and synchronization. The approved bloom crescendo uses highlight persistence across a cut. Real-ESRGAN upscaling remains an optional final pass.
 
 ## Workstreams
 

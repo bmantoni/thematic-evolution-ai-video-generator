@@ -5,24 +5,27 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
-from checkpoint_store import publish
+from checkpoint_store import digest, publish, signature
+from storyboard_timing import MusicalClock, is_unified, output_frame, split_storyboard
+
+PROVENANCE_TAG = "thematic_evolution_modulation"
 
 EFFECTS = {'hue_pulse','saturation_pulse','brightness_pulse','zoom_pulse','rotation_pulse','bloom_pulse'}
 
 def schedule(config, duration):
-    bpm=float(config['bpm']); bars=int(config.get('beats_per_bar',4)); offset=float(config.get('offset_seconds',0))
-    if not math.isfinite(bpm) or bpm<=0 or bars<=0 or not math.isfinite(offset): raise ValueError('Invalid musical grid')
-    beat=60/bpm; events=[]
+    clock = MusicalClock.from_config(config)
+    beat, bars, offset = clock.beat_seconds, clock.beats_per_bar, clock.offset
+    events = []
     if not config.get('enabled',True): return events
     for rule in config.get('modulations',[]):
         n=int(rule['every_bars']);
         if n<=0: raise ValueError('every_bars must be positive')
         for b in range(n, math.ceil((duration-offset)/(beat*bars))+1,n):
-            t=offset+b*bars*beat
+            t=clock.recurring_seconds(b)
             if 0<=t<duration and not any(a<=t<z for a,z in config.get('exclude_ranges',[])):
                 events.append((t,rule,False))
     for rule in config.get('events',[]):
-        t=float(rule['seconds']) if 'seconds' in rule else offset+(float(rule['bar'])-1)*bars*beat
+        t=float(rule['seconds']) if 'seconds' in rule else clock.recurring_seconds(float(rule['bar'])-1)
         if 0<=t<duration: events.append((t,rule,True))
     result=[]
     for t,r,manual in events:
@@ -36,7 +39,7 @@ def values(events,t,fps):
     out={k:0. for k in EFFECTS}
     for start,e,s,a,d,_ in events:
         # Quantize onset to nearest output frame, not the generation grid.
-        x=t-math.floor(start*fps+0.5)/fps
+        x=t-output_frame(start, fps)/fps
         if x< -1e-9 or x>=a+d: continue
         x=max(0,x)
         weight=x/a if a>0 and x<a else 0.5*(1+math.cos(math.pi*max(0,x-a)/d))
@@ -94,27 +97,53 @@ def transform(frame,v, persistence=None):
         persistence.previous = None
     return frame
 
+def source_metadata(ffmpeg, video):
+    result = subprocess.run([ffmpeg, '-v', 'error', '-i', str(video), '-f', 'ffmetadata', 'pipe:1'],
+                            check=True, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    return result.stdout
+
+
+def modulation_config(raw):
+    if is_unified(raw):
+        return split_storyboard(raw)[2]
+    return raw.get('music', raw)
+
+
+def bloom_half_life(config):
+    half_life = float(config.get('bloom_persistence_seconds', 0))
+    if not math.isfinite(half_life) or half_life < 0:
+        raise ValueError('bloom_persistence_seconds must be finite and nonnegative')
+    return half_life
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('video',type=Path); p.add_argument('--config',required=True,type=Path); p.add_argument('--output',type=Path); p.add_argument('--audio',type=Path,help='Optional separate mastered audio, starting at video time zero'); p.add_argument('--dry-run',action='store_true'); p.add_argument('--crf',type=int,default=17); args=p.parse_args()
-    config=json.loads(args.config.read_text(encoding='utf-8-sig')); config=config.get('music',config)
+    raw = json.loads(args.config.read_text(encoding='utf-8-sig'))
+    config = modulation_config(raw)
+    ff = shutil.which('ffmpeg')
+    if ff and any(line.startswith(PROVENANCE_TAG + '=') for line in source_metadata(ff, args.video).splitlines()):
+        p.error('Input is already modulated. Use the original unmodulated video.')
     cap=cv2.VideoCapture(str(args.video));
     if not cap.isOpened(): raise SystemExit('Cannot open input video')
     fps=cap.get(cv2.CAP_PROP_FPS); count=int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); w=int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)); h=int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     if fps<=0 or count<=0: raise SystemExit('Invalid video metadata')
     events=schedule(config,count/fps)
-    half_life = float(config.get('bloom_persistence_seconds', 0))
-    if not math.isfinite(half_life) or half_life < 0:
-        raise ValueError('bloom_persistence_seconds must be finite and nonnegative')
+    half_life = bloom_half_life(config)
     persistence = BloomPersistence(half_life, fps) if half_life else None
     print(f'{count} frames, {fps:g} FPS, {count/fps:.3f}s, {len(events)} effects')
-    for t,e,s,a,d,m in events: print(f'{t:9.3f}s -> frame {math.floor(t*fps+.5):5d}  {e:18s} {s:+g}  {"manual" if m else "grid"}')
+    for t,e,s,a,d,m in events: print(f'{t:9.3f}s -> frame {output_frame(t, fps):5d}  {e:18s} {s:+g}  {"manual" if m else "grid"}')
     if args.dry_run: cap.release(); return
     output=args.output or args.video.with_name(args.video.stem+'_modulated.mp4')
     if output.exists() or output.resolve()==args.video.resolve(): raise SystemExit('Output already exists or matches input')
-    ff=shutil.which('ffmpeg');
     if not ff: raise SystemExit('FFmpeg not found on PATH')
+    provenance = json.dumps({
+        'version': 1, 'source_sha256': digest(args.video),
+        'config_sha256': signature(raw), 'schedule_sha256': signature(events),
+        'audio_sha256': digest(args.audio) if args.audio else None,
+    }, separators=(',', ':'))
     temp = output.with_name(f'.{output.stem}-{uuid4().hex}.partial.mp4')
-    cmd=[ff,'-hide_banner','-loglevel','error','-n','-f','rawvideo','-pix_fmt','bgr24','-s',f'{w}x{h}','-r',str(fps),'-i','pipe:0','-i',str(args.audio or args.video),'-map','0:v:0','-map','1:a:0?','-c:v','libx264','-crf',str(args.crf),'-pix_fmt','yuv420p','-c:a','aac','-b:a','320k','-af','apad','-t',str(count/fps),'-movflags','+faststart',str(temp)]
+    cmd=[ff,'-hide_banner','-loglevel','error','-n','-f','rawvideo','-pix_fmt','bgr24','-s',f'{w}x{h}','-r',str(fps),'-i','pipe:0','-i',str(args.audio or args.video),'-map','0:v:0','-map','1:a:0?','-c:v','libx264','-crf',str(args.crf),'-pix_fmt','yuv420p','-c:a','aac','-b:a','320k','-af','apad','-t',str(count/fps),'-metadata',f'{PROVENANCE_TAG}={provenance}',
+         '-movflags','+faststart+use_metadata_tags',str(temp)]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     try:
         i=0

@@ -1,0 +1,430 @@
+{
+  "storyboard_version": 2,
+  "start_image": "seed1.png",
+  "duration": 301,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "output": "luminous_seed_unified",
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  },
+  "adaptive_denoise": {
+    "enabled": true,
+    "baseline": 0.3,
+    "threshold": 0.65,
+    "decay_rate": 8,
+    "exponent": 2,
+    "hold_seconds": 0
+  },
+  "timeline": [
+    {
+      "seconds": 0,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. A primordial mineral landscape of rounded blue-grey porous crystalline nodules, tiny amber inclusions, illuminated by the seed, physically realistic surfaces, crisp microscopic detail, spacious volumetric depth.",
+      "denoise": 0.32,
+      "feedback_blend": 0.55,
+      "color_coherence": 0.8,
+      "zoom": 1.004,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0,
+      "seed": 12345,
+      "seed_mode": "random",
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple"
+    },
+    {
+      "seconds": 14.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Mineral nodules unfold into interlocking cellular shells and delicate crystalline bridges, cool slate blue and warm amber highlights, richly illuminated fine structures.",
+      "denoise": 0.52,
+      "feedback_blend": 0.68,
+      "color_coherence": 0.65,
+      "zoom": 1.007,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 28.75,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. A vast three-dimensional lattice of nested mineral chambers, precision-machined titanium ribs emerging from porous stone, radiant amber filaments linking the chambers, sharp physical detail.",
+      "denoise": 0.74,
+      "feedback_blend": 0.82,
+      "color_coherence": 0.45,
+      "zoom": 1.012,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 36,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Recursive architectural ribs and crystalline conduits extend through an immense illuminated landscape, bronze accents, blue-grey metallic surfaces, clear spatial depth.",
+      "denoise": 0.48,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.65,
+      "zoom": 1.008,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 57.5,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. The rigid lattice unfolds into branching organic fibers woven through translucent crystalline membranes, delicate golden energy channels, illuminated blue and turquoise surfaces.",
+      "denoise": 0.7,
+      "feedback_blend": 0.78,
+      "color_coherence": 0.4,
+      "zoom": 1.009,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 64.5,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Interconnected living mineral structures, intricate nested branching fibers and finely machined metallic junctions, bright internal illumination, crisp detail.",
+      "denoise": 0.46,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.65,
+      "zoom": 1.006,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0,
+      "color_reference": "current"
+    },
+    {
+      "seconds": 86,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. The branching structures curl into nested spiral chambers and radial geometric arches, crystalline machinery intertwined with living fibers, warm golden highlights and cool blue depths.",
+      "denoise": 0.72,
+      "feedback_blend": 0.8,
+      "color_coherence": 0.4,
+      "zoom": 1.01,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 93.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. An intricate radial biomechanical landscape, interlocking bronze and titanium ribs, nested crystalline machinery, organic fibers and turquoise highlights, clearly illuminated surfaces.",
+      "denoise": 0.48,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.6,
+      "zoom": 1.008,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 105,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Vast intricate recursive biomechanical architecture surrounding the seed, precision-machined bronze and titanium ribs, nested crystalline machinery, organic fibers, turquoise highlights, sharp microscopic details, physically realistic materials.",
+      "denoise": 0.45,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.65,
+      "zoom": 1.05,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0,
+      "seed": 12345,
+      "seed_mode": "random",
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple"
+    },
+    {
+      "seconds": 111,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. The surrounding architectural ribs separate into delicate geometric fragments, crystalline machinery unravels into luminous filaments drifting away from the intact central seed, increasing open space, sharp detailed seed.",
+      "denoise": 0.68,
+      "feedback_blend": 0.75,
+      "color_coherence": 0.45
+    },
+    {
+      "seconds": 114,
+      "prompt": "A distinct radiant golden-white crystalline seed soaring alone in empty space. The solitary luminous crystalline seed floats in a vast empty black void.",
+      "denoise": 0.84,
+      "feedback_blend": 0.9,
+      "color_coherence": 0.15,
+      "zoom": 1.0,
+      "pan_x": 0.02,
+      "pan_y": 0.02
+    },
+    {
+      "seconds": 116,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. A single isolated golden-white crystalline seed suspended in empty black space, sharply defined intricate luminous core, delicate energy filaments streaming behind it, no surrounding architecture, restrained composition.",
+      "denoise": 0.35,
+      "feedback_blend": 0.6,
+      "color_coherence": 0.25,
+      "zoom": 1.02,
+      "pan_x": 0.0,
+      "pan_y": 0.0
+    },
+    {
+      "seconds": 121,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. New luminous cyan and violet crystalline branches erupt outward from the intact golden-white seed, radial branching three-dimensional fractal architecture rapidly assembling around it, intricate organic fibers and precision-machined metallic ribs, bright internal illumination, extraordinary microscopic detail.",
+      "denoise": 0.85,
+      "feedback_blend": 0.9,
+      "color_coherence": 0.1
+    },
+    {
+      "seconds": 123,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Expansive interconnected biomechanical fractal architecture growing around the luminous seed, translucent crystalline ribs intertwined with organic fibers, cyan and violet plasma flowing through golden filaments, sharp detailed volumetric structures, brilliant internal lighting.",
+      "denoise": 0.62,
+      "feedback_blend": 0.8,
+      "color_coherence": 0.2
+    },
+    {
+      "seconds": 128,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Immense recursive crystalline cathedral of interlocking organic and metallic structures surrounding the golden-white seed, nested branching geometry, luminous cyan and violet energy channels, intricate physical textures and microscopic details, bright internal illumination.",
+      "denoise": 0.55,
+      "feedback_blend": 0.7,
+      "color_coherence": 0.35
+    },
+    {
+      "seconds": 135,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. An expansive radial crystalline cathedral, branching cyan and violet conduits woven through golden metallic filaments, illuminated nested chambers and sharp volumetric detail.",
+      "denoise": 0.46,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.45,
+      "zoom": 1.008,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0,
+      "color_reference": "current"
+    },
+    {
+      "seconds": 143.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Crystalline ribs unfold into intricate rotating-looking toroidal chambers and interlocking spiral mechanisms, radiant cyan plasma threading through gold and titanium structures, brilliant internal lighting.",
+      "denoise": 0.73,
+      "feedback_blend": 0.82,
+      "color_coherence": 0.35,
+      "zoom": 1.012,
+      "rotation": 0.08,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "bar": 81,
+      "effects": [
+        {
+          "effect": "hue_pulse",
+          "strength": -25,
+          "decay_beats": 4
+        }
+      ]
+    },
+    {
+      "seconds": 150.5,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Nested toroidal architecture and precision-machined crystalline rings, flowing luminous filaments, turquoise and violet highlights, clear physical surfaces.",
+      "denoise": 0.48,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.55,
+      "zoom": 1.008,
+      "rotation": 0.05,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "bar": 97,
+      "effects": [
+        {
+          "effect": "hue_pulse",
+          "strength": 30,
+          "decay_beats": 4
+        }
+      ]
+    },
+    {
+      "seconds": 172,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. The rings branch into a vast living fractal network, translucent leaflike crystal membranes and fine organic fibers, luminous golden veins and electric cyan light, deep three-dimensional space.",
+      "denoise": 0.75,
+      "feedback_blend": 0.83,
+      "color_coherence": 0.3,
+      "zoom": 1.01,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 179.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Interconnected organic crystalline architecture, intricate branching fibers and nested illuminated chambers, coherent golden and turquoise palette, sharply resolved detail.",
+      "denoise": 0.48,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.55,
+      "zoom": 1.007,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0,
+      "color_reference": "current"
+    },
+    {
+      "seconds": 200.5,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. The branching network folds into concentric crystalline shells, fine luminous threads connecting the shells to the golden nucleus, spacious composition, bright internal illumination.",
+      "denoise": 0.68,
+      "feedback_blend": 0.75,
+      "color_coherence": 0.45,
+      "zoom": 1.006,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 207.75,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Nested translucent shells open into immense radial arches and intricate suspended geometric structures, gold and cyan plasma flowing through physical conduits.",
+      "denoise": 0.58,
+      "feedback_blend": 0.72,
+      "color_coherence": 0.45,
+      "zoom": 1.009,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "bar": 125,
+      "effects": [
+        {
+          "effect": "bloom_pulse",
+          "strength": 21.0,
+          "attack_beats": 16,
+          "decay_beats": 16
+        }
+      ]
+    },
+    {
+      "seconds": 222.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. The surrounding architecture contracts into delicate suspended crystalline fragments and sparse luminous filaments, a clearly illuminated golden nucleus in a spacious deep blue environment, intricate remaining detail.",
+      "denoise": 0.79,
+      "feedback_blend": 0.85,
+      "color_coherence": 0.25,
+      "zoom": 1.0,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 224.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. A solitary radiant crystalline nucleus surrounded by a few delicate concentric luminous threads, spacious dark blue environment, brilliant internal detail and clear silhouette.",
+      "denoise": 0.35,
+      "feedback_blend": 0.6,
+      "color_coherence": 0.35,
+      "zoom": 1.002,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 229.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. An immense new universe of radiant branching crystalline architecture erupts around the intact golden nucleus, interlocking multidimensional spiral chambers, bright cyan and violet plasma, intricate golden filaments, brilliant volumetric illumination.",
+      "denoise": 0.85,
+      "feedback_blend": 0.9,
+      "color_coherence": 0.15,
+      "zoom": 1.02,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 231.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Expansive interconnected fractal cathedral, translucent crystalline ribs and organic fibers, nested luminous chambers, crisp physical textures, radiant cyan violet and golden illumination.",
+      "denoise": 0.62,
+      "feedback_blend": 0.8,
+      "color_coherence": 0.25,
+      "zoom": 1.012,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 243.5,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. The cathedral unfolds into intricate recursive geometric worlds within worlds, crystalline petals opening into precision-machined spiral chambers, gold energy channels and brilliant turquoise light.",
+      "denoise": 0.74,
+      "feedback_blend": 0.82,
+      "color_coherence": 0.35,
+      "zoom": 1.01,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 250.75,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Immense nested crystalline architecture, finely detailed organic and metallic structures, radiant golden nucleus and coherent luminous cyan violet palette, sharp illuminated surfaces.",
+      "denoise": 0.48,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.55,
+      "zoom": 1.007,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0,
+      "color_reference": "current"
+    },
+    {
+      "seconds": 272.25,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. Interlocking spiral chambers evolve into a vast radiant geometric mandala of physically realistic crystalline machinery, intricate branching golden filaments, brilliant internal illumination and deep volumetric detail.",
+      "denoise": 0.73,
+      "feedback_blend": 0.82,
+      "color_coherence": 0.35,
+      "zoom": 1.01,
+      "rotation": 0.08,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 279.5,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. A majestic interconnected radial crystalline universe, nested luminous structures, gold and turquoise energy channels, coherent physical geometry and extraordinary fine detail.",
+      "denoise": 0.48,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.55,
+      "zoom": 1.007,
+      "rotation": 0.04,
+      "pan_x": 0,
+      "pan_y": 0
+    },
+    {
+      "seconds": 293.75,
+      "prompt": "A distinct radiant golden-white crystalline seed, intricate spherical nucleus with delicate luminous filaments, centered in the composition. A radiant golden crystalline nucleus suspended within a stable expansive radial universe, delicate illuminated filaments, sharply detailed translucent crystalline architecture, serene balanced composition.",
+      "denoise": 0.32,
+      "feedback_blend": 0.55,
+      "color_coherence": 0.7,
+      "zoom": 1.003,
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0
+    }
+  ],
+  "music": {
+    "enabled": true,
+    "bpm": 134,
+    "beats_per_bar": 4,
+    "offset_seconds": 0,
+    "bloom_persistence_seconds": 0.375,
+    "exclude_ranges": [
+      [
+        113.5,
+        121.5
+      ],
+      [
+        221.5,
+        230
+      ]
+    ],
+    "modulations": [
+      {
+        "every_bars": 4,
+        "effect": "saturation_pulse",
+        "strength": 0.35,
+        "decay_beats": 2
+      },
+      {
+        "every_bars": 8,
+        "effect": "hue_pulse",
+        "strength": 18,
+        "decay_beats": 4
+      },
+      {
+        "every_bars": 16,
+        "effect": "brightness_pulse",
+        "strength": 0.18,
+        "decay_beats": 2
+      }
+    ]
+  }
+}
