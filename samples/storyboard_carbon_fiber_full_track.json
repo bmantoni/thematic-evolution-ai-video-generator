@@ -1,0 +1,381 @@
+{
+  "storyboard_version": 2,
+  "start_image": "carbon-fiber-woman-768.png",
+  "generation_fps": 4,
+  "output_fps": 24,
+  "output": "carbon_fiber_full_track_134bpm",
+  "music": {
+    "bpm": 134,
+    "beats_per_bar": 4,
+    "offset_seconds": 0,
+    "bloom_persistence_seconds": 0.375,
+    "exclude_ranges": [
+      [
+        221.5,
+        230
+      ]
+    ],
+    "modulations": [
+      {
+        "every_bars": 4,
+        "effect": "saturation_pulse",
+        "strength": 0.26,
+        "decay_beats": 3
+      },
+      {
+        "every_bars": 8,
+        "effect": "hue_pulse",
+        "strength": 15,
+        "decay_beats": 4
+      },
+      {
+        "every_bars": 16,
+        "effect": "brightness_pulse",
+        "strength": 0.25,
+        "decay_beats": 3
+      }
+    ]
+  },
+  "camera_easing": {
+    "duration_beats": 8
+  },
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  },
+  "adaptive_denoise": {
+    "enabled": true,
+    "baseline": 0.34,
+    "threshold": 0.65,
+    "decay_rate": 7,
+    "exponent": 2,
+    "hold_seconds": 0.25
+  },
+  "timeline": [
+    {
+      "bar": 1,
+      "zoom": 1.004,
+      "pan_x": 0,
+      "pan_y": 0,
+      "rotation": 0,
+      "denoise": 0.32,
+      "feedback_blend": 0.5,
+      "color_coherence": 0.8,
+      "seed": 13449,
+      "seed_mode": "random",
+      "prompt": "Cinematic close portrait of a carbon-fiber woman with eyes closed, dark teal rim light, graphite weave on one side of the face, soft amber lights in the distance. Tiny woven filaments trace the cheek and shoulder, physically realistic material and sharp fine detail.",
+      "steps": 12
+    },
+    {
+      "bar": 5,
+      "zoom": 1.014,
+      "pan_x": 0.002,
+      "pan_y": -0.001,
+      "rotation": 0.17,
+      "denoise": 0.48,
+      "feedback_blend": 0.63,
+      "prompt": "Follow the diagonal weave across the cheekbone. The Carbon fiber threadwork opens into ribbed metallic filaments, tiny amber seams between dark blue graphite bands. Maintain the graceful profile as the woven surface unfolds into depth."
+    },
+    {
+      "bar": 9,
+      "zoom": 1.026,
+      "pan_x": 0.003,
+      "pan_y": -0.003,
+      "rotation": 0.32,
+      "denoise": 0.75,
+      "feedback_blend": 0.75,
+      "color_coherence": 0.48,
+      "prompt": "The facial contours unfold into layered carbon-fiber arches. Cheekbone ridges branch into deep nested graphite chambers, fine turquoise edge lighting and amber conductive threads. The closest arches replace the face as the subject, geometric and tactile."
+    },
+    {
+      "bar": 13,
+      "zoom": 1.013,
+      "pan_x": -0.0025,
+      "pan_y": 0.0015,
+      "rotation": -0.25,
+      "denoise": 0.44,
+      "feedback_blend": 0.58,
+      "color_coherence": 0.72,
+      "color_reference": "current",
+      "prompt": "An immense graphite cathedral built of finely woven carbon fiber, nested arches and precise filaments, amber tracer lines running through a deep teal structure. Crisp industrial detail, spacious dark chambers, coherent repeated geometry.",
+      "effects": [
+        {
+          "effect": "hue_pulse",
+          "strength": -17,
+          "decay_beats": 4
+        }
+      ]
+    },
+    {
+      "bar": 17,
+      "zoom": 1.008,
+      "pan_x": -0.001,
+      "pan_y": 0.001,
+      "rotation": -0.05,
+      "denoise": 0.37,
+      "feedback_blend": 0.53
+    },
+    {
+      "bar": 21,
+      "zoom": 1.018,
+      "pan_x": 0.002,
+      "pan_y": -0.003,
+      "rotation": 0.16,
+      "denoise": 0.56,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.53,
+      "prompt": "Carbon-fiber arches fold inward toward an amber-lit vanishing point. Turquoise threads stratify into lens-like rings, woven graphite fiber, fluid optical geometry growing out of the solid architecture."
+    },
+    {
+      "bar": 25,
+      "zoom": 1.03,
+      "pan_x": 0.001,
+      "pan_y": -0.0035,
+      "rotation": 0.32,
+      "denoise": 0.67,
+      "feedback_blend": 0.73,
+      "prompt": "Inside a vast woven optical instrument, graphite arcs curl around luminous teal rings and a tiny molten gold core. Lengthening veins and recursive filaments converge into a bright distant aperture."
+    },
+    {
+      "bar": 29,
+      "zoom": 1.037,
+      "pan_x": 0,
+      "pan_y": -0.002,
+      "rotation": 0.4,
+      "denoise": 0.78,
+      "feedback_blend": 0.77,
+      "color_coherence": 0.45,
+      "prompt": "The carbon weave twists into a radial turbine of glossy graphite, pale cyan caustics and hot amber pathways. Concentric fine ribs lean into a brilliant crystalline aperture, sharp detail and deep blacks."
+    },
+    {
+      "bar": 33,
+      "zoom": 1.016,
+      "pan_x": -0.002,
+      "pan_y": 0.001,
+      "rotation": -0.24,
+      "denoise": 0.83,
+      "feedback_blend": 0.8,
+      "color_coherence": 0.44,
+      "color_reference": "current",
+      "prompt": "The aperture opens into a luminous chamber of pearlescent folded graphite and gold-white shards, teal caustics across a dark central void. Layered tessellated chambers blossom from the turbine, with bright directional highlights and intricate carbon weave."
+    },
+    {
+      "bar": 37,
+      "zoom": 1.009,
+      "pan_x": -0.0015,
+      "pan_y": 0.001,
+      "rotation": -0.12,
+      "denoise": 0.4,
+      "feedback_blend": 0.57,
+      "color_coherence": 0.72,
+      "prompt": "A dark carbon-fiber sanctuary with wide open arches, luminous golden filaments and fine turquoise reflections. Stable nested geometry, breathing negative space, dark glossy woven material with sharp microstructure."
+    },
+    {
+      "bar": 41,
+      "zoom": 1.012,
+      "pan_x": 0.001,
+      "pan_y": 0,
+      "rotation": 0.06,
+      "denoise": 0.34,
+      "feedback_blend": 0.5,
+      "effects": [
+        {
+          "effect": "hue_pulse",
+          "strength": 15,
+          "decay_beats": 4
+        }
+      ]
+    },
+    {
+      "bar": 45,
+      "zoom": 1,
+      "pan_x": 0,
+      "pan_y": 0,
+      "rotation": 0,
+      "denoise": 0.3,
+      "feedback_blend": 0.48,
+      "prompt": "A settled radial sanctuary of dark woven graphite illuminated by gold threads and faint teal rim light. Fine crisp detail with a calm dark center, a coherent architectural end state."
+    },
+    {
+      "bar": 50,
+      "zoom": 1.009,
+      "pan_x": 0.001,
+      "pan_y": -0.001,
+      "rotation": 0.05,
+      "denoise": 0.39,
+      "feedback_blend": 0.55,
+      "color_coherence": 0.72,
+      "prompt": "A graphite sanctuary opening into a vast colonnade, luminous threads tracing the fine carbon weave through deep teal shadows, a quiet amber vanishing point."
+    },
+    {
+      "bar": 58,
+      "zoom": 1.02,
+      "pan_x": 0.002,
+      "pan_y": -0.002,
+      "rotation": 0.18,
+      "denoise": 0.58,
+      "feedback_blend": 0.68,
+      "color_coherence": 0.56,
+      "prompt": "Nested carbon-fiber arches fracture into interlocked crystalline shells. Amber seams run between dark slate plates, intricate woven detail and clear architectural depth."
+    },
+    {
+      "bar": 66,
+      "zoom": 1.016,
+      "pan_x": -0.002,
+      "pan_y": 0.001,
+      "rotation": -0.2,
+      "denoise": 0.75,
+      "feedback_blend": 0.75,
+      "color_coherence": 0.48,
+      "prompt": "The colonnade resolves into a gyroscopic chamber. Glossy woven rings pivot around a narrow copper core, teal rim light tracing precise overlapping geometry."
+    },
+    {
+      "bar": 74,
+      "zoom": 1.008,
+      "pan_x": -0.001,
+      "pan_y": 0.001,
+      "rotation": -0.08,
+      "denoise": 0.36,
+      "feedback_blend": 0.54,
+      "color_coherence": 0.72,
+      "prompt": "A spacious graphite gyroscope with stable concentric rings, deep shadows and subdued oxidized copper glints. Crisp woven surfaces and calm, balanced radial structure.",
+      "color_reference": "current"
+    },
+    {
+      "bar": 82,
+      "zoom": 1.015,
+      "pan_x": 0.0015,
+      "pan_y": -0.001,
+      "rotation": 0.12,
+      "denoise": 0.52,
+      "feedback_blend": 0.62,
+      "color_coherence": 0.62,
+      "prompt": "The rings unfold into branching carbon-fiber ribs. Warm metallic tracer lines grow into a cathedral of filaments, subtle turquoise edge light and a clear dark central passage."
+    },
+    {
+      "bar": 90,
+      "zoom": 1.024,
+      "pan_x": 0.002,
+      "pan_y": -0.002,
+      "rotation": 0.26,
+      "denoise": 0.73,
+      "feedback_blend": 0.74,
+      "color_coherence": 0.5,
+      "prompt": "Dense woven branches part into a turbine of layered graphite fins. Each fin bends toward a hot amber point, blue-white reflections skim the polished ridges."
+    },
+    {
+      "bar": 98,
+      "zoom": 1.012,
+      "pan_x": -0.0018,
+      "pan_y": 0.001,
+      "rotation": -0.19,
+      "denoise": 0.42,
+      "feedback_blend": 0.57,
+      "color_coherence": 0.72,
+      "prompt": "An open chamber around a settled turbine, quiet cyan light under graphite ribs and faint gold filaments framing an expansive negative space.",
+      "color_reference": "current"
+    },
+    {
+      "bar": 106,
+      "zoom": 1.018,
+      "pan_x": 0,
+      "pan_y": -0.002,
+      "rotation": 0.1,
+      "denoise": 0.55,
+      "feedback_blend": 0.66,
+      "color_coherence": 0.57,
+      "prompt": "The turbine opens into a long optical corridor of delicate black lenses. Warm amber streaks thread through overlapping translucent graphite sheets, measured recursive repetition."
+    },
+    {
+      "bar": 114,
+      "zoom": 1.027,
+      "pan_x": 0.001,
+      "pan_y": -0.0025,
+      "rotation": 0.24,
+      "denoise": 0.68,
+      "feedback_blend": 0.73,
+      "color_coherence": 0.49,
+      "prompt": "Layered optical sheets fold into a narrow crystalline aperture. Dark woven spokes lean inward, teal caustics and molten-gold veins converge around a single bright opening."
+    },
+    {
+      "bar": 122,
+      "zoom": 1.031,
+      "pan_x": 0,
+      "pan_y": -0.001,
+      "rotation": 0.3,
+      "denoise": 0.77,
+      "feedback_blend": 0.78,
+      "color_coherence": 0.44,
+      "prompt": "The aperture expands into sharply layered carbon-fiber petals around an intense amber core, pale teal caustics spilling between rich dark graphite ribs."
+    },
+    {
+      "bar": 125,
+      "effects": [
+        {
+          "effect": "bloom_pulse",
+          "strength": 18,
+          "attack_beats": 16,
+          "decay_beats": 16
+        }
+      ]
+    },
+    {
+      "bar": 129,
+      "zoom": 1.016,
+      "pan_x": -0.0015,
+      "pan_y": 0.001,
+      "rotation": -0.2,
+      "denoise": 0.82,
+      "feedback_blend": 0.79,
+      "color_coherence": 0.46,
+      "prompt": "The amber core gives way to a wide faceted chamber of silver graphite and translucent turquoise, brilliant veins separating crisp mineral folds with deep black gaps."
+    },
+    {
+      "bar": 137,
+      "zoom": 1.01,
+      "pan_x": -0.001,
+      "pan_y": 0.001,
+      "rotation": -0.08,
+      "denoise": 0.41,
+      "feedback_blend": 0.57,
+      "color_coherence": 0.73,
+      "prompt": "A stable silver-graphite vault with delicate amber traces and cool blue reflections. The orderly repeating structure opens into a still dark inner chamber.",
+      "color_reference": "current"
+    },
+    {
+      "bar": 145,
+      "zoom": 1.016,
+      "pan_x": 0.001,
+      "pan_y": -0.001,
+      "rotation": 0.1,
+      "denoise": 0.54,
+      "feedback_blend": 0.65,
+      "color_coherence": 0.57,
+      "prompt": "The graphite weave refolds into nested radial petals, marked by gold threads and faint turquoise light. Precise organic geometry around a quiet center."
+    },
+    {
+      "bar": 153,
+      "zoom": 1.008,
+      "pan_x": 0,
+      "pan_y": 0.001,
+      "rotation": -0.07,
+      "denoise": 0.36,
+      "feedback_blend": 0.53,
+      "color_coherence": 0.77,
+      "prompt": "A settled radial sanctuary, dark carbon weave, warm fine filaments and quiet teal shadows, centered structure with crisp preserved microdetail."
+    },
+    {
+      "bar": 161,
+      "zoom": 1,
+      "pan_x": 0,
+      "pan_y": 0,
+      "rotation": 0,
+      "denoise": 0.3,
+      "feedback_blend": 0.48,
+      "color_coherence": 0.8,
+      "prompt": "A still dark graphite sanctuary with a centered gold-white crystalline ember, calm woven arches and faint receding turquoise edge light."
+    }
+  ],
+  "duration": 301
+}
