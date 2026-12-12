@@ -61,6 +61,25 @@ def is_unified(storyboard):
     return True
 
 
+FEEDBACK_COLOR_EFFECTS = ('hue_pulse', 'saturation_pulse')
+
+
+def modulation_for_stage(config, stage):
+    """Separate feedback and post-render scheduling before resolving overlaps."""
+    return dict(config, **{
+        key: [rule for rule in config.get(key, []) if rule.get('stage', 'post') == stage]
+        for key in ('modulations', 'events')
+    })
+
+
+def validate_modulation_stage(rule):
+    stage = rule.get('stage', 'post')
+    if stage not in ('post', 'pre_flux'):
+        raise ValueError('Effect stage must be post or pre_flux')
+    if stage == 'pre_flux' and rule.get('effect') not in FEEDBACK_COLOR_EFFECTS:
+        raise ValueError('pre_flux only supports hue_pulse and saturation_pulse')
+
+
 def split_storyboard(storyboard):
     """Return duration, generation timeline, and modulation settings."""
     if not isinstance(storyboard, dict):
@@ -88,6 +107,7 @@ def split_storyboard(storyboard):
     for rule in recurring:
         if not isinstance(rule, dict) or type(rule.get('every_bars')) is not int or rule['every_bars'] <= 0:
             raise ValueError('Each recurring effect requires a positive integer every_bars')
+        validate_modulation_stage(rule)
     exclusions = music.get('exclude_ranges', [])
     if not isinstance(exclusions, list):
         raise ValueError('music.exclude_ranges must be an array')
@@ -119,6 +139,7 @@ def split_storyboard(storyboard):
         for effect in effects:
             if not isinstance(effect, dict) or {'seconds', 'bar', 'beat'} & effect.keys():
                 raise ValueError('Each effect must be an object using its timeline entry time')
+            validate_modulation_stage(effect)
             modulation['events'].append(dict(effect, seconds=seconds))
     return duration, generation, modulation
 

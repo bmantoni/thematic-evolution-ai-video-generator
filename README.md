@@ -289,6 +289,22 @@ For zero rotation, the nominal per-axis pan margin that keeps the sampled viewpo
 
 **Experimental boundary warning:** If pan exceeds the available zoom margin, or if rotation exposes areas outside the previous image, the affine transform uses reflected padding. This is not true outpainting. FLUX may reinterpret the reflected region into convincing new detail, or may introduce mirrored structures, seams or recursive artifacts. Behavior outside the margin is unvalidated; experiment rather than assume it will fail or succeed. Pure pan at zoom 1 also exposes boundaries.
 
+### Pre-FLUX and post-render color pulses
+
+In a unified storyboard, add `"stage": "pre_flux"` to a `hue_pulse` or `saturation_pulse` in a timeline entry or recurring modulation rule. Omit the field, or use `"stage": "post"`, for the usual post-render pulse.
+
+Post-render pulses follow the specified attack and decay, so the color change is more predictable over time. Pre-FLUX pulses can produce less predictable, more persistent changes in color, lighting, or geometry because each generated frame feeds the next.
+
+```json
+{"bar": 3, "effects": [
+  {"effect": "hue_pulse", "stage": "pre_flux", "strength": 28, "attack_beats": 1, "decay_beats": 4}
+]}
+```
+
+Pre-FLUX pulses use the nearest **generation** frame for onset. Post effects use the nearest output frame. Exclusions and manual overrides apply within each stage. Generation applies the pulse to the camera-transformed image just before sending it to FLUX. The blend still uses the untinted camera image, and color coherence still uses its configured reference. Both can attenuate the visible effect.
+
+The renderer saves resolved impulses in the frame plan, so an active pulse resumes at the same point. The standalone modulator skips pre-FLUX effects. Changing one requires generation again. After its envelope reaches zero, earlier changes can persist through recursive feedback. In the validated 134 BPM crystalline-seed test, the pulse changed the core color and later radial geometry.
+
 ### Camera easing
 
 Add a top-level `camera_easing` object to smooth changes in the per-frame `zoom`, `pan_x`, `pan_y`, and `rotation` rates:

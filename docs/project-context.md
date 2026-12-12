@@ -29,6 +29,8 @@ Use `storyboard_unified_demo.json` for a roughly 30-second example. A shared clo
 
 #### Musical modulation
 
+Opt-in pre-FLUX hue and saturation pulses were validated in a controlled comparison and accepted as a feature (#21). They tint only FLUX's camera-transformed input and are excluded from post-render modulation. Normal feedback blending and palette coherence still run. Post-render effects are the default.
+
 After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `samples/music_modulation.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
 
 The user validated the 134 BPM configuration against a complete five-minute render and reported excellent artistic results and synchronization. The approved bloom crescendo uses highlight persistence across a cut. Real-ESRGAN upscaling remains an optional final pass.

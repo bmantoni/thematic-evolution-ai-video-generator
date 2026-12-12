@@ -1,7 +1,8 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
 import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
 from PIL import Image, ImageOps
-from storyboard_timing import MusicalClock, generation_due, is_unified, number, split_storyboard
+from storyboard_timing import (FEEDBACK_COLOR_EFFECTS, MusicalClock, generation_due, is_unified,
+                               modulation_for_stage, number, split_storyboard)
 from checkpoint_store import Checkpoint, publish, read_png, run_lock, signature, write_json
 
 def stabilize(generated, transformed, reference, blend, coherence):
@@ -142,9 +143,15 @@ def main():
         from modulate_video import bloom_half_life, schedule
         bloom_half_life(modulation)
         post_duration = round(n * outfps / fps) / outfps
-        post_events = schedule(modulation, post_duration)
+        post_events = schedule(modulation_for_stage(modulation, 'post'), post_duration)
         if not a.dry_run and not shutil.which('ffmpeg'):
             p.error('--modulate requires FFmpeg on PATH')
+    feedback_events = []
+    if modulation is not None:
+        feedback_config = modulation_for_stage(modulation, 'pre_flux')
+        if feedback_config['events'] or feedback_config['modulations']:
+            from modulate_video import feedback_color, schedule, values
+            feedback_events = schedule(feedback_config, duration)
     adaptive = adaptive_config(s)
     camera_duration = camera_easing_seconds(s)
     camera_ramps = {}
@@ -182,10 +189,16 @@ def main():
         if v['seed_mode']=='increment': v['seed']=(v['seed']+i)%2**64
         elif v['seed_mode']=='random': v['seed']=random.Random(f"{v['seed']}:{i}").getrandbits(64)
         if reference_event is not None: v["color_reference"]=reference_event
+        if feedback_events:
+            current = values(feedback_events, i / fps, fps)
+            pulse = {key: current[key] for key in FEEDBACK_COLOR_EFFECTS if current[key]}
+            if pulse:
+                v['pre_flux_color'] = pulse
         plan.append(v)
     if a.dry_run:
         for i,v in enumerate(plan): print(i,round(i/fps,3),v)
         if enabled: print("Interpolation enabled:", interp_args)
+        if feedback_events: print(f"Pre-FLUX modulation: {len(feedback_events)} scheduled effects")
         if a.modulate: print(f"Post-render modulation: {len(post_events)} scheduled effects")
         return
     out = pathlib.Path(a.output or s.get('output', 'recursive_test'))
@@ -272,7 +285,10 @@ def main():
                     tile=im if x==1 else ImageOps.mirror(im); tile=tile if y==1 else ImageOps.flip(tile); tiled.paste(tile,(x*width,y*height))
             angle=math.radians(v['rotation']); c=math.cos(angle)/z; sn=math.sin(angle)/z
             transformed=tiled.transform(size,Image.Transform.AFFINE,(c,sn,1.5*width-c*width/2-sn*height/2+v['pan_x']*width,-sn,c,1.5*height+sn*width/2-c*height/2+v['pan_y']*height),Image.Resampling.BICUBIC)
-            g=copy.deepcopy(w); g['56:57']['inputs']['image']=upload(transformed); g['56:51']['inputs']['text']=v['prompt']; g['56:52']['inputs'].update({k:v[k] for k in ('seed','denoise','steps','cfg','sampler_name','scheduler')}); g['9']['inputs']['filename_prefix']='recursive_flux/frame'
+            flux_input = transformed
+            if 'pre_flux_color' in v:
+                flux_input = feedback_color(transformed, v['pre_flux_color'])
+            g=copy.deepcopy(w); g['56:57']['inputs']['image']=upload(flux_input); g['56:51']['inputs']['text']=v['prompt']; g['56:52']['inputs'].update({k:v[k] for k in ('seed','denoise','steps','cfg','sampler_name','scheduler')}); g['9']['inputs']['filename_prefix']='recursive_flux/frame'
             pid=post('/prompt',{'prompt':g})['prompt_id']; print(f'Frame {i+1}/{n}: {i/fps:.2f}s denoise={v["denoise"]}',flush=True)
             deadline=time.monotonic()+3600
             while time.monotonic()<deadline:

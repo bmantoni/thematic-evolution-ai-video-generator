@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from checkpoint_store import digest, publish, signature
-from storyboard_timing import MusicalClock, is_unified, output_frame, split_storyboard
+from storyboard_timing import MusicalClock, is_unified, modulation_for_stage, output_frame, split_storyboard
 
 PROVENANCE_TAG = "thematic_evolution_modulation"
 
@@ -38,7 +38,7 @@ def schedule(config, duration):
 def values(events,t,fps):
     out={k:0. for k in EFFECTS}
     for start,e,s,a,d,_ in events:
-        # Quantize onset to nearest output frame, not the generation grid.
+        # Quantize in the consuming stage’s frame grid.
         x=t-output_frame(start, fps)/fps
         if x< -1e-9 or x>=a+d: continue
         x=max(0,x)
@@ -97,6 +97,16 @@ def transform(frame,v, persistence=None):
         persistence.previous = None
     return frame
 
+def feedback_color(image, pulse):
+    """Use the same HSV pulse transform on an RGB Pillow feedback image."""
+    from PIL import Image
+
+    settings = dict.fromkeys(EFFECTS, 0)
+    settings.update(pulse)
+    bgr = np.asarray(image)[:, :, ::-1]
+    return Image.fromarray(transform(bgr, settings)[:, :, ::-1])
+
+
 def source_metadata(ffmpeg, video):
     result = subprocess.run([ffmpeg, '-v', 'error', '-i', str(video), '-f', 'ffmetadata', 'pipe:1'],
                             check=True, capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -105,7 +115,7 @@ def source_metadata(ffmpeg, video):
 
 def modulation_config(raw):
     if is_unified(raw):
-        return split_storyboard(raw)[2]
+        return modulation_for_stage(split_storyboard(raw)[2], 'post')
     return raw.get('music', raw)
 
 
