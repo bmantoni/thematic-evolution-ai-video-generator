@@ -230,3 +230,6 @@ The final comparison changes only the reference image among the visible settings
 
 
 Further experiments and evidence tracking: [issue #22](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/22#issuecomment-7670401294).
+
+## Follow-up: geometric motif transfer
+User tested fractal_colors_1.jpg (2D blue/orange recursive spiral) against seed1.png using the modified Redux img2img workflow, fixed seed 832735412007684, multiply mode, Euler/simple, 20 steps. At denoise 0.6 / strength 1.5, bubbles became intricate recursive spiral/ornamental structures while broadly retaining scene composition and lighting; at 0.5 / 1.0, influence was much subtler, notably concentric detail in the golden seed. User explicitly liked the result and sees potential for gradual introduction. Both parameters changed, so denoise dependence is not isolated. This broadens the opportunity beyond material transfer to visual motif conditioning. Next: fixed strength 1.5, sweep denoise 0.3–0.6, then short recursive sequence with ramped influence; evaluate accumulation and structural retention. No temporal behavior verified yet.
