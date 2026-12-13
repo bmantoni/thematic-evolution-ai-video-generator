@@ -208,3 +208,25 @@ Exact configs, generated frame plans, timing observations, the synchronized vide
 Repeated the eight-bar comparison with `samples/seed1.png` and a crystal-specific prompt shared by both branches. The seed and other render and pulse settings were held fixed from the first experiment. Again, the first 12 generated frames matched pixel-for-pixel. At 7 seconds, after the pulse envelope had ended, the pre-FLUX branch retained a green core with an orange rim. At 12 seconds it developed colored nodes and a different radial structure while the post-render branch remained close to baseline. Mean absolute pixelwise chroma difference from baseline at 7 and 12 seconds was 6.89 and 9.43 levels for pre-FLUX, versus 0.61 and 0.65 for post-render. These values include structural differences and encoding variation. The two experiments used different starters and prompts, so the difference in effect size cannot be attributed to the starter alone. The comparison clip, contact sheet, exact storyboards, and plans are archived locally in `pre-flux-color-study-seed1`.
 
 The project owner reviewed the crystalline-seed comparison and approved keeping pre-FLUX pulses as an opt-in feature. Post-render pulses remain the default for accents that should fade without redirecting recursive generation.
+
+## 2026-12-13 — Manual Redux material-conditioning experiments
+
+**User-validated milestone:** the latest iridescent-sphere reference produced a very good result, with glossy ceramic-like bubbles, localized colored highlights following curved surfaces, recognizable golden seed and broadly retained composition. Still-image evidence only; temporal stability is not yet established.
+
+### Workflow and results
+Initial stock Redux template used two image references (seed1.png and flat iridescent.jpg), optional prompt and an empty latent. It placed rainbow content behind the bubbles; reducing the second reference strength from 1 to 0.5 reduced the region occupied by iridescence rather than coating the bubbles.
+
+Modified template: seed1.png -> VAE Encode -> SamplerCustomAdvanced latent_image; remove seed image's Redux conditioning branch. Only the material reference goes through SigLIP CLIP Vision Encode -> Apply Style Model -> Basic Guider, with FluxGuidance/text conditioning retained. FLUX.1-dev, Euler/simple, 20 steps, guidance 3.5, fixed seed 832735412007684, 1024x576, strength_type multiply. Visible prompt in original template: "Existing structures are preserved while the material is modified."
+
+| Reference | Denoise | Redux strength | Observed outcome |
+|---|---:|---:|---|
+| Flat iridescent.jpg | 0.5 | 0.5 | Little visible material change |
+| Flat iridescent.jpg | 0.7 | 1.0 | Glossier surfaces, localized rainbow, bubbles merge and seed boundaries soften |
+| Flat iridescent.jpg | 0.6 | 1.0 | Better structural retention, limited localized iridescence |
+| Flat iridescent.jpg | 0.6 | 1.5 | Similar result, only modest additional influence |
+| iridescent_bubbles.jpg | 0.6 | 1.5 | Best result: rounded glossy surfaces and colored specular-like highlights, seed and overall composition retained |
+
+The final comparison changes only the reference image among the visible settings. A reference showing material on curved 3D objects appears more useful than a flat rainbow swatch in this case. This is a hypothesis about material/lighting cues, not proof of independent material transfer: source and reference both contain spheres, and geometry still changes somewhat.
+
+
+Further experiments and evidence tracking: [issue #22](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/22#issuecomment-7670401294).
