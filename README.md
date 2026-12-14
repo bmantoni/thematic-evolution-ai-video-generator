@@ -472,6 +472,6 @@ See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai
 
 ## Optional engineering intake
 
-After the caller is on main, the repository owner can select **Engineering intake** in Actions and enter an open issue number. Include an **Acceptance criteria** heading with unchecked Markdown checklist items. The workflow creates a task branch and links a draft and progress report. It stops before any coding, rendering or deployment.
+Open an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. The repository owner can then apply the `autonomous` label. GitHub Actions creates a task branch and draft PR, updates the tracker and posts a progress link. Intake stops before coding, rendering or deployment.
 
-The smoke test encountered a 403 when Actions tried to create a PR. Automatic creation requires repository permission. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/7ece24350dda217f057dece9e757a05247f1a7df/REUSABLE.md) before dispatch.
+For recovery, select **Engineering intake** in Actions on main and enter the open issue number. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/400513592999d3d2ed8d211313ac6117a45a239d/REUSABLE.md).

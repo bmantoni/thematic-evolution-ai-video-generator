@@ -66,4 +66,4 @@ The article should preserve the author's creative intent and experimental reason
 
 ## Optional engineering intake
 
-The manual caller in `.github/workflows/engineering.yml` pins the reusable workflow by commit. It uses the caller token for issue reads, task commits and draft updates, with no additional secrets. The smoke branch used a separate push trigger. The adoption workflow accepts manual dispatch on main only.
+The caller in `.github/workflows/engineering.yml` pins the reusable workflow by commit. It uses the caller token for issue reads, task commits and draft updates, with no additional secrets. Owner-applied `autonomous` labels trigger intake on main. The controller checks the live label and event issue number. Manual owner dispatch remains available for recovery.
