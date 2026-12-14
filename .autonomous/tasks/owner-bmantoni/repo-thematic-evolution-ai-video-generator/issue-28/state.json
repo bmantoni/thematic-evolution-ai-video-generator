@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "checksum": "5de450584eb25ea072b358c89114a5b88b733fc2a8dd315807c4ae55266f9a3a",
+  "events": [
+    {
+      "at": "2026-12-14T10:27:08.793825+00:00",
+      "action": "create",
+      "data": {
+        "repository": "bmantoni/thematic-evolution-ai-video-generator",
+        "issue": 28,
+        "branch": "task/issue-28",
+        "requirements": "Verify automatic draft creation and repeat intake on main\n\nIntegration test for bmantoni/autonomous-engineering#16 following #27. Use the manual Engineering intake workflow twice with no manual draft creation, paid worker, deployment or rendering.\n\n## Acceptance criteria\n- [ ] Actions creates a task branch and draft against main with the revision 2 tracker.\n- [ ] Actions posts one progress comment linking the tracker.\n- [ ] Repeat dispatch leaves the draft, branch head and comment unchanged.",
+        "criteria": [
+          "Actions creates a task branch and draft against main with the revision 2 tracker.",
+          "Actions posts one progress comment linking the tracker.",
+          "Repeat dispatch leaves the draft, branch head and comment unchanged."
+        ]
+      },
+      "next": "Open a draft PR and attach its number."
+    }
+  ],
+  "state": {
+    "repository": "bmantoni/thematic-evolution-ai-video-generator",
+    "issue": 28,
+    "requirements": "Verify automatic draft creation and repeat intake on main\n\nIntegration test for bmantoni/autonomous-engineering#16 following #27. Use the manual Engineering intake workflow twice with no manual draft creation, paid worker, deployment or rendering.\n\n## Acceptance criteria\n- [ ] Actions creates a task branch and draft against main with the revision 2 tracker.\n- [ ] Actions posts one progress comment linking the tracker.\n- [ ] Repeat dispatch leaves the draft, branch head and comment unchanged.",
+    "branch": "task/issue-28",
+    "pr": null,
+    "criteria": [
+      "Actions creates a task branch and draft against main with the revision 2 tracker.",
+      "Actions posts one progress comment linking the tracker.",
+      "Repeat dispatch leaves the draft, branch head and comment unchanged."
+    ],
+    "status": "PLANNING",
+    "milestones": [],
+    "decisions": [],
+    "processed": [],
+    "pending": null,
+    "suspended": null,
+    "active": null,
+    "revision": 1,
+    "activity": "create",
+    "updated": "2026-12-14T10:27:08.793825+00:00",
+    "next": "Open a draft PR and attach its number."
+  }
+}
