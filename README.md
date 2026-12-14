@@ -469,3 +469,9 @@ The release package contains source, setup documentation, the ComfyUI API workfl
 ## Roadmap
 
 See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues) for guided setup, starter/palette validation, long-duration validation, expanded storyboard documentation and a visual preset gallery with a conceptual stability map.
+
+## Optional engineering intake
+
+After the caller is on main, the repository owner can select **Engineering intake** in Actions and enter an open issue number. Include an **Acceptance criteria** heading with unchecked Markdown checklist items. The workflow creates a task branch and links a draft and progress report. It stops before any coding, rendering or deployment.
+
+The smoke test encountered a 403 when Actions tried to create a PR. Automatic creation requires repository permission. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/7ece24350dda217f057dece9e757a05247f1a7df/REUSABLE.md) before dispatch.
