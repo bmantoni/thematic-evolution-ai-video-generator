@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "d5070c6fd76c0b520466ee6a255ccd9fe3da53f8604469cc1017b65ffa65ee08",
+  "checksum": "61a3cc4908ab4e27e4198184e9d8716301c98e6022224752a66f361c7f39d155",
   "events": [
     {
       "at": "2026-12-14T23:29:22.586393+00:00",
@@ -27,6 +27,84 @@
         "pr": 34
       },
       "next": "Plan milestones against the criteria."
+    },
+    {
+      "at": "2026-12-14T23:30:41.811761+00:00",
+      "action": "plan",
+      "data": {
+        "title": "Offline renderer and MP4 checks on local and hosted runners",
+        "criterion": 1
+      },
+      "next": "Prepare offline checks"
+    },
+    {
+      "at": "2026-12-14T23:30:41.816959+00:00",
+      "action": "plan",
+      "data": {
+        "title": "Package headless ComfyUI and verify remote image build",
+        "criterion": 2
+      },
+      "next": "Prepare offline checks"
+    },
+    {
+      "at": "2026-12-14T23:30:41.819966+00:00",
+      "action": "plan",
+      "data": {
+        "title": "Verify CUDA, model inventory and ComfyUI readiness",
+        "criterion": 3
+      },
+      "next": "Prepare offline checks"
+    },
+    {
+      "at": "2026-12-14T23:30:41.823967+00:00",
+      "action": "plan",
+      "data": {
+        "title": "Render four real recursive FLUX frames",
+        "criterion": 3
+      },
+      "next": "Prepare offline checks"
+    },
+    {
+      "at": "2026-12-14T23:30:41.828415+00:00",
+      "action": "plan",
+      "data": {
+        "title": "Synchronize, retrieve and independently decode the output",
+        "criterion": 4
+      },
+      "next": "Prepare offline checks"
+    },
+    {
+      "at": "2026-12-14T23:30:41.832640+00:00",
+      "action": "plan",
+      "data": {
+        "title": "Publish bounded evidence and cleanup instructions",
+        "criterion": 5
+      },
+      "next": "Prepare offline checks"
+    },
+    {
+      "at": "2026-12-14T23:30:41.836639+00:00",
+      "action": "begin",
+      "data": {
+        "milestone": 1
+      },
+      "next": "Test the one-second reference storyboard"
+    },
+    {
+      "at": "2026-12-14T23:30:41.839971+00:00",
+      "action": "implement",
+      "data": {
+        "evidence": "samples/modal_smoke.json, verify_smoke.py and isolated PR job. No Modal credentials."
+      },
+      "next": "Run offline preflight"
+    },
+    {
+      "at": "2026-12-14T23:30:41.844749+00:00",
+      "action": "test",
+      "data": {
+        "evidence": "Local fake ComfyUI, real FFmpeg. Two tests passed including 24 decoded 1024x576 frames and corrupt preview rejection."
+      },
+      "next": "Verify GitHub runner result"
     }
   ],
   "state": {
@@ -42,16 +120,62 @@
       "Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.",
       "Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review."
     ],
-    "status": "PLANNING",
-    "milestones": [],
+    "status": "VALIDATING",
+    "milestones": [
+      {
+        "title": "Offline renderer and MP4 checks on local and hosted runners",
+        "criterion": 1,
+        "status": "TESTED",
+        "evidence": [
+          {
+            "action": "implement",
+            "detail": "samples/modal_smoke.json, verify_smoke.py and isolated PR job. No Modal credentials."
+          },
+          {
+            "action": "test",
+            "detail": "Local fake ComfyUI, real FFmpeg. Two tests passed including 24 decoded 1024x576 frames and corrupt preview rejection."
+          }
+        ]
+      },
+      {
+        "title": "Package headless ComfyUI and verify remote image build",
+        "criterion": 2,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Verify CUDA, model inventory and ComfyUI readiness",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Render four real recursive FLUX frames",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Synchronize, retrieve and independently decode the output",
+        "criterion": 4,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Publish bounded evidence and cleanup instructions",
+        "criterion": 5,
+        "status": "PLANNED",
+        "evidence": []
+      }
+    ],
     "decisions": [],
     "processed": [],
     "pending": null,
     "suspended": null,
-    "active": null,
-    "revision": 2,
-    "activity": "attach_pr",
-    "updated": "2026-12-14T23:29:26.135188+00:00",
-    "next": "Plan milestones against the criteria."
+    "active": 1,
+    "revision": 11,
+    "activity": "test",
+    "updated": "2026-12-14T23:30:41.844749+00:00",
+    "next": "Verify GitHub runner result"
   }
 }

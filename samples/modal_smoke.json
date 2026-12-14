@@ -1,0 +1,22 @@
+{
+  "storyboard_version": 2,
+  "start_image": "seed1.png",
+  "duration": 1,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "music": {"bpm": 120, "beats_per_bar": 4},
+  "interpolation": {"enabled": false},
+  "timeline": [
+    {
+      "bar": 1,
+      "seed": 12345,
+      "seed_mode": "fixed",
+      "prompt": "Luminous mineral spirals, deep blue and amber filaments, intricate geometric detail",
+      "zoom": 1.015,
+      "denoise": 0.3,
+      "steps": 20,
+      "feedback_blend": 0.5,
+      "color_coherence": 0.8
+    }
+  ]
+}

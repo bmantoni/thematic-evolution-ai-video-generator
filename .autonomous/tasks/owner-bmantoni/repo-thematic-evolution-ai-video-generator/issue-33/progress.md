@@ -1,12 +1,12 @@
 # bmantoni/thematic-evolution-ai-video-generator #33
 
-**PLANNING** · Revision 2 · 2026-12-14T23:29:26.135188+00:00
+**VALIDATING** · Revision 11 · 2026-12-14T23:30:41.844749+00:00
 
 Branch task/issue-33 · PR 34
 
-Latest activity — attach_pr
+Latest activity — test
 
-Next — Plan milestones against the criteria.
+Next — Verify GitHub runner result
 
 ## Original request
 
@@ -24,5 +24,11 @@ Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions
 
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
+| 1 | Offline renderer and MP4 checks on local and hosted runners | 1 | TESTED | implement — samples/modal_smoke.json, verify_smoke.py and isolated PR job. No Modal credentials. · test — Local fake ComfyUI, real FFmpeg. Two tests passed including 24 decoded 1024x576 frames and corrupt preview rejection. |
+| 2 | Package headless ComfyUI and verify remote image build | 2 | PLANNED |  |
+| 3 | Verify CUDA, model inventory and ComfyUI readiness | 3 | PLANNED |  |
+| 4 | Render four real recursive FLUX frames | 3 | PLANNED |  |
+| 5 | Synchronize, retrieve and independently decode the output | 4 | PLANNED |  |
+| 6 | Publish bounded evidence and cleanup instructions | 5 | PLANNED |  |
 
 ## Decisions
