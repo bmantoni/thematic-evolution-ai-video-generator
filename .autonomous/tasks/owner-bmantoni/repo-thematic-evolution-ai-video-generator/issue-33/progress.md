@@ -1,12 +1,12 @@
 # bmantoni/thematic-evolution-ai-video-generator #33
 
-**VALIDATING** · Revision 11 · 2026-12-14T23:30:41.844749+00:00
+**IMPLEMENTING** · Revision 12 · 2026-12-14T23:32:22.698143+00:00
 
 Branch task/issue-33 · PR 34
 
-Latest activity — test
+Latest activity — verify
 
-Next — Verify GitHub runner result
+Next — Prepare the pinned Modal image and review model provisioning before remote work.
 
 ## Original request
 
@@ -24,7 +24,7 @@ Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions
 
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Offline renderer and MP4 checks on local and hosted runners | 1 | TESTED | implement — samples/modal_smoke.json, verify_smoke.py and isolated PR job. No Modal credentials. · test — Local fake ComfyUI, real FFmpeg. Two tests passed including 24 decoded 1024x576 frames and corrupt preview rejection. |
+| 1 | Offline renderer and MP4 checks on local and hosted runners | 1 | VERIFIED | implement — samples/modal_smoke.json, verify_smoke.py and isolated PR job. No Modal credentials. · test — Local fake ComfyUI, real FFmpeg. Two tests passed including 24 decoded 1024x576 frames and corrupt preview rejection. · verify — https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49420104627 passed both tests. Simulated inference, actual H.264 encode and decode. Local regression suite passed 35 tests using standard Windows temp paths. |
 | 2 | Package headless ComfyUI and verify remote image build | 2 | PLANNED |  |
 | 3 | Verify CUDA, model inventory and ComfyUI readiness | 3 | PLANNED |  |
 | 4 | Render four real recursive FLUX frames | 3 | PLANNED |  |

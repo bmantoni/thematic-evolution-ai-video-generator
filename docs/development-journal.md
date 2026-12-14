@@ -1,5 +1,9 @@
 # Development journal
 
+## December 14, 2026 · Testing before GPU allocation
+
+For [issue #33](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/33), we reused the checkpoint tests’ simulated ComfyUI service and kept the actual recursive renderer, encoder and decoder. [Linux preflight](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49420104627) verified four generation steps and 24 decoded frames. A one-second preview repeats generated frames. Its media properties alone cannot establish that FLUX ran. All 35 local tests passed with standard Windows temporary paths. Longer sandbox paths caused temporary-file failures in existing tests.
+
 Retrospective through 2026-11-29. This is research and editorial source material, not a finished article. Early entries reconstruct discussions and reported local experiments; exact run dates, timings and visual evidence should be checked against original artifacts before publication.
 
 ## 1. Creative objective

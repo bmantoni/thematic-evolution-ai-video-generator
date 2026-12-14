@@ -64,6 +64,10 @@ The proposed workflow uses ChatGPT for design discussion and editorial direction
 
 The article should preserve the author's creative intent and experimental reasoning, including unsuccessful approaches. Use real screenshots and clips with accurate captions. Never invent experimental results, performance figures or media paths. Human editorial approval precedes publication.
 
+## Modal trial
+
+The [trial plan](modal-trial.md) separates PR validation from privileged remote work. The reference storyboard uses the existing renderer unchanged. The offline preflight simulates only ComfyUI and uses real FFmpeg tools. GPU execution remains unverified.
+
 ## Optional engineering intake
 
 The caller in `.github/workflows/engineering.yml` pins the reusable workflow by commit. It uses the caller token for issue reads, task commits and draft updates, with no additional secrets. Owner-applied `autonomous` labels trigger intake on main. The controller checks the live label and event issue number. Manual owner dispatch remains available for recovery.

@@ -470,6 +470,12 @@ The release package contains source, setup documentation, the ComfyUI API workfl
 
 See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues) for guided setup, starter/palette validation, long-duration validation, expanded storyboard documentation and a visual preset gallery with a conceptual stability map.
 
+## One-second render preflight
+
+With Pillow, FFmpeg (libx264) and ffprobe available, run `python -m unittest discover -s tests -p test_modal_smoke.py -v` from the repository root. Check that both tests ran without skips. This uses simulated ComfyUI responses, the real renderer and temporary video files. No GPU or Modal account is needed.
+
+Use `python verify_smoke.py PATH_TO_PREVIEW.mp4` for the [reference storyboard](samples/modal_smoke.json). It prints JSON on success and exits nonzero on invalid media. See the [remote trial plan](docs/modal-trial.md) for the separate GPU and storage checks.
+
 ## Optional engineering intake
 
 Open an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. The repository owner can then apply the `autonomous` label. GitHub Actions creates a task branch and draft PR, updates the tracker and posts a progress link. Intake stops before coding, rendering or deployment.
