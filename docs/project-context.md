@@ -63,3 +63,7 @@ Additional proposed publishing infrastructure (not implemented): a capture utili
 The proposed workflow uses ChatGPT for design discussion and editorial direction, GitHub as shared durable context, and local Codex sessions for implementation, media preparation and site editing. A separate Jekyll/GitHub Pages repository is proposed, not yet created as part of this work.
 
 The article should preserve the author's creative intent and experimental reasoning, including unsuccessful approaches. Use real screenshots and clips with accurate captions. Never invent experimental results, performance figures or media paths. Human editorial approval precedes publication.
+
+## Optional engineering intake
+
+The manual caller in `.github/workflows/engineering.yml` pins the reusable workflow by commit. It uses the caller token for issue reads, task commits and draft updates, with no additional secrets. The smoke branch used a separate push trigger. The adoption workflow accepts manual dispatch on main only.
