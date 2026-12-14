@@ -1,0 +1,14 @@
+name: Engineering intake
+on:
+  push:
+    branches: ['intake-smoke/*']
+permissions: {}
+jobs:
+  intake:
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: write
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-intake.yml@fccb180a05bc2265f079f96e204798e2f2cde365
+    with:
+      issue: ${{ github.event.head_commit.message }}
