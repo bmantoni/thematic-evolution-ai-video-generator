@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "checksum": "f5b5a6ee05241c9a5c963fd70409e804fc4f95c70a6a13861f477dfc315d1644",
+  "events": [
+    {
+      "at": "2026-12-14T10:03:35.955292+00:00",
+      "action": "create",
+      "data": {
+        "repository": "bmantoni/thematic-evolution-ai-video-generator",
+        "issue": 25,
+        "branch": "task/issue-25",
+        "requirements": "Smoke test reusable engineering intake without deployment\n\nIntegration check for bmantoni/autonomous-engineering#16, related to #24. Use only GitHub Actions and repository metadata. No model calls, rendering, deployment or external credentials.\n\n## Acceptance criteria\n- [ ] Check out this repository and create a task branch with a readable tracker.\n- [ ] Link a draft PR and post a progress comment in its conversation.\n- [ ] Repeat intake without duplicating the branch, PR or comment.",
+        "criteria": [
+          "Check out this repository and create a task branch with a readable tracker.",
+          "Link a draft PR and post a progress comment in its conversation.",
+          "Repeat intake without duplicating the branch, PR or comment."
+        ]
+      },
+      "next": "Open a draft PR and attach its number."
+    }
+  ],
+  "state": {
+    "repository": "bmantoni/thematic-evolution-ai-video-generator",
+    "issue": 25,
+    "requirements": "Smoke test reusable engineering intake without deployment\n\nIntegration check for bmantoni/autonomous-engineering#16, related to #24. Use only GitHub Actions and repository metadata. No model calls, rendering, deployment or external credentials.\n\n## Acceptance criteria\n- [ ] Check out this repository and create a task branch with a readable tracker.\n- [ ] Link a draft PR and post a progress comment in its conversation.\n- [ ] Repeat intake without duplicating the branch, PR or comment.",
+    "branch": "task/issue-25",
+    "pr": null,
+    "criteria": [
+      "Check out this repository and create a task branch with a readable tracker.",
+      "Link a draft PR and post a progress comment in its conversation.",
+      "Repeat intake without duplicating the branch, PR or comment."
+    ],
+    "status": "PLANNING",
+    "milestones": [],
+    "decisions": [],
+    "processed": [],
+    "pending": null,
+    "suspended": null,
+    "active": null,
+    "revision": 1,
+    "activity": "create",
+    "updated": "2026-12-14T10:03:35.955292+00:00",
+    "next": "Open a draft PR and attach its number."
+  }
+}
