@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "f5b5a6ee05241c9a5c963fd70409e804fc4f95c70a6a13861f477dfc315d1644",
+  "checksum": "5a8dff3c7ba8429bba21a94d112e1c3e134306ef4e655eb668ca5b4ab6781e49",
   "events": [
     {
       "at": "2026-12-14T10:03:35.955292+00:00",
@@ -17,6 +17,14 @@
         ]
       },
       "next": "Open a draft PR and attach its number."
+    },
+    {
+      "at": "2026-12-14T10:04:22.966253+00:00",
+      "action": "attach_pr",
+      "data": {
+        "pr": 26
+      },
+      "next": "Plan milestones against the criteria."
     }
   ],
   "state": {
@@ -24,7 +32,7 @@
     "issue": 25,
     "requirements": "Smoke test reusable engineering intake without deployment\n\nIntegration check for bmantoni/autonomous-engineering#16, related to #24. Use only GitHub Actions and repository metadata. No model calls, rendering, deployment or external credentials.\n\n## Acceptance criteria\n- [ ] Check out this repository and create a task branch with a readable tracker.\n- [ ] Link a draft PR and post a progress comment in its conversation.\n- [ ] Repeat intake without duplicating the branch, PR or comment.",
     "branch": "task/issue-25",
-    "pr": null,
+    "pr": 26,
     "criteria": [
       "Check out this repository and create a task branch with a readable tracker.",
       "Link a draft PR and post a progress comment in its conversation.",
@@ -37,9 +45,9 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 1,
-    "activity": "create",
-    "updated": "2026-12-14T10:03:35.955292+00:00",
-    "next": "Open a draft PR and attach its number."
+    "revision": 2,
+    "activity": "attach_pr",
+    "updated": "2026-12-14T10:04:22.966253+00:00",
+    "next": "Plan milestones against the criteria."
   }
 }
