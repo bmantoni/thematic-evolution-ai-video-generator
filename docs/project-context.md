@@ -66,4 +66,6 @@ The article should preserve the author's creative intent and experimental reason
 
 ## Optional engineering intake
 
+After successful intake, a separately authorized planner can propose milestones using issue text, root names and README excerpts. Only the model job requests the engineering-planner environment. The proposal stops at owner review. It has no Modal integration or authority to execute a render.
+
 The caller in `.github/workflows/engineering.yml` pins the reusable workflow by commit. It uses the caller token for issue reads, task commits and draft updates, with no additional secrets. Owner-applied `autonomous` labels trigger intake on main. The controller checks the live label and event issue number. Manual owner dispatch remains available for recovery.
