@@ -241,3 +241,7 @@ User tested fractal_colors_1.jpg (2D blue/orange recursive spiral) against seed1
 ## December 14, 2026 · Reusable intake
 
 For [issue #25](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/25), Actions created revision 1 but received 403 opening the draft. Codex opened [draft #26](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/26) through the connector. [Recovery](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49260950121) attached it at revision 2 and posted one comment. [Repeat intake](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49261087289) left the head and comment unchanged. No renderer, model or deployment ran.
+
+## December 15, 2026 · Plan review
+
+The automatic [planning run](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49509161041) reused a draft after the owner moved PLAN_BUDGET to repository scope. The shared ledger retained one reservation after cleanup. In an offline compatibility check, the review parser matched all 15 milestones in [draft #40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40). The fourth milestone asks for owner input, so only the first three can be approved together. No live decision or render was made.

@@ -479,3 +479,14 @@ Open an issue with an **Acceptance criteria** heading and unchecked Markdown che
 For recovery, select **Engineering intake** in Actions on main and enter the open issue number. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/400513592999d3d2ed8d211313ac6117a45a239d/REUSABLE.md).
 
 For an optional paid proposal, follow the [planner setup and approval guide](https://github.com/bmantoni/autonomous-engineering/blob/6b9a3c49f6038eb33563887340433fd8490f000e/PLANNING.md). Use either a single-issue grant or an expiring repository-wide `PLAN_BUDGET`. With a standing budget, each eligible issue you label `autonomous` can reserve one planning invocation. Manual dispatch has a separate approval checkbox. Review the proposed milestones before implementation.
+
+### Review a proposed plan
+
+Read the proposed milestones in the draft PR. Copy the full commit SHA from the proposal link and verify it is still the draft head. As repository owner, leave one new top-level PR comment using either form below. Replace SHA with the full commit and choose the last milestone you want to approve.
+
+```text
+/approve-plan SHA through 3
+/revise-plan SHA Include a frame count check before rendering.
+```
+
+The issue must remain open, unchanged and labeled `autonomous`. Only a consecutive set of review-only milestones starting at one is eligible. Check the updated progress report for the recorded decision. Both choices keep execution paused. Changes are recorded for a future revision. Neither command authorizes spending, deployment or rendering. See the [review guide](https://github.com/bmantoni/autonomous-engineering/blob/70e7471967c46dd324ee35aff25815604c91b354/README.md#record-a-plan-decision).
