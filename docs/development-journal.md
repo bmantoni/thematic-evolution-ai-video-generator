@@ -1,5 +1,9 @@
 # Development journal
 
+## December 15, 2026 · From manual approval to optional standing planning
+
+[Draft #40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40) received a 15-milestone proposal after manual authorization. The updated caller can use an expiring allowance for subsequent owner-labeled issues. Cross-issue limits were tested locally in the framework. Live automatic planning remains unverified.
+
 Retrospective through 2026-11-29. This is research and editorial source material, not a finished article. Early entries reconstruct discussions and reported local experiments; exact run dates, timings and visual evidence should be checked against original artifacts before publication.
 
 ## 1. Creative objective

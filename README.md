@@ -478,4 +478,4 @@ Open an issue with an **Acceptance criteria** heading and unchecked Markdown che
 
 For recovery, select **Engineering intake** in Actions on main and enter the open issue number. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/400513592999d3d2ed8d211313ac6117a45a239d/REUSABLE.md).
 
-For an optional paid milestone proposal, follow the [planner setup and approval guide](https://github.com/bmantoni/autonomous-engineering/blob/a5805d2aef0b9afb9de87c53ab6f8aec223a273c/PLANNING.md). A matching time-limited issue grant enables planning on label intake. Manual dispatch has a separate approval checkbox. Review the resulting draft before any implementation.
+For an optional paid proposal, follow the [planner setup and approval guide](https://github.com/bmantoni/autonomous-engineering/blob/6b9a3c49f6038eb33563887340433fd8490f000e/PLANNING.md). Use either a single-issue grant or an expiring repository-wide `PLAN_BUDGET`. With a standing budget, each eligible issue you label `autonomous` can reserve one planning invocation. Manual dispatch has a separate approval checkbox. Review the proposed milestones before implementation.
