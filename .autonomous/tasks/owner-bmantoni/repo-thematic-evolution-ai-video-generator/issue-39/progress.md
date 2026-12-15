@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #39
 
-**WAITING_FOR_INPUT** · Revision 22 · 2026-12-15T12:40:58.615173+00:00
+**WAITING_FOR_INPUT** · Revision 23 · 2026-12-15T23:50:57.930358+00:00
 
 Branch task/issue-39 · PR 40
 
-Latest activity — verify
+Latest activity — steer_consult
 
-Next — Owner review required before additional work.
+Next — Wait for the owner reply.
 
-Attention — Approved milestones complete. Owner review required.
+Attention — Awaiting planning decisions on the draft.
 
 Autonomy budget — 26 of 30 calls remaining · Planning 1 · Steering 0 · Replanning 0 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
 
@@ -43,6 +43,15 @@ Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions
 | 13 | Retrieve and independently decode the authenticated MP4 — Depends on 12. Check: Use authorized authenticated Volume access from Actions to retrieve only the job MP4 and manifest. Match the checksum, fully decode with FFmpeg and verify H.264, 24 decoded frames, 24 FPS, 1024x576 and one-second duration with ffprobe. Risk: Metadata alone can conceal corruption, incorrect frame counts or incomplete output. Additional paid access requires owner approval. Review: review | 4 | PLANNED |  |
 | 14 | Prepare bounded review artifacts and cleanup instructions — Depends on 6, 8, 13. Check: Assemble the verified MP4, storyboard, manifest, sanitized stage logs and cleanup instructions. Enforce approved size and retention limits. Inspect the archive for credentials, weights and unrelated files. Document worker shutdown and job-specific output removal. Risk: Logs and manifests can expose secrets or private paths. Cleanup must preserve shared models and unrelated jobs. Review: review | 5 | PLANNED |  |
 | 15 | Publish authorized evidence and update the draft and tracker — Depends on 14. Check: Obtain owner authorization for publication and confirm the draft and tracker destinations. Publish bounded review artifacts and link each local, runner, build, GPU, retrieval and decode result in both destinations. Verify reviewer access and document failures. Risk: The draft location and publication permissions are unspecified. Expiring artifacts or inaccessible links could prevent owner review. Review: clarify | 5 | PLANNED |  |
+
+## Planning answers
+
+Execution scope unchanged.
+
+- Is the Hugging Face secret named huggingface in visualizer-dev with the key HF_TOKEN? Please share only its setup status. **unclear**
+- Is the visualizer-dev Modal environment ready with a dedicated service user restricted to it? **unclear**
+- Are MODAL_TOKEN_ID and MODAL_TOKEN_SECRET configured in the main-only modal-dev GitHub environment? **unclear**
+- Should we proceed with local workflow preparation under these limits, keeping downloads, remote builds, deployment, GPU use and publication subject to separate approval? **unclear**
 
 ## Decisions
 
