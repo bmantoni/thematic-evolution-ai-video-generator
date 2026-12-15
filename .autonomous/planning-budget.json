@@ -1,0 +1,11 @@
+{
+  "repository": "bmantoni/thematic-evolution-ai-video-generator",
+  "expires": 1797958800,
+  "limit": 5,
+  "reservations": [
+    {
+      "issue": 42,
+      "run": 49509161041
+    }
+  ]
+}
