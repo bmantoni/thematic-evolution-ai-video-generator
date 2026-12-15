@@ -472,6 +472,8 @@ See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai
 
 ## Optional engineering intake
 
+Before a paid trial, run **Engineering intake** on main with an issue number and **Check planner credential availability only** selected. This checks for the environment key without opening a task or reserving a model call. It does not validate the key with the provider.
+
 Open an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. The repository owner can then apply the `autonomous` label. GitHub Actions creates a task branch and draft PR, updates the tracker and posts a progress link. Intake stops before coding, rendering or deployment.
 
 For recovery, select **Engineering intake** in Actions on main and enter the open issue number. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/400513592999d3d2ed8d211313ac6117a45a239d/REUSABLE.md).
