@@ -1,0 +1,31 @@
+name: Owner questions for the local proof
+on:
+  workflow_dispatch:
+    inputs:
+      enable:
+        description: Ask on PR 40 and enable up to two paid interpretations within 24 hours
+        type: boolean
+        required: true
+        default: false
+  issue_comment:
+    types: [created]
+permissions: {}
+jobs:
+  consult:
+    if: >-
+      github.run_attempt == 1 && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      ((github.event_name == 'workflow_dispatch' && inputs.enable) ||
+       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+        github.event.issue.number == 40 && github.event.comment.author_association == 'OWNER' &&
+        !startsWith(github.event.comment.body, '/')))
+    concurrency:
+      group: engineering-issue-39
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: read
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-consultation.yml@0615547998af538ab61cc4f6b2be8ca2b7d27aa2
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
