@@ -264,3 +264,7 @@ The first three live milestones ended at revision 22. The next question needs
 separate answers about model use, service access, environment secrets and
 local planning. This repository defines those questions. The reusable framework
 authenticates replies and records planning answers. Live validation is pending.
+
+### Direct sourcing for issue 39
+
+The owner confirmed license acceptance and reported configuring a Hugging Face secret in Modal. Pinning both upstream revisions lets us reproduce the verified local inventory without a laptop upload. The steering test asks about the secret name and environment without requesting its value. Matching local hashes does not establish remote access.
