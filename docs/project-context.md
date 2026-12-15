@@ -79,3 +79,16 @@ The separate `.github/workflows/plan-review.yml` caller forwards fresh owner PR 
 The manual workflow pins the generic engineering adapter and loads project policy and renderer files at the dispatch commit on main. It starts from draft 40 revision 19 and checks the current owner approval and budget. Workers inspect the renderer, propose a single fixed-seed storyboard and verify offline preview behavior. The only product file permitted is samples/storyboard_modal_proof.json. The proof substitutes deterministic colors for ComfyUI responses, checks all four input uploads and sampler seeds, and decodes 24 frames. Model quality, transfer, Modal builds, deployment and GPU use require separate validation and authorization.
 
 The inventory check compares the image's renderer sources and seed blob to the reviewed draft before worker execution. Project guidance and the approved milestone travel with the worker request. The preflight fixture and verifier stay outside the model input. The preview check follows the selected integer seed through the dry run and all four sampler requests. The only permitted product addition remains the dedicated proof storyboard.
+
+## Owner decisions on draft 40
+
+The caller reads the reviewed questions from .engineering/steering.json on main.
+A one-time manual dispatch opens a conversation on the verified revision 22
+checkpoint. New owner PR comments trigger the pinned consultation workflow.
+This caller shares the issue 39 concurrency group and the repository allowance.
+The planning record cannot advance the approved prefix, deploy, upload files
+or run GPUs. Remote work requires separate authorization.
+
+### Direct model sourcing
+
+The reviewed local file hashes establish the expected content. The private proof will source FLUX.1-dev and ae from black-forest-labs/FLUX.1-dev and both encoders from comfyanonymous/flux_text_encoders. The immutable revisions, sizes, SHA-256 hashes and ComfyUI destination folders are in .engineering/model-sources.json. Use a separate CPU provisioning step with a private model Volume. Keep the token out of GitHub, images, logs and render jobs. Download authorization and access verification remain pending.

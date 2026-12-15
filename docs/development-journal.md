@@ -257,3 +257,14 @@ Four different fixture colors made both feedback order and frame repetition meas
 ### Separating the fixture from the task
 
 Moved the policy, offline checks and build definition into this repository. The original fixture used seed 12345 at 120 BPM. Replaying with seed 90210 and 134 BPM passed all three checks, including the recursive input comparisons and decoded preview. The alternate values exercised the verifier without a model call. The hosted run remains unverified.
+
+## 2026-12-15 · Ask the owner on the draft
+
+The first three live milestones ended at revision 22. The next question needs
+separate answers about model use, service access, environment secrets and
+local planning. This repository defines those questions. The reusable framework
+authenticates replies and records planning answers. Live validation is pending.
+
+### Direct sourcing for issue 39
+
+The owner confirmed license acceptance and reported configuring a Hugging Face secret in Modal. Pinning both upstream revisions lets us reproduce the verified local inventory without a laptop upload. The steering test asks about the secret name and environment without requesting its value. Matching local hashes does not establish remote access.

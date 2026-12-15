@@ -500,3 +500,22 @@ With Python 3.11 or newer, Pillow, FFmpeg with libx264 and ffprobe installed, ru
 For issue 39 only, the owner can select **Actions → Visualizer local milestones → Run workflow** on main. Leave **preflight** selected for read-only checks without a model request. **Execute** authorizes up to three paid Codex calls from AUTONOMY_BUDGET after those checks. Use it only after spending approval. Check draft 40 for verification receipts. Do not retry a partial run. The workflow stops before remote work.
 
 The [project policy](.engineering/policy.json) defines the authorized draft, readable inputs, permitted output and acceptance checks. The project also owns the offline Dockerfile and check scripts. The reference fixture is for preflight only. A worker chooses its own fixed seed and derives the storyboard from the approved milestone and repository inputs.
+
+## Replying to the milestone 4 questions
+
+After review, the owner can run **Owner questions for the local proof** once
+from main with the enable box checked. This opens a 24-hour conversation on
+draft #40. The question itself uses no model. Each substantive answer can use
+one shared slot, up to two total. The earlier local milestone dispatch cannot
+resume this draft.
+
+Wait for the bot's Planning review comment. Write one new top-level comment
+in plain English, under 1,000 characters. Answer each question separately or
+together. Leave secrets out. Wait for the bot's reply before adding a clarification.
+Edits, inline review comments and slash commands do not count as answers.
+A simple 'pause' ends the conversation without a model call. Check the draft
+tracker for the recorded decisions. No reply authorizes remote operations.
+
+## Planned model provisioning for the private proof
+
+A future CPU-only Modal job will fetch the four [pinned Hugging Face files](.engineering/model-sources.json) directly into private storage. It must verify exact byte counts and SHA-256 values before making weights available to the GPU worker. The local ComfyUI installation stays untouched. The intended credential is HF_TOKEN in the huggingface Modal Secret in visualizer-dev. Expose it only to the download job. The planning workflow has no access to it and cannot initiate transfers.
