@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "ff568550b87f68e6276a055d2132e73b3fcecb42f32c6e0678b52718c4464b3a",
+  "checksum": "ace9e1f0be724f3796530e73c3929451787ddb1d157813293344bd7597fed09f",
   "events": [
     {
       "at": "2026-12-15T08:55:43.762021+00:00",
@@ -27,6 +27,14 @@
         "pr": 37
       },
       "next": "Plan milestones against the criteria."
+    },
+    {
+      "at": "2026-12-15T08:58:47.342977+00:00",
+      "action": "block",
+      "data": {
+        "reason": "Planning failed or invalid response in run 49502661474"
+      },
+      "next": "Inspect run and usage. No automatic retry."
     }
   ],
   "state": {
@@ -42,16 +50,16 @@
       "Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.",
       "Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review."
     ],
-    "status": "PLANNING",
+    "status": "BLOCKED",
     "milestones": [],
     "decisions": [],
     "processed": [],
-    "pending": null,
-    "suspended": null,
+    "pending": "Planning failed or invalid response in run 49502661474",
+    "suspended": "PLANNING",
     "active": null,
-    "revision": 2,
-    "activity": "attach_pr",
-    "updated": "2026-12-15T08:55:47.393764+00:00",
-    "next": "Plan milestones against the criteria."
+    "revision": 3,
+    "activity": "block",
+    "updated": "2026-12-15T08:58:47.342977+00:00",
+    "next": "Inspect run and usage. No automatic retry."
   }
 }

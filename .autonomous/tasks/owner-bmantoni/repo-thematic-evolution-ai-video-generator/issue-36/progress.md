@@ -1,12 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #36
 
-**PLANNING** · Revision 2 · 2026-12-15T08:55:47.393764+00:00
+**BLOCKED** · Revision 3 · 2026-12-15T08:58:47.342977+00:00
 
 Branch task/issue-36 · PR 37
 
-Latest activity — attach_pr
+Latest activity — block
 
-Next — Plan milestones against the criteria.
+Next — Inspect run and usage. No automatic retry.
+
+Attention — Planning failed or invalid response in run 49502661474
 
 ## Original request
 
