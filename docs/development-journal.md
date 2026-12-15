@@ -249,3 +249,11 @@ The automatic [planning run](https://github.com/bmantoni/thematic-evolution-ai-v
 ## December 15, 2026 · Shared model allowance
 
 Offline migration of the issue 42 planning record retained one reservation at its original expiry. Offline replay also recovered revision 19 of the Modal draft and selected the static inventory as its next approved check. The updated caller and review workflow use a common controller snapshot. No live model request or render was made.
+
+## 2026-12-15 · Testing feedback before GPU use
+
+Four different fixture colors made both feedback order and frame repetition measurable. The local renderer fed each generated result into the next request and encoded six copies per color at 1024×576 and 24 FPS. This establishes the offline timing and recursion path only. The draft remains paused pending hosted validation and separate paid approval.
+
+### Separating the fixture from the task
+
+Moved the policy, offline checks and build definition into this repository. The original fixture used seed 12345 at 120 BPM. Replaying with seed 90210 and 134 BPM passed all three checks, including the recursive input comparisons and decoded preview. The alternate values exercised the verifier without a model call. The hosted run remains unverified.

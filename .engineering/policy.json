@@ -1,0 +1,64 @@
+{
+  "repository": "bmantoni/thematic-evolution-ai-video-generator",
+  "issue": 39,
+  "pr": 40,
+  "review": "a9eb609d8262b442236160709d41c947c10b785a",
+  "proposal": "56911353760a7021958191eaffd54ac1d579b707",
+  "comment": 7731398097,
+  "inputs": [
+    "AGENTS.md",
+    "chain_flux.py",
+    "checkpoint_store.py",
+    "storyboard_timing.py",
+    "flux-fp16-image-to-image.json",
+    "tests/test_storyboard_timing.py",
+    "storyboard_unified_demo.json"
+  ],
+  "metadata": [
+    "samples/seed1.png"
+  ],
+  "stages": [
+    {
+      "name": "visualizer-static-inventory",
+      "expected": {
+        "seed_blob": "462f4a3d4436546fecc9efb7c82d7ce02e55f935",
+        "sampler": "KSampler",
+        "fixed_default": true,
+        "feedback_assignment": true,
+        "timing": true,
+        "frame_count": true,
+        "h264_preview": true,
+        "timing_tests": true,
+        "demo_version": 2,
+        "repo_instructions": true,
+        "report_only": true
+      }
+    },
+    {
+      "name": "fixed-seed-storyboard",
+      "expected": {
+        "mode": "fixed",
+        "seconds": 1,
+        "fixed": true
+      },
+      "output": "samples/storyboard_modal_proof.json",
+      "fixture": "fixture.json",
+      "guidance": "Use a minimal unified v2 storyboard. Retain the first demo prompt and denoise. Record a fixed integer seed of your choice. Use one event at time zero, neutral zoom, full feedback and no color correction. Disable music and interpolation, keep a valid BPM and omit optional features. Use native renderer dimensions. Include only version, start image, duration, generation and output rates, music, interpolation and timeline."
+    },
+    {
+      "name": "recursive-preview-fixture",
+      "expected": {
+        "fixture": true,
+        "recursive_inputs": 4,
+        "fixed_seed": true,
+        "frames": 24,
+        "fps": 24,
+        "width": 1024,
+        "height": 576,
+        "seconds": 1,
+        "codec": "h264",
+        "repeats": 6
+      }
+    }
+  ]
+}

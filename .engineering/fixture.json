@@ -1,0 +1,26 @@
+{
+  "storyboard_version": 2,
+  "start_image": "samples/seed1.png",
+  "duration": 1,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "music": {
+    "enabled": false,
+    "bpm": 120
+  },
+  "interpolation": {
+    "enabled": false
+  },
+  "timeline": [
+    {
+      "seconds": 0,
+      "seed": 12345,
+      "seed_mode": "fixed",
+      "zoom": 1,
+      "feedback_blend": 1,
+      "color_coherence": 0,
+      "prompt": "A radiant golden crystalline seed in recursive mineral chambers, deep blue porous stone, amber filaments, and crisp microscopic detail.",
+      "denoise": 0.32
+    }
+  ]
+}
