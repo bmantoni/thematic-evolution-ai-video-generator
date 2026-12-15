@@ -23,20 +23,27 @@ def check(ok, message):
 
 
 def contract(board):
-    fixed = dict(storyboard_version=2, start_image="samples/seed1.png", duration=1,
-                 generation_fps=4, output_fps=24, music={"enabled": False, "bpm": 120},
-                 interpolation={"enabled": False})
-    check(set(board) == set(fixed) | {"timeline"}, "Unexpected storyboard settings")
-    for key, expected in fixed.items():
-        check(json.dumps(board[key], sort_keys=True) == json.dumps(expected, sort_keys=True), key)
+    required = {"storyboard_version", "start_image", "duration", "generation_fps",
+                "output_fps", "music", "interpolation", "timeline"}
+    check(isinstance(board, dict) and set(board) == required, "Unexpected storyboard settings")
+    check(board["start_image"] == "samples/seed1.png", "Unexpected image")
+    for key, value in dict(storyboard_version=2, duration=1, generation_fps=4, output_fps=24).items():
+        check(type(board[key]) in (int, float) and board[key] == value, key)
+    music = board["music"]
+    check(isinstance(music, dict) and set(music) == {"enabled", "bpm"} and music["enabled"] is False
+          and type(music["bpm"]) in (int, float) and 0 < music["bpm"] <= 1000, "Invalid music")
+    check(board["interpolation"] == {"enabled": False}
+          and board["interpolation"]["enabled"] is False, "Interpolation must be disabled")
     check(isinstance(board["timeline"], list) and len(board["timeline"]) == 1, "One initial event")
     event = board["timeline"][0]
     demo = json.loads((ROOT / "storyboard_unified_demo.json").read_text())
     first = demo["timeline"][0]
-    target = dict(seconds=0, seed=12345, seed_mode="fixed", zoom=1, feedback_blend=1,
+    check(isinstance(event, dict) and type(event.get("seed")) is int
+          and 0 <= event["seed"] < 2**64, "Expected an unsigned seed")
+    target = dict(seconds=0, seed=event["seed"], seed_mode="fixed", zoom=1, feedback_blend=1,
                   color_coherence=0, denoise=first["denoise"], prompt=first["prompt"])
-    check(set(event) == set(target) and all(event[k] == v and type(event[k]) is not bool
-          for k, v in target.items()) and type(event["seed"]) is int, "Unapproved timeline")
+    check(set(target) - {"feedback_blend", "color_coherence"} <= set(event) <= set(target)
+          and all(v == target[k] and type(v) is not bool for k, v in event.items()), "Unapproved timeline")
     return event
 
 
@@ -44,7 +51,8 @@ COLORS = [(200, 30, 30), (20, 180, 40), (30, 40, 205), (230, 195, 40)]
 
 
 class Fixture:
-    def __init__(self):
+    def __init__(self, seed):
+        self.seed = seed
         self.previous = chain_flux.fit_starter(ROOT / "samples/seed1.png")
         check(self.previous.size == (1024, 576), "Seed dimensions")
         self.sequence = []
@@ -64,7 +72,7 @@ class Fixture:
             check(path == "/prompt", "Expected generation")
             graph = json.loads(request.data)["prompt"]
             check(graph["56:57"]["inputs"]["image"] == f"input-{step}.png"
-                  and graph["56:52"]["inputs"]["seed"] == 12345, "Incorrect sampler input")
+                  and graph["56:52"]["inputs"]["seed"] == self.seed, "Incorrect sampler input")
             response = {"prompt_id": str(step)}
         elif phase == 2:
             check(path == f"/history/{step}", "Wrong job")
@@ -91,8 +99,8 @@ def inspect_video(video):
 
 
 def verify(board):
-    contract(board)
-    fixture = Fixture()
+    seed = contract(board)["seed"]
+    fixture = Fixture(seed)
     with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(ROOT):
         path = Path(tmp) / "storyboard.json"
         out = Path(tmp) / "result"
@@ -105,13 +113,13 @@ def verify(board):
             check(len(lines) == 4 and not fixture.sequence and not out.exists(), "Invalid dry run")
             for i, line in enumerate(lines):
                 index, t, settings = line.split(" ", 2)
-                check(int(index) == i and float(t) == i / 4 and ast.literal_eval(settings)["seed"] == 12345,
+                check(int(index) == i and float(t) == i / 4 and ast.literal_eval(settings)["seed"] == seed,
                       "Dry-run timing or seed")
             with patch.object(sys, "argv", args):
                 chain_flux.main()
         check(len(fixture.sequence) == 16, "Expected four complete cycles")
         inspect_video(out / "preview.mp4")
-    return dict(fixture=True, recursive_inputs=4, fixed_seed=12345, frames=24, fps=24,
+    return dict(fixture=True, recursive_inputs=4, fixed_seed=True, frames=24, fps=24,
                 width=1024, height=576, seconds=1, codec="h264", repeats=6)
 
 

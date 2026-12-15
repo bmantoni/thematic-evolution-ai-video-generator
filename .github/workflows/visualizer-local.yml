@@ -21,7 +21,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-preview.yml@89d81591908ce28df9bb3fa1bb01fe0c3385d326
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-preflight.yml@4dc21d6f38d12c5f9dae0784d357fb8861c081d2
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
   inventory:
@@ -31,7 +31,7 @@ jobs:
       contents: write
       issues: read
       pull-requests: read
-    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-visualizer.yml@89d81591908ce28df9bb3fa1bb01fe0c3385d326
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-milestone.yml@4dc21d6f38d12c5f9dae0784d357fb8861c081d2
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     with:
@@ -44,7 +44,7 @@ jobs:
       contents: write
       issues: read
       pull-requests: read
-    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-visualizer.yml@89d81591908ce28df9bb3fa1bb01fe0c3385d326
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-milestone.yml@4dc21d6f38d12c5f9dae0784d357fb8861c081d2
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     with:
@@ -57,7 +57,7 @@ jobs:
       contents: write
       issues: read
       pull-requests: read
-    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-visualizer.yml@89d81591908ce28df9bb3fa1bb01fe0c3385d326
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-milestone.yml@4dc21d6f38d12c5f9dae0784d357fb8861c081d2
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     with:
