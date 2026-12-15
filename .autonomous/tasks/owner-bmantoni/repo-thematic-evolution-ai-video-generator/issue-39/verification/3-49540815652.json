@@ -1,0 +1,49 @@
+{
+  "report": {
+    "check": "117c65d915aadc0e7e45a77a4b0804061daab6d2127e08d2d2640ba869811f08",
+    "request": "26dca18fee8b510ea53bafb23dc7d0e0babf363b735c35f05f796a75b2b2aa8e",
+    "handoff": "1ec42d198b746698afa91091734fba5eb29b92bfc3c56ce928ef47e8543f87af",
+    "outcome": "PASSED"
+  },
+  "scope": {
+    "pr": 40,
+    "proposal": "56911353760a7021958191eaffd54ac1d579b707",
+    "comment": 7731398097,
+    "through": 3,
+    "milestone": 3,
+    "stage": 3,
+    "issue": 39,
+    "head": "d0483778d525b94e5e23c6abec9f60c458d07607",
+    "purpose": "execution",
+    "run": 49540815652,
+    "attempt": 1,
+    "limit": 30,
+    "expires": 1797958800
+  },
+  "ledger": "6a8da9c7907cc64506c0671ca84ded0e33596332",
+  "check_name": "recursive-preview-fixture",
+  "usage": {
+    "expires": 1797958800,
+    "limit": 30,
+    "remaining": 26,
+    "counts": {
+      "planning": 1,
+      "steering": 0,
+      "replanning": 0,
+      "execution": 3
+    }
+  },
+  "verified_facts": {
+    "fixture": true,
+    "recursive_inputs": 4,
+    "fixed_seed": true,
+    "frames": 24,
+    "fps": 24,
+    "width": 1024,
+    "height": 576,
+    "seconds": 1,
+    "codec": "h264",
+    "repeats": 6
+  },
+  "file_digest": null
+}

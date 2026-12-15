@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "b8a70c31ea4dacf6ef9dcb3744478d75581056b57c8eefe5ddeaf534cc413016",
+  "checksum": "719ab8eafc54b09d4b2f0cadb6818b9c7edfc693bdc07b3350a99b932f8e31e2",
   "events": [
     {
       "at": "2026-12-15T09:07:23.776021+00:00",
@@ -229,6 +229,30 @@
         "stage": 2
       },
       "next": "Check authorization and budget for milestone 3."
+    },
+    {
+      "at": "2026-12-15T12:40:58.615173+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 3,
+        "run": 49540815652,
+        "parent": "d0483778d525b94e5e23c6abec9f60c458d07607",
+        "outcome": "PASSED",
+        "receipt": "d7aedc9241b8a7d17e7c69883412f7391965a4c8ef2c6b63aeccd56345b0e349",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 26,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 3
+          }
+        },
+        "stage": 3
+      },
+      "next": "Owner review required before additional work."
     }
   ],
   "state": {
@@ -244,7 +268,7 @@
       "Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.",
       "Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review."
     ],
-    "status": "IMPLEMENTING",
+    "status": "WAITING_FOR_INPUT",
     "milestones": [
       {
         "title": "Confirm repository inputs and recursive renderer behavior — Depends on none. Check: Inspect AGENTS.md, chain_flux.py, storyboard_timing.py, the supplied FLUX workflow and tests at the specified base. Locate tracked seed1.png and confirm seed handling, recursion, timing and preview encoding options. Risk: The supplied listing does not establish the seed image path or exact renderer options. Resolve missing inputs before proceeding. Review: review",
@@ -271,8 +295,13 @@
       {
         "title": "Verify local timing, recursion and preview encoding — Depends on 2. Check: Run the chain_flux.py dry run and focused tests with controlled frame fixtures. Check four sequential generation inputs, six preview frames per generated frame and a decodable 24 FPS H.264 preview with 24 frames at 1024x576. Risk: A dry run alone cannot prove encoding or real FLUX inference. Label fixture evidence explicitly. Review: review",
         "criterion": 1,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/3-49540815652.json"
+          }
+        ]
       },
       {
         "title": "Resolve owner limits and remote execution prerequisites — Depends on 1. Check: Obtain owner decisions on spending ceiling, worker and build timeouts, permitted GPU class, visualizer-dev access, model licensing and sources, trusted revision, artifact limits and review destinations. Record separate authorization requirements. Risk: Costs, credentials, available GPU capacity, existing Volumes and owner limits are unspecified. Planning authorization permits no remote execution. Review: clarify",
@@ -357,13 +386,13 @@
     "processed": [
       7731398097
     ],
-    "pending": null,
-    "suspended": null,
+    "pending": "Approved milestones complete. Owner review required.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 21,
+    "revision": 22,
     "activity": "verify",
-    "updated": "2026-12-15T12:38:35.512777+00:00",
-    "next": "Check authorization and budget for milestone 3.",
+    "updated": "2026-12-15T12:40:58.615173+00:00",
+    "next": "Owner review required before additional work.",
     "plan_review": {
       "comment": 7731398097,
       "head": "56911353760a7021958191eaffd54ac1d579b707",
@@ -373,12 +402,12 @@
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 27,
+      "remaining": 26,
       "counts": {
         "planning": 1,
         "steering": 0,
         "replanning": 0,
-        "execution": 2
+        "execution": 3
       }
     },
     "handoffs": [
@@ -397,6 +426,14 @@
         "outcome": "PASSED",
         "receipt": "08ecc01392d7cfff32d421777d1116ffa2855d2736389d8c6e4d065e60319ee8",
         "stage": 2
+      },
+      {
+        "milestone": 3,
+        "run": 49540815652,
+        "parent": "d0483778d525b94e5e23c6abec9f60c458d07607",
+        "outcome": "PASSED",
+        "receipt": "d7aedc9241b8a7d17e7c69883412f7391965a4c8ef2c6b63aeccd56345b0e349",
+        "stage": 3
       }
     ]
   }
