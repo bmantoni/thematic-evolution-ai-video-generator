@@ -475,3 +475,5 @@ See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai
 Open an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. The repository owner can then apply the `autonomous` label. GitHub Actions creates a task branch and draft PR, updates the tracker and posts a progress link. Intake stops before coding, rendering or deployment.
 
 For recovery, select **Engineering intake** in Actions on main and enter the open issue number. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/400513592999d3d2ed8d211313ac6117a45a239d/REUSABLE.md).
+
+For an optional paid milestone proposal, follow the [planner setup and approval guide](https://github.com/bmantoni/autonomous-engineering/blob/a5805d2aef0b9afb9de87c53ab6f8aec223a273c/PLANNING.md). A matching time-limited issue grant enables planning on label intake. Manual dispatch has a separate approval checkbox. Review the resulting draft before any implementation.
