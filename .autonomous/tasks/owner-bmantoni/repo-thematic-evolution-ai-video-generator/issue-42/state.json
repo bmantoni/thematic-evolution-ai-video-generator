@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "checksum": "73261c799d647204259ec003a1b8b3119ab4ff26cb709a36a33299f09e7261c9",
+  "events": [
+    {
+      "at": "2026-12-15T09:27:39.715968+00:00",
+      "action": "create",
+      "data": {
+        "repository": "bmantoni/thematic-evolution-ai-video-generator",
+        "issue": 42,
+        "branch": "task/issue-42",
+        "requirements": "Planning trial: check storyboard readiness before rendering\n\nExercise automatic planning for bmantoni/autonomous-engineering#41. Propose a lightweight offline preflight that helps a visualizer user catch storyboard mistakes before allocating a GPU. Use existing renderer behavior as the reference. This is a planning-only trial. Stop at owner review. No implementation, deployment or rendering.\n\n## Acceptance criteria\n- [ ] Report the expected generation count, playback frame count and duration for a valid storyboard.\n- [ ] Identify invalid timing or missing local inputs with actionable messages and a nonzero exit.\n- [ ] Demonstrate compatibility with existing storyboard examples using offline tests without ComfyUI or GPU access.",
+        "criteria": [
+          "Report the expected generation count, playback frame count and duration for a valid storyboard.",
+          "Identify invalid timing or missing local inputs with actionable messages and a nonzero exit.",
+          "Demonstrate compatibility with existing storyboard examples using offline tests without ComfyUI or GPU access."
+        ]
+      },
+      "next": "Open a draft PR and attach its number."
+    }
+  ],
+  "state": {
+    "repository": "bmantoni/thematic-evolution-ai-video-generator",
+    "issue": 42,
+    "requirements": "Planning trial: check storyboard readiness before rendering\n\nExercise automatic planning for bmantoni/autonomous-engineering#41. Propose a lightweight offline preflight that helps a visualizer user catch storyboard mistakes before allocating a GPU. Use existing renderer behavior as the reference. This is a planning-only trial. Stop at owner review. No implementation, deployment or rendering.\n\n## Acceptance criteria\n- [ ] Report the expected generation count, playback frame count and duration for a valid storyboard.\n- [ ] Identify invalid timing or missing local inputs with actionable messages and a nonzero exit.\n- [ ] Demonstrate compatibility with existing storyboard examples using offline tests without ComfyUI or GPU access.",
+    "branch": "task/issue-42",
+    "pr": null,
+    "criteria": [
+      "Report the expected generation count, playback frame count and duration for a valid storyboard.",
+      "Identify invalid timing or missing local inputs with actionable messages and a nonzero exit.",
+      "Demonstrate compatibility with existing storyboard examples using offline tests without ComfyUI or GPU access."
+    ],
+    "status": "PLANNING",
+    "milestones": [],
+    "decisions": [],
+    "processed": [],
+    "pending": null,
+    "suspended": null,
+    "active": null,
+    "revision": 1,
+    "activity": "create",
+    "updated": "2026-12-15T09:27:39.715968+00:00",
+    "next": "Open a draft PR and attach its number."
+  }
+}
