@@ -66,7 +66,7 @@ The article should preserve the author's creative intent and experimental reason
 
 ## Optional engineering intake
 
-The optional standing planning budget uses one audit branch per expiry in this repository. Its finite count applies to label-driven planning only. Keep manual approvals separate. No standing allowance is configured by the workflow itself.
+One caller repository variable, `AUTONOMY_BUDGET`, limits model invocations. The pinned planner reserves from the same ledger for both manual and label-driven proposals. A new expiry refreshes capacity while keeping earlier attempts on the audit branch. This caller does not yet start workers or process free-form replies.
 
 After successful intake, a separately authorized planner can propose milestones using issue text, root names and README excerpts. Only the model job requests the engineering-planner environment. The proposal stops at owner review. It has no Modal integration or authority to execute a render.
 
