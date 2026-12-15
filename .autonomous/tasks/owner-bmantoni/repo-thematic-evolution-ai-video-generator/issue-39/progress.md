@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #39
 
-**IMPLEMENTING** · Revision 20 · 2026-12-15T12:36:18.760132+00:00
+**IMPLEMENTING** · Revision 21 · 2026-12-15T12:38:35.512777+00:00
 
 Branch task/issue-39 · PR 40
 
 Latest activity — verify
 
-Next — Check authorization and budget for milestone 2.
+Next — Check authorization and budget for milestone 3.
 
-Autonomy budget — 28 of 30 calls remaining · Planning 1 · Steering 0 · Replanning 0 · Execution 1 · Expires 2026-12-22 17:00 UTC (at checkpoint)
+Autonomy budget — 27 of 30 calls remaining · Planning 1 · Steering 0 · Replanning 0 · Execution 2 · Expires 2026-12-22 17:00 UTC (at checkpoint)
 
 ## Original request
 
@@ -27,7 +27,7 @@ Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | 1 | Confirm repository inputs and recursive renderer behavior — Depends on none. Check: Inspect AGENTS.md, chain_flux.py, storyboard_timing.py, the supplied FLUX workflow and tests at the specified base. Locate tracked seed1.png and confirm seed handling, recursion, timing and preview encoding options. Risk: The supplied listing does not establish the seed image path or exact renderer options. Resolve missing inputs before proceeding. Review: review | 1 | VERIFIED | verify — PASSED · verification/1-49540815652.json |
-| 2 | Prepare the one-second proof storyboard — Depends on 1. Check: Derive a dedicated storyboard from storyboard_unified_demo.json using the repository seed1.png, a recorded fixed seed, 1024x576 dimensions, one second and four generation steps. Disable interpolation and omit modulation. Risk: Inherited demo timing, seed overrides or optional stages could change the proof. Review: review | 1 | PLANNED |  |
+| 2 | Prepare the one-second proof storyboard — Depends on 1. Check: Derive a dedicated storyboard from storyboard_unified_demo.json using the repository seed1.png, a recorded fixed seed, 1024x576 dimensions, one second and four generation steps. Disable interpolation and omit modulation. Risk: Inherited demo timing, seed overrides or optional stages could change the proof. Review: review | 1 | VERIFIED | verify — PASSED · verification/2-49540815652.json |
 | 3 | Verify local timing, recursion and preview encoding — Depends on 2. Check: Run the chain_flux.py dry run and focused tests with controlled frame fixtures. Check four sequential generation inputs, six preview frames per generated frame and a decodable 24 FPS H.264 preview with 24 frames at 1024x576. Risk: A dry run alone cannot prove encoding or real FLUX inference. Label fixture evidence explicitly. Review: review | 1 | PLANNED |  |
 | 4 | Resolve owner limits and remote execution prerequisites — Depends on 1. Check: Obtain owner decisions on spending ceiling, worker and build timeouts, permitted GPU class, visualizer-dev access, model licensing and sources, trusted revision, artifact limits and review destinations. Record separate authorization requirements. Risk: Costs, credentials, available GPU capacity, existing Volumes and owner limits are unspecified. Planning authorization permits no remote execution. Review: clarify | 3 | PLANNED |  |
 | 5 | Prepare guarded GitHub Actions orchestration in the visualizer — Depends on 3, 4. Check: Review a manual workflow with trusted revision checks, minimal permissions, owner gates, one active job, bounded timeouts and costs, and zero automatic paid retries. Test rejection of untrusted PR code and missing approvals locally. Risk: Workflow reruns, queued jobs or privileged checkout of untrusted code could expose credentials or duplicate charges. Review: review | 1 | PLANNED |  |

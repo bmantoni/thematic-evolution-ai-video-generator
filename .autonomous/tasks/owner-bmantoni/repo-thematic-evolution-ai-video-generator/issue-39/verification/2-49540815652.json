@@ -1,0 +1,42 @@
+{
+  "report": {
+    "check": "c040e4e05591c29df80c77dd35201577c57a01b963f47990ac048d7640a77dab",
+    "request": "670e4316fb781b4e3015078e31b76eefd5ca9750a3ff7533d40c4b5677c46a3e",
+    "handoff": "039e87397e54e41431d01009dacca92bbb9b21065c46d4fdf6d92bf8192f2b27",
+    "outcome": "PASSED"
+  },
+  "scope": {
+    "pr": 40,
+    "proposal": "56911353760a7021958191eaffd54ac1d579b707",
+    "comment": 7731398097,
+    "through": 3,
+    "milestone": 2,
+    "stage": 2,
+    "issue": 39,
+    "head": "b898ffe5ec0f4339a6ec8d341a46660ba2de639d",
+    "purpose": "execution",
+    "run": 49540815652,
+    "attempt": 1,
+    "limit": 30,
+    "expires": 1797958800
+  },
+  "ledger": "c8a7f6f2156d90183d0b1323331d2ec1f03153a1",
+  "check_name": "fixed-seed-storyboard",
+  "usage": {
+    "expires": 1797958800,
+    "limit": 30,
+    "remaining": 27,
+    "counts": {
+      "planning": 1,
+      "steering": 0,
+      "replanning": 0,
+      "execution": 2
+    }
+  },
+  "verified_facts": {
+    "mode": "fixed",
+    "seconds": 1,
+    "fixed": true
+  },
+  "file_digest": "4658ce8737192ce4d1108bca418468b1617582d833aab83700a0022b0cdc3b07"
+}

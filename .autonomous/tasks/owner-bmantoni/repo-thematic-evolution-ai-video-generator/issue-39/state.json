@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "6702ab99b1aaf4d1d992604661f79fc22bda22e7a4db5374487489c4580c7608",
+  "checksum": "b8a70c31ea4dacf6ef9dcb3744478d75581056b57c8eefe5ddeaf534cc413016",
   "events": [
     {
       "at": "2026-12-15T09:07:23.776021+00:00",
@@ -205,6 +205,30 @@
         "stage": 1
       },
       "next": "Check authorization and budget for milestone 2."
+    },
+    {
+      "at": "2026-12-15T12:38:35.512777+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 2,
+        "run": 49540815652,
+        "parent": "b898ffe5ec0f4339a6ec8d341a46660ba2de639d",
+        "outcome": "PASSED",
+        "receipt": "08ecc01392d7cfff32d421777d1116ffa2855d2736389d8c6e4d065e60319ee8",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 27,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 2
+          }
+        },
+        "stage": 2
+      },
+      "next": "Check authorization and budget for milestone 3."
     }
   ],
   "state": {
@@ -236,8 +260,13 @@
       {
         "title": "Prepare the one-second proof storyboard — Depends on 1. Check: Derive a dedicated storyboard from storyboard_unified_demo.json using the repository seed1.png, a recorded fixed seed, 1024x576 dimensions, one second and four generation steps. Disable interpolation and omit modulation. Risk: Inherited demo timing, seed overrides or optional stages could change the proof. Review: review",
         "criterion": 1,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/2-49540815652.json"
+          }
+        ]
       },
       {
         "title": "Verify local timing, recursion and preview encoding — Depends on 2. Check: Run the chain_flux.py dry run and focused tests with controlled frame fixtures. Check four sequential generation inputs, six preview frames per generated frame and a decodable 24 FPS H.264 preview with 24 frames at 1024x576. Risk: A dry run alone cannot prove encoding or real FLUX inference. Label fixture evidence explicitly. Review: review",
@@ -331,10 +360,10 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 20,
+    "revision": 21,
     "activity": "verify",
-    "updated": "2026-12-15T12:36:18.760132+00:00",
-    "next": "Check authorization and budget for milestone 2.",
+    "updated": "2026-12-15T12:38:35.512777+00:00",
+    "next": "Check authorization and budget for milestone 3.",
     "plan_review": {
       "comment": 7731398097,
       "head": "56911353760a7021958191eaffd54ac1d579b707",
@@ -344,12 +373,12 @@
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 28,
+      "remaining": 27,
       "counts": {
         "planning": 1,
         "steering": 0,
         "replanning": 0,
-        "execution": 1
+        "execution": 2
       }
     },
     "handoffs": [
@@ -360,6 +389,14 @@
         "outcome": "PASSED",
         "receipt": "9e88b7db13c7673f1038bb1b3aa872216fe3a0bc6db53b461a1e75fc7d0dbf65",
         "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 49540815652,
+        "parent": "b898ffe5ec0f4339a6ec8d341a46660ba2de639d",
+        "outcome": "PASSED",
+        "receipt": "08ecc01392d7cfff32d421777d1116ffa2855d2736389d8c6e4d065e60319ee8",
+        "stage": 2
       }
     ]
   }
