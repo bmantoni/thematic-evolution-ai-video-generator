@@ -245,3 +245,7 @@ For [issue #25](https://github.com/bmantoni/thematic-evolution-ai-video-generato
 ## December 15, 2026 · Plan review
 
 The automatic [planning run](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49509161041) reused a draft after the owner moved PLAN_BUDGET to repository scope. The shared ledger retained one reservation after cleanup. In an offline compatibility check, the review parser matched all 15 milestones in [draft #40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40). The fourth milestone asks for owner input, so only the first three can be approved together. No live decision or render was made.
+
+## December 15, 2026 · Shared model allowance
+
+Offline migration of the issue 42 planning record retained one reservation at its original expiry. Offline replay also recovered revision 19 of the Modal draft and selected the static inventory as its next approved check. The updated caller and review workflow use a common controller snapshot. No live model request or render was made.

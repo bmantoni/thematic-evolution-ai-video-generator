@@ -478,7 +478,9 @@ Open an issue with an **Acceptance criteria** heading and unchecked Markdown che
 
 For recovery, select **Engineering intake** in Actions on main and enter the open issue number. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/400513592999d3d2ed8d211313ac6117a45a239d/REUSABLE.md).
 
-For an optional paid proposal, follow the [planner setup and approval guide](https://github.com/bmantoni/autonomous-engineering/blob/6b9a3c49f6038eb33563887340433fd8490f000e/PLANNING.md). Use either a single-issue grant or an expiring repository-wide `PLAN_BUDGET`. With a standing budget, each eligible issue you label `autonomous` can reserve one planning invocation. Manual dispatch has a separate approval checkbox. Review the proposed milestones before implementation.
+For optional paid planning, set **AUTONOMY_BUDGET** as a repository Actions variable. Follow the [shared allowance and migration guide](https://github.com/bmantoni/autonomous-engineering/blob/e0f712e5ef54754febc1f0afd4a4d718b6b73fc6/BUDGET.md). Label-driven and manual proposals both reserve one slot. Leave the variable unset for free intake only. The credential-only check is free.
+
+The first shared reservation imports prior ledger entries. Keep the old ledger branches. Inspect `.autonomous/autonomy-budget.json` on `autonomy-budget/ledger` for current usage. The draft tracker shows the balance at its last checkpoint. This caller connects planning and review only. Worker execution, reply interpretation and replanning still need hosted integration.
 
 ### Review a proposed plan
 
@@ -489,4 +491,4 @@ Read the proposed milestones in the draft PR. Copy the full commit SHA from the 
 /revise-plan SHA Include a frame count check before rendering.
 ```
 
-The issue must remain open, unchanged and labeled `autonomous`. Only a consecutive set of review-only milestones starting at one is eligible. Check the updated progress report for the recorded decision. Both choices keep execution paused. Changes are recorded for a future revision. Neither command authorizes spending, deployment or rendering. See the [review guide](https://github.com/bmantoni/autonomous-engineering/blob/70e7471967c46dd324ee35aff25815604c91b354/README.md#record-a-plan-decision).
+The issue must remain open, unchanged and labeled `autonomous`. Only a consecutive set of review-only milestones starting at one is eligible. Check the updated progress report for the recorded decision. Both choices keep execution paused. Changes are recorded for a future revision. Neither command authorizes spending, deployment or rendering. See the [review guide](https://github.com/bmantoni/autonomous-engineering/blob/e0f712e5ef54754febc1f0afd4a4d718b6b73fc6/README.md#record-a-plan-decision).
