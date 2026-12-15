@@ -1,0 +1,87 @@
+{
+  "milestones": [
+    {
+      "title": "Establish renderer timing and offline boundaries",
+      "criterion": 1,
+      "depends_on": [],
+      "verification": "Review chain_flux.py, storyboard_timing.py and existing tests at base 89f80b2. Document timing defaults, rounding, generation counts, playback counts, duration and the current --dry-run execution path.",
+      "risk": "The README does not establish exact timing formulas or whether dry-run avoids ComfyUI.",
+      "approval": "review"
+    },
+    {
+      "title": "Define the offline preflight interface and scope",
+      "criterion": 1,
+      "depends_on": [
+        1
+      ],
+      "verification": "Propose reuse of --dry-run if compatible with existing behavior. Specify storyboard and image override handling, labeled generation and playback counts, duration in seconds and successful exit status.",
+      "risk": "The existing dry-run contract may require a separate preflight option. Confirm the interface with the owner.",
+      "approval": "clarify"
+    },
+    {
+      "title": "Specify renderer-compatible timing estimates",
+      "criterion": 1,
+      "depends_on": [
+        1,
+        2
+      ],
+      "verification": "Map each reported value to existing renderer calculations. Define expected results for a simple valid storyboard and a fractional timing case, including the applicable playback FPS and frame rounding.",
+      "risk": "Independent calculations could diverge from renderer behavior at segment boundaries or during interpolation.",
+      "approval": "review"
+    },
+    {
+      "title": "Define invalid timing diagnostics",
+      "criterion": 2,
+      "depends_on": [
+        1,
+        2
+      ],
+      "verification": "Derive invalid timing cases from storyboard_timing.py and chain_flux.py. Specify tests asserting a nonzero exit and messages identifying the offending field, timeline entry where applicable and corrective action.",
+      "risk": "Assuming undocumented timing restrictions could reject valid legacy storyboards.",
+      "approval": "review"
+    },
+    {
+      "title": "Define local input checks and override precedence",
+      "criterion": 2,
+      "depends_on": [
+        1,
+        2
+      ],
+      "verification": "Trace renderer path resolution for the storyboard, starter image and required workflow. Specify missing-file tests with resolved paths, corrective guidance and nonzero exits. Verify --image supersedes start_image.",
+      "risk": "The demo starter may be absent on fresh checkouts. Incorrect path resolution could produce false failures.",
+      "approval": "review"
+    },
+    {
+      "title": "Plan compatibility tests against repository examples",
+      "criterion": 3,
+      "depends_on": [
+        3,
+        4,
+        5
+      ],
+      "verification": "Inventory storyboard examples in tests, docs and samples. Include storyboard_unified_demo.json with samples/fibnacci-brigher-1.png as the documented override. Compare expected summaries with renderer-derived values and assert successful exits.",
+      "risk": "Additional examples and exact demo counts remain unverified. The README gives only an approximate duration.",
+      "approval": "review"
+    },
+    {
+      "title": "Specify offline isolation and failure regression tests",
+      "criterion": 3,
+      "depends_on": [
+        6
+      ],
+      "verification": "Define tests that fail on attempted network access, GPU initialization, rendering or external media execution. Exercise valid examples, invalid timing and missing inputs with ComfyUI unavailable. Assert no render artifacts are created.",
+      "risk": "Import-time dependencies or startup checks may require separating planning from renderer initialization.",
+      "approval": "review"
+    },
+    {
+      "title": "Submit the preflight proposal for owner review",
+      "criterion": 3,
+      "depends_on": [
+        7
+      ],
+      "verification": "Present the proposed interface, renderer references, expected outputs, diagnostic cases, offline test matrix and unresolved decisions. Map each acceptance criterion to its proposed checks and stop before implementation.",
+      "risk": "Planning alone cannot establish runtime compatibility. Implementation and test execution remain outside this trial.",
+      "approval": "review"
+    }
+  ]
+}

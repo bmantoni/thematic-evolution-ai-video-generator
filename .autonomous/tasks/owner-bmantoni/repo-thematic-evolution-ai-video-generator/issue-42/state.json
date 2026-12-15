@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "03d97d41a780d26efd594a79895628b30d822bdea3a288c36b41646319fd88a3",
+  "checksum": "0c932618e2874afaff9c31171646507a143d48db28ac9ee0d660171b59f1431f",
   "events": [
     {
       "at": "2026-12-15T09:27:39.715968+00:00",
@@ -25,6 +25,86 @@
         "pr": 43
       },
       "next": "Plan milestones against the criteria."
+    },
+    {
+      "at": "2026-12-15T09:36:11.034582+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Establish renderer timing and offline boundaries — Depends on none. Check: Review chain_flux.py, storyboard_timing.py and existing tests at base 89f80b2. Document timing defaults, rounding, generation counts, playback counts, duration and the current --dry-run execution path. Risk: The README does not establish exact timing formulas or whether dry-run avoids ComfyUI. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:36:11.036128+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Define the offline preflight interface and scope — Depends on 1. Check: Propose reuse of --dry-run if compatible with existing behavior. Specify storyboard and image override handling, labeled generation and playback counts, duration in seconds and successful exit status. Risk: The existing dry-run contract may require a separate preflight option. Confirm the interface with the owner. Review: clarify"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:36:11.037466+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Specify renderer-compatible timing estimates — Depends on 1, 2. Check: Map each reported value to existing renderer calculations. Define expected results for a simple valid storyboard and a fractional timing case, including the applicable playback FPS and frame rounding. Risk: Independent calculations could diverge from renderer behavior at segment boundaries or during interpolation. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:36:11.038716+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 2,
+        "title": "Define invalid timing diagnostics — Depends on 1, 2. Check: Derive invalid timing cases from storyboard_timing.py and chain_flux.py. Specify tests asserting a nonzero exit and messages identifying the offending field, timeline entry where applicable and corrective action. Risk: Assuming undocumented timing restrictions could reject valid legacy storyboards. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:36:11.040003+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 2,
+        "title": "Define local input checks and override precedence — Depends on 1, 2. Check: Trace renderer path resolution for the storyboard, starter image and required workflow. Specify missing-file tests with resolved paths, corrective guidance and nonzero exits. Verify --image supersedes start_image. Risk: The demo starter may be absent on fresh checkouts. Incorrect path resolution could produce false failures. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:36:11.041356+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Plan compatibility tests against repository examples — Depends on 3, 4, 5. Check: Inventory storyboard examples in tests, docs and samples. Include storyboard_unified_demo.json with samples/fibnacci-brigher-1.png as the documented override. Compare expected summaries with renderer-derived values and assert successful exits. Risk: Additional examples and exact demo counts remain unverified. The README gives only an approximate duration. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:36:11.042606+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Specify offline isolation and failure regression tests — Depends on 6. Check: Define tests that fail on attempted network access, GPU initialization, rendering or external media execution. Exercise valid examples, invalid timing and missing inputs with ComfyUI unavailable. Assert no render artifacts are created. Risk: Import-time dependencies or startup checks may require separating planning from renderer initialization. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:36:11.043878+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Submit the preflight proposal for owner review — Depends on 7. Check: Present the proposed interface, renderer references, expected outputs, diagnostic cases, offline test matrix and unresolved decisions. Map each acceptance criterion to its proposed checks and stop before implementation. Risk: Planning alone cannot establish runtime compatibility. Implementation and test execution remain outside this trial. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:36:11.045157+00:00",
+      "action": "ask",
+      "data": {
+        "reason": "Review proposed plan from run 49509161041. What should change?"
+      },
+      "next": "Owner review required. No execution or spending authorized."
     }
   ],
   "state": {
@@ -38,16 +118,65 @@
       "Identify invalid timing or missing local inputs with actionable messages and a nonzero exit.",
       "Demonstrate compatibility with existing storyboard examples using offline tests without ComfyUI or GPU access."
     ],
-    "status": "PLANNING",
-    "milestones": [],
+    "status": "WAITING_FOR_INPUT",
+    "milestones": [
+      {
+        "title": "Establish renderer timing and offline boundaries — Depends on none. Check: Review chain_flux.py, storyboard_timing.py and existing tests at base 89f80b2. Document timing defaults, rounding, generation counts, playback counts, duration and the current --dry-run execution path. Risk: The README does not establish exact timing formulas or whether dry-run avoids ComfyUI. Review: review",
+        "criterion": 1,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Define the offline preflight interface and scope — Depends on 1. Check: Propose reuse of --dry-run if compatible with existing behavior. Specify storyboard and image override handling, labeled generation and playback counts, duration in seconds and successful exit status. Risk: The existing dry-run contract may require a separate preflight option. Confirm the interface with the owner. Review: clarify",
+        "criterion": 1,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Specify renderer-compatible timing estimates — Depends on 1, 2. Check: Map each reported value to existing renderer calculations. Define expected results for a simple valid storyboard and a fractional timing case, including the applicable playback FPS and frame rounding. Risk: Independent calculations could diverge from renderer behavior at segment boundaries or during interpolation. Review: review",
+        "criterion": 1,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Define invalid timing diagnostics — Depends on 1, 2. Check: Derive invalid timing cases from storyboard_timing.py and chain_flux.py. Specify tests asserting a nonzero exit and messages identifying the offending field, timeline entry where applicable and corrective action. Risk: Assuming undocumented timing restrictions could reject valid legacy storyboards. Review: review",
+        "criterion": 2,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Define local input checks and override precedence — Depends on 1, 2. Check: Trace renderer path resolution for the storyboard, starter image and required workflow. Specify missing-file tests with resolved paths, corrective guidance and nonzero exits. Verify --image supersedes start_image. Risk: The demo starter may be absent on fresh checkouts. Incorrect path resolution could produce false failures. Review: review",
+        "criterion": 2,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Plan compatibility tests against repository examples — Depends on 3, 4, 5. Check: Inventory storyboard examples in tests, docs and samples. Include storyboard_unified_demo.json with samples/fibnacci-brigher-1.png as the documented override. Compare expected summaries with renderer-derived values and assert successful exits. Risk: Additional examples and exact demo counts remain unverified. The README gives only an approximate duration. Review: review",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Specify offline isolation and failure regression tests — Depends on 6. Check: Define tests that fail on attempted network access, GPU initialization, rendering or external media execution. Exercise valid examples, invalid timing and missing inputs with ComfyUI unavailable. Assert no render artifacts are created. Risk: Import-time dependencies or startup checks may require separating planning from renderer initialization. Review: review",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Submit the preflight proposal for owner review — Depends on 7. Check: Present the proposed interface, renderer references, expected outputs, diagnostic cases, offline test matrix and unresolved decisions. Map each acceptance criterion to its proposed checks and stop before implementation. Risk: Planning alone cannot establish runtime compatibility. Implementation and test execution remain outside this trial. Review: review",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      }
+    ],
     "decisions": [],
     "processed": [],
-    "pending": null,
-    "suspended": null,
+    "pending": "Review proposed plan from run 49509161041. What should change?",
+    "suspended": "PLANNING",
     "active": null,
-    "revision": 2,
-    "activity": "attach_pr",
-    "updated": "2026-12-15T09:27:43.151001+00:00",
-    "next": "Plan milestones against the criteria."
+    "revision": 11,
+    "activity": "ask",
+    "updated": "2026-12-15T09:36:11.045157+00:00",
+    "next": "Owner review required. No execution or spending authorized."
   }
 }
