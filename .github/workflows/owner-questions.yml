@@ -26,6 +26,6 @@ jobs:
       contents: write
       issues: write
       pull-requests: read
-    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-consultation.yml@0615547998af538ab61cc4f6b2be8ca2b7d27aa2
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-consultation.yml@231d4047b8b8f47913059d7b21dd7c6c85b1427f
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
