@@ -1,0 +1,10 @@
+{
+  "head": "18e62cab9a4b4fe07ad2a23e03dd6aaa3fb9e704",
+  "intro": "Milestones 1–3 passed with simulated generation. Before we plan the private one-second FLUX proof, please confirm the following in your own words. The four verified weights are still local. The proposed limits are a $5 target, one L40S, 20 minutes for the build, five minutes for startup, ten minutes for rendering and no automatic retries. Keep the review bundle under 25 MiB for seven days. The workspace spend limit is monthly.",
+  "questions": [
+    "Do you have permission to use the four verified local models for this private noncommercial test on Modal?",
+    "Is the visualizer-dev Modal environment ready with a dedicated service user restricted to it?",
+    "Are MODAL_TOKEN_ID and MODAL_TOKEN_SECRET configured in the main-only modal-dev GitHub environment?",
+    "Should we proceed with local workflow preparation under these limits, keeping uploads, builds, deployment, GPU use and publication subject to separate approval?"
+  ]
+}
