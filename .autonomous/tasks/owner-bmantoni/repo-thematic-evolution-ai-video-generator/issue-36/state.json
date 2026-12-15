@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "checksum": "46e8c4daef1b4f0c7058be0e398de358767255fc910aacfa01dcb588a4007a79",
+  "events": [
+    {
+      "at": "2026-12-15T08:55:43.762021+00:00",
+      "action": "create",
+      "data": {
+        "repository": "bmantoni/thematic-evolution-ai-video-generator",
+        "issue": 36,
+        "branch": "task/issue-36",
+        "requirements": "Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions\n\nParent #24. Proving task for bmantoni/autonomous-engineering#17. Keep the implementation in the visualizer. Use the existing engine, repository seed1.png and a fixed seed. No interpolation, modulation, public endpoint or production hosting.\n\n## Acceptance criteria\n- [ ] Verify the one-second 1024x576 storyboard locally and on a GitHub runner with four recursive generation steps and a 24 FPS H.264 preview.\n- [ ] Prepare a pinned headless ComfyUI image and verify a remote Modal image build separately from GPU startup.\n- [ ] Verify CUDA, ComfyUI readiness and four required model files in visualizer-dev, then complete a real four-frame FLUX render.\n- [ ] Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.\n- [ ] Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review.\n\n## Authorization\nIntake, one owner-authorized planning invocation and local preparation only. Require explicit owner authorization for paid workers, model transfer, remote build, deployment and GPU execution. Enforce timeouts, spend bounds, one active job, no automatic paid retries and no privileged execution of untrusted PR code. Never publish credentials or weights.",
+        "criteria": [
+          "Verify the one-second 1024x576 storyboard locally and on a GitHub runner with four recursive generation steps and a 24 FPS H.264 preview.",
+          "Prepare a pinned headless ComfyUI image and verify a remote Modal image build separately from GPU startup.",
+          "Verify CUDA, ComfyUI readiness and four required model files in visualizer-dev, then complete a real four-frame FLUX render.",
+          "Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.",
+          "Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review."
+        ]
+      },
+      "next": "Open a draft PR and attach its number."
+    }
+  ],
+  "state": {
+    "repository": "bmantoni/thematic-evolution-ai-video-generator",
+    "issue": 36,
+    "requirements": "Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions\n\nParent #24. Proving task for bmantoni/autonomous-engineering#17. Keep the implementation in the visualizer. Use the existing engine, repository seed1.png and a fixed seed. No interpolation, modulation, public endpoint or production hosting.\n\n## Acceptance criteria\n- [ ] Verify the one-second 1024x576 storyboard locally and on a GitHub runner with four recursive generation steps and a 24 FPS H.264 preview.\n- [ ] Prepare a pinned headless ComfyUI image and verify a remote Modal image build separately from GPU startup.\n- [ ] Verify CUDA, ComfyUI readiness and four required model files in visualizer-dev, then complete a real four-frame FLUX render.\n- [ ] Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.\n- [ ] Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review.\n\n## Authorization\nIntake, one owner-authorized planning invocation and local preparation only. Require explicit owner authorization for paid workers, model transfer, remote build, deployment and GPU execution. Enforce timeouts, spend bounds, one active job, no automatic paid retries and no privileged execution of untrusted PR code. Never publish credentials or weights.",
+    "branch": "task/issue-36",
+    "pr": null,
+    "criteria": [
+      "Verify the one-second 1024x576 storyboard locally and on a GitHub runner with four recursive generation steps and a 24 FPS H.264 preview.",
+      "Prepare a pinned headless ComfyUI image and verify a remote Modal image build separately from GPU startup.",
+      "Verify CUDA, ComfyUI readiness and four required model files in visualizer-dev, then complete a real four-frame FLUX render.",
+      "Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.",
+      "Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review."
+    ],
+    "status": "PLANNING",
+    "milestones": [],
+    "decisions": [],
+    "processed": [],
+    "pending": null,
+    "suspended": null,
+    "active": null,
+    "revision": 1,
+    "activity": "create",
+    "updated": "2026-12-15T08:55:43.762021+00:00",
+    "next": "Open a draft PR and attach its number."
+  }
+}
