@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "7be7978caf67f0d6a7a6848ffe088ebb8113e767568a26bcafe119ed3659f132",
+  "checksum": "6702ab99b1aaf4d1d992604661f79fc22bda22e7a4db5374487489c4580c7608",
   "events": [
     {
       "at": "2026-12-15T09:07:23.776021+00:00",
@@ -181,6 +181,30 @@
         "changes": null
       },
       "next": "Await separate execution authorization. No worker started."
+    },
+    {
+      "at": "2026-12-15T12:36:18.760132+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 1,
+        "run": 49540815652,
+        "parent": "a9eb609d8262b442236160709d41c947c10b785a",
+        "outcome": "PASSED",
+        "receipt": "9e88b7db13c7673f1038bb1b3aa872216fe3a0bc6db53b461a1e75fc7d0dbf65",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 28,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 1
+          }
+        },
+        "stage": 1
+      },
+      "next": "Check authorization and budget for milestone 2."
     }
   ],
   "state": {
@@ -196,13 +220,18 @@
       "Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.",
       "Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review."
     ],
-    "status": "WAITING_FOR_INPUT",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Confirm repository inputs and recursive renderer behavior — Depends on none. Check: Inspect AGENTS.md, chain_flux.py, storyboard_timing.py, the supplied FLUX workflow and tests at the specified base. Locate tracked seed1.png and confirm seed handling, recursion, timing and preview encoding options. Risk: The supplied listing does not establish the seed image path or exact renderer options. Resolve missing inputs before proceeding. Review: review",
         "criterion": 1,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/1-49540815652.json"
+          }
+        ]
       },
       {
         "title": "Prepare the one-second proof storyboard — Depends on 1. Check: Derive a dedicated storyboard from storyboard_unified_demo.json using the repository seed1.png, a recorded fixed seed, 1024x576 dimensions, one second and four generation steps. Disable interpolation and omit modulation. Risk: Inherited demo timing, seed overrides or optional stages could change the proof. Review: review",
@@ -299,18 +328,39 @@
     "processed": [
       7731398097
     ],
-    "pending": "Execution policy and separate authorization required.",
-    "suspended": "PLANNING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 19,
-    "activity": "plan_review",
-    "updated": "2026-12-15T10:17:08.858121+00:00",
-    "next": "Await separate execution authorization. No worker started.",
+    "revision": 20,
+    "activity": "verify",
+    "updated": "2026-12-15T12:36:18.760132+00:00",
+    "next": "Check authorization and budget for milestone 2.",
     "plan_review": {
       "comment": 7731398097,
       "head": "56911353760a7021958191eaffd54ac1d579b707",
       "through": 3,
       "changes": null
-    }
+    },
+    "usage": {
+      "expires": 1797958800,
+      "limit": 30,
+      "remaining": 28,
+      "counts": {
+        "planning": 1,
+        "steering": 0,
+        "replanning": 0,
+        "execution": 1
+      }
+    },
+    "handoffs": [
+      {
+        "milestone": 1,
+        "run": 49540815652,
+        "parent": "a9eb609d8262b442236160709d41c947c10b785a",
+        "outcome": "PASSED",
+        "receipt": "9e88b7db13c7673f1038bb1b3aa872216fe3a0bc6db53b461a1e75fc7d0dbf65",
+        "stage": 1
+      }
+    ]
   }
 }
