@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "f7d9c1a6abdd9b0eaf56df440192bce48dd34d2fda3191f7397171b85d131a58",
+  "checksum": "7be7978caf67f0d6a7a6848ffe088ebb8113e767568a26bcafe119ed3659f132",
   "events": [
     {
       "at": "2026-12-15T09:07:23.776021+00:00",
@@ -170,6 +170,17 @@
         "reason": "Review proposed plan from run 49504434152. What should change?"
       },
       "next": "Owner review required. No execution or spending authorized."
+    },
+    {
+      "at": "2026-12-15T10:17:08.858121+00:00",
+      "action": "plan_review",
+      "data": {
+        "comment": 7731398097,
+        "head": "56911353760a7021958191eaffd54ac1d579b707",
+        "through": 3,
+        "changes": null
+      },
+      "next": "Await separate execution authorization. No worker started."
     }
   ],
   "state": {
@@ -278,14 +289,28 @@
         "evidence": []
       }
     ],
-    "decisions": [],
-    "processed": [],
-    "pending": "Review proposed plan from run 49504434152. What should change?",
+    "decisions": [
+      {
+        "comment": 7731398097,
+        "question": "Review proposed plan from run 49504434152. What should change?",
+        "decision": "Approved milestones 1–3 at 56911353760a7021958191eaffd54ac1d579b707"
+      }
+    ],
+    "processed": [
+      7731398097
+    ],
+    "pending": "Execution policy and separate authorization required.",
     "suspended": "PLANNING",
     "active": null,
-    "revision": 18,
-    "activity": "ask",
-    "updated": "2026-12-15T09:10:05.752186+00:00",
-    "next": "Owner review required. No execution or spending authorized."
+    "revision": 19,
+    "activity": "plan_review",
+    "updated": "2026-12-15T10:17:08.858121+00:00",
+    "next": "Await separate execution authorization. No worker started.",
+    "plan_review": {
+      "comment": 7731398097,
+      "head": "56911353760a7021958191eaffd54ac1d579b707",
+      "through": 3,
+      "changes": null
+    }
   }
 }

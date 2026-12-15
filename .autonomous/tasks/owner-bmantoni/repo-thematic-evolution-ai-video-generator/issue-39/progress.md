@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #39
 
-**WAITING_FOR_INPUT** · Revision 18 · 2026-12-15T09:10:05.752186+00:00
+**WAITING_FOR_INPUT** · Revision 19 · 2026-12-15T10:17:08.858121+00:00
 
 Branch task/issue-39 · PR 40
 
-Latest activity — ask
+Latest activity — plan_review
 
-Next — Owner review required. No execution or spending authorized.
+Next — Await separate execution authorization. No worker started.
 
-Attention — Review proposed plan from run 49504434152. What should change?
+Attention — Execution policy and separate authorization required.
 
 ## Original request
 
@@ -43,3 +43,5 @@ Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions
 | 15 | Publish authorized evidence and update the draft and tracker — Depends on 14. Check: Obtain owner authorization for publication and confirm the draft and tracker destinations. Publish bounded review artifacts and link each local, runner, build, GPU, retrieval and decode result in both destinations. Verify reviewer access and document failures. Risk: The draft location and publication permissions are unspecified. Expiring artifacts or inaccessible links could prevent owner review. Review: clarify | 5 | PLANNED |  |
 
 ## Decisions
+
+- Comment 7731398097 · Review proposed plan from run 49504434152. What should change? — Approved milestones 1–3 at 56911353760a7021958191eaffd54ac1d579b707
