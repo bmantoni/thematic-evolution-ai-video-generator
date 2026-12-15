@@ -1,0 +1,29 @@
+{
+  "repository": "bmantoni/thematic-evolution-ai-video-generator",
+  "reservations": [
+    {
+      "issue": 42,
+      "run": 49509161041,
+      "purpose": "planning",
+      "legacy": "e1c62ea65e75feea6b6a6709fba2e845000d9179",
+      "expires": 1797958800,
+      "limit": 5,
+      "attempt": 1
+    },
+    {
+      "pr": 40,
+      "proposal": "56911353760a7021958191eaffd54ac1d579b707",
+      "comment": 7731398097,
+      "through": 3,
+      "milestone": 1,
+      "stage": 1,
+      "issue": 39,
+      "head": "a9eb609d8262b442236160709d41c947c10b785a",
+      "purpose": "execution",
+      "run": 49540815652,
+      "attempt": 1,
+      "limit": 30,
+      "expires": 1797958800
+    }
+  ]
+}
