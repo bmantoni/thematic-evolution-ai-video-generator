@@ -39,6 +39,21 @@
       "attempt": 1,
       "limit": 30,
       "expires": 1797958800
+    },
+    {
+      "pr": 40,
+      "proposal": "56911353760a7021958191eaffd54ac1d579b707",
+      "comment": 7731398097,
+      "through": 3,
+      "milestone": 3,
+      "stage": 3,
+      "issue": 39,
+      "head": "d0483778d525b94e5e23c6abec9f60c458d07607",
+      "purpose": "execution",
+      "run": 49540815652,
+      "attempt": 1,
+      "limit": 30,
+      "expires": 1797958800
     }
   ]
 }
