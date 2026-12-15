@@ -492,3 +492,9 @@ Read the proposed milestones in the draft PR. Copy the full commit SHA from the 
 ```
 
 The issue must remain open, unchanged and labeled `autonomous`. Only a consecutive set of review-only milestones starting at one is eligible. Check the updated progress report for the recorded decision. Both choices keep execution paused. Changes are recorded for a future revision. Neither command authorizes spending, deployment or rendering. See the [review guide](https://github.com/bmantoni/autonomous-engineering/blob/e0f712e5ef54754febc1f0afd4a4d718b6b73fc6/README.md#record-a-plan-decision).
+
+## Offline recursive preview check
+
+With Python 3.11 or newer, Pillow, FFmpeg with libx264 and ffprobe installed, run `python -m unittest discover -s tests -p test_recursive_preview.py -v` from the repository root. Check that the video test ran, as it skips when the executables are missing. The fixture supplies four synthetic generation results, validates feedback and decodes a temporary one-second preview. No ComfyUI server or GPU is needed.
+
+For issue 39 only, the owner can select **Actions → Visualizer local milestones → Run workflow** on main. Leave **preflight** selected for read-only checks without a model request. **Execute** authorizes up to three paid Codex calls from AUTONOMY_BUDGET after those checks. Use it only after spending approval. Check draft 40 for verification receipts. Do not retry a partial run. The workflow stops before remote work.

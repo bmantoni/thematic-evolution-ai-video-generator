@@ -73,3 +73,7 @@ After successful intake, a separately authorized planner can propose milestones 
 The caller in `.github/workflows/engineering.yml` pins the reusable workflow by commit. It uses the caller token for issue reads, task commits and draft updates, with no additional secrets. Owner-applied `autonomous` labels trigger intake on main. The controller checks the live label and event issue number. Manual owner dispatch remains available for recovery.
 
 The separate `.github/workflows/plan-review.yml` caller forwards fresh owner PR comments to the pinned review workflow. The controller validates the live proposal and writes the decision to the task branch. No model secret is passed. Keep the planning ledger and execution permissions separate.
+
+## Local proof boundary for issue 39
+
+The separate manual workflow pins the engineering adapter and the reviewed renderer fixture. It starts from draft 40 revision 19 and checks the current owner approval and budget. Workers inspect the renderer, propose a single fixed-seed storyboard and verify offline preview behavior. The only product file permitted is samples/storyboard_modal_proof.json. The proof substitutes deterministic colors for ComfyUI responses, checks all four input uploads and sampler seeds, and decodes 24 frames. Model quality, transfer, Modal builds, deployment and GPU use require separate validation and authorization.
