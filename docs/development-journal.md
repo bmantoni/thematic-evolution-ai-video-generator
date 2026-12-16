@@ -374,3 +374,11 @@ With Modal, once the image, Secret and Volume existed, we attached all three and
 [Journal PR #57](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/57) recorded the verified transfer. The next question is whether the exact image can see those files in the right ComfyUI menus and persist a result without writing to the model Volume. A CPU rehearsal can answer that before we allocate an L40S. The rehearsal runs the private server without submitting a prompt.
 
 The image was built before the Miles From Mars renderer updates. Pin the seven original inputs and record both the image identity and orchestration revision. The offline checks verified the source hashes, CLI flags, SDK signatures and failure paths. The rehearsal, GPU readiness and actual rendering still require live verification.
+
+### Issue 39 - From CPU discovery to a pinned GPU proof
+
+[Run 49765317637](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49765317637) verified ComfyUI discovery and read back a private receipt on the separate output Volume. Modal showed zero live containers and sandboxes afterward.
+
+While the proof was underway, 6ecc2ef added Redux references and luminance feedback. The image still contains feedc8f. This gives us a concrete deployment test. Keep the proof on the rehearsed image, record the orchestration and engine revisions separately and test future promotion and rollback in #59 and #60. The build file list needs to cover the new modules before that promotion.
+
+The milestone 11 offline check ran the original renderer against simulated ComfyUI responses. Four recursive inputs produced a 24-frame preview. FFmpeg on this machine rejected the older vsync option, so the shared decoder uses fps_mode passthrough to count frames without duplication. Only a live run can establish CUDA and FLUX behavior.

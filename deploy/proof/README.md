@@ -60,7 +60,7 @@ The sandbox returns fixed exit categories to GitHub. Check the Actions failure l
 
 Use a single ephemeral [Modal Sandbox](https://modal.com/docs/reference/modal.Sandbox) in visualizer-dev. No service deployment, public endpoint, exposed ports or sandbox credentials are needed. The runner uses the account-wide Modal token only in the final step of a main-only job. The sandbox receives no Hugging Face secret. [Outbound networking](https://modal.com/docs/guide/sandbox-networking) is blocked.
 
-| Resource | CPU rehearsal | Proposed GPU proof |
+| Resource | CPU rehearsal | GPU proof |
 | --- | --- | --- |
 | Image | im-EouecHAZtLWCcWvbNoapQX | Same pinned image |
 | Workers | One CPU sandbox | One L40S sandbox |
@@ -70,11 +70,11 @@ Use a single ephemeral [Modal Sandbox](https://modal.com/docs/reference/modal.Sa
 | Sandbox lifetime | 6 minutes including cleanup | 15 minutes total |
 | Automatic retries | None | None |
 
-Only the CPU column is runnable. The GPU profile is a proposal for milestone 11. Neither model loading nor CUDA compatibility follows from a passing CPU rehearsal. The renderer in the image predates the Miles From Mars changes. The launch checks compare seven files to the original build inputs from feedc8f and the pinned draft storyboard. The workflow commit identifies the orchestration code separately.
+The CPU and GPU columns have separate dispatch workflows. Neither model loading nor CUDA compatibility follows from a passing CPU rehearsal. The renderer in the image predates the Miles From Mars changes. The launch checks compare seven files to the original build inputs from feedc8f and the pinned draft storyboard. The workflow commit identifies the orchestration code separately.
 
 ### Before dispatch
 
-Review the full main commit and remaining $5 proof target. Confirm the protected modal-dev environment, existing private model storage and permission to create or reuse the dedicated visualizer-proof-outputs-39 Volume. The [published resource rates](https://modal.com/pricing) at review time imply about $0.016 for 360 seconds at two CPU cores and 8 GiB. The proposed GPU profile would be about $0.61 at its listed maximum resources for 900 seconds. These are compute estimates only. Storage persists, GitHub runner charges may apply and the workspace monthly limit does not cap an individual run. Leave the bounds box unchecked if the controls are insufficient.
+Review the full main commit and remaining $5 proof target. Confirm the protected modal-dev environment, existing private model storage and permission to create or reuse the dedicated visualizer-proof-outputs-39 Volume. The [published resource rates](https://modal.com/pricing) at review time imply about $0.016 for 360 seconds at two CPU cores and 8 GiB. The GPU profile would be about $0.61 at its listed maximum resources for 900 seconds. These are compute estimates only. Storage persists, GitHub runner charges may apply and the workspace monthly limit does not cap an individual run. Leave the bounds box unchecked if the controls are insufficient.
 
 After explicit approval, select **Rehearse private render on CPU** on main. Enter the full reviewed SHA and confirm the limits and single sandbox authorization. A merge triggers nothing. Only an owner dispatch on the first attempt qualifies. GitHub serializes issue 39 jobs. Allow 12 minutes for the Actions job, including setup, and nine for its final step.
 
@@ -86,3 +86,13 @@ After explicit approval, select **Rehearse private render on CPU** on main. Ente
 4. After stopping the server, the worker writes and syncs rehearsal.json. The runner reads it back and matches the run ID, revision, image and model receipt digest. Confirm the summary and check that Modal shows no remaining worker. A missing or mismatched receipt means the rehearsal has not passed.
 
 On interruption, inspect Modal activity and stop any remaining sandbox before seeking fresh authorization. Preserve prior job directories. The 25 MiB and seven-day limits apply to later review artifacts. This workflow publishes none.
+
+## Private GPU proof
+
+After owner approval for a single attempt, select **Render four FLUX frames on GPU** on main. Use the full reviewed workflow SHA, confirm the limits above and authorize the one L40S. Check the remaining proof budget and confirm the previous app is stopped first. The workflow requires the existing output Volume and shares the issue 39 concurrency group. The job allows 25 minutes including installation, retrieval and verification. The sandbox has a separate 900-second limit that includes shutdown.
+
+The worker checks the same image and storage as the rehearsal. ComfyUI must report CUDA as its primary device. The pinned renderer runs from /opt/proof with the original storyboard and seed 12345. Intermediate checkpoints stay in the sandbox. Four generated PNGs and a nonempty MP4 of at most 24 MiB are required. The worker stops ComfyUI and writes preview.mp4, storyboard.json and finally manifest.json under visualizer-proof-outputs-39/issue-39-<run-id>. The manifest records the workflow and engine separately.
+
+After sandbox exit, the runner retrieves those files through authenticated Volume access. It checks the storyboard and reconstructs the manifest against the downloaded bytes. A separate step without Modal credentials verifies H.264, 1024x576, 24 FPS, one second and 24 decoded frames. Compare the summary digest with the private preview before review. No GitHub artifact is uploaded.
+
+If a run fails, check the Actions failure category, Modal activity and usage. Stop any surviving sandbox. Preserve partial output for inspection and seek fresh approval before retrying or removing it. A decode or retrieval failure may leave a complete preview on the Volume. Inspect it before considering more GPU time.

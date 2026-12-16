@@ -1,4 +1,4 @@
-"""Issue 39 sandbox boundary. This revision can only rehearse on CPU."""
+"""Issue 39 sandbox boundary. CPU discovery or one fixed GPU proof."""
 import errno
 import hashlib
 import json
@@ -19,6 +19,9 @@ MODEL_ROOT = Path("/work/models")
 OUTPUT_ROOT = Path("/results")
 PROOF = Path("/opt/proof")
 RECEIPT = "32cdd32121cbf2ad6044dcaa935a108cda2d42eacb1a081f65aada520be608fe"
+ENGINE = "feedc8f310f452ec630162f621d18e3c725b5730"
+BOARD = "samples/storyboard_modal_proof.json"
+MAX_VIDEO = 24 * 1024 * 1024
 STARTUP = 300
 RENDER = 600
 HOST = "127.0.0.1"
@@ -38,7 +41,9 @@ INPUTS = {
 ERRORS = {40: "Image input mismatch", 41: "Model receipt or files differ",
           42: "Read-only mount not confirmed", 43: "ComfyUI exited before readiness",
           44: "ComfyUI readiness timeout", 45: "Missing graph nodes or model choices",
-          46: "Output reservation or sync failed", 47: "Sandbox setup failed"}
+          46: "Output reservation or sync failed", 47: "Sandbox setup failed",
+          48: "CUDA primary device not confirmed", 49: "Render exceeded ten minutes",
+          50: "Recursive renderer failed", 51: "Missing frames or invalid preview size"}
 
 
 class Failure(Exception):
@@ -97,10 +102,48 @@ def check_nodes(graph, info):
                     raise Failure(45)
 
 
-def check_server(graph):
+def render_preview():
+    # Keep checkpoints and ComfyUI intermediates on disposable local storage.
+    output = Path("/work/proof")
+    try:
+        subprocess.run([sys.executable, "chain_flux.py", "--storyboard", BOARD,
+                        "--output", str(output), "--server", f"http://{HOST}:{PORT}"],
+                       cwd=PROOF, timeout=RENDER, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    except subprocess.TimeoutExpired as error:
+        raise Failure(49) from error
+    except subprocess.CalledProcessError as error:
+        raise Failure(50) from error
+    return collect_preview(output)
+
+
+def collect_preview(output):
+    frames = sorted(output.glob("frame_*.png"))
+    preview = output / "preview.mp4"
+    if ([p.name for p in frames] != [f"frame_{i:06}.png" for i in range(4)]
+            or any(not p.is_file() or not p.stat().st_size for p in frames)
+            or not preview.is_file() or not 0 < preview.stat().st_size <= MAX_VIDEO):
+        raise Failure(51)
+    return preview.read_bytes()
+
+
+def manifest(run, revision, video):
+    record = json.loads(evidence(run, revision))
+    record.update(mode="gpu-proof", engine=ENGINE, inputs=INPUTS, generated=4,
+                  device="cuda", seed=12345, video_bytes=len(video),
+                  video_sha256=hashlib.sha256(video).hexdigest())
+    return json.dumps(record, sort_keys=True).encode()
+
+
+def write_new(directory, name, data):
+    with (directory / name).open("xb") as stream:
+        stream.write(data)
+
+
+def check_server(graph, *, gpu=False):
     deadline = time.monotonic() + STARTUP
     opener = build_opener(ProxyHandler({}))
-    command = [sys.executable, "main.py", "--cpu", "--listen", HOST, "--port", str(PORT),
+    command = [sys.executable, "main.py", *([] if gpu else ["--cpu"]), "--listen", HOST, "--port", str(PORT),
                "--base-directory", "/work", "--disable-auto-launch", "--disable-all-custom-nodes",
                "--offline"]
     server = subprocess.Popen(command, cwd="/opt/ComfyUI", stdout=subprocess.DEVNULL,
@@ -118,6 +161,14 @@ def check_server(graph):
             if time.monotonic() >= deadline:
                 raise Failure(44)
             check_nodes(graph, info)
+            if gpu:
+                with opener.open(f"http://{HOST}:{PORT}/system_stats", timeout=5) as response:
+                    devices = json.load(response)["devices"]
+                if not devices or devices[0]["type"] != "cuda":
+                    raise Failure(48)
+                if time.monotonic() >= deadline:
+                    raise Failure(44)
+                return render_preview()
             return
         raise Failure(44)
     finally:
@@ -138,7 +189,9 @@ def evidence(run, revision):
                            discovery="passed"), sort_keys=True).encode()
 
 
-def rehearse(run, revision):
+def execute(mode, run, revision):
+    if mode not in ("rehearse", "render"):
+        raise ValueError("Unknown mode")
     record = evidence(run, revision)
     check_inputs(PROOF, MODEL_ROOT)
     directory = OUTPUT_ROOT / job_id(run)
@@ -147,10 +200,14 @@ def rehearse(run, revision):
     except OSError as error:
         raise Failure(46) from error
     graph = json.loads((PROOF / "flux-fp16-image-to-image.json").read_text())
-    check_server(graph)
+    video = check_server(graph, gpu=mode == "render")
     try:
-        with (directory / "rehearsal.json").open("xb") as stream:
-            stream.write(record)
+        if mode == "render":
+            write_new(directory, "preview.mp4", video)
+            write_new(directory, "storyboard.json", (PROOF / BOARD).read_bytes())
+            write_new(directory, "manifest.json", manifest(run, revision, video))
+        else:
+            write_new(directory, "rehearsal.json", record)
         subprocess.run(["sync", str(OUTPUT_ROOT)], check=True, timeout=30)
     except (OSError, subprocess.SubprocessError) as error:
         raise Failure(46) from error
@@ -158,7 +215,7 @@ def rehearse(run, revision):
 
 if __name__ == "__main__":
     try:
-        rehearse(*sys.argv[1:])
+        execute(*sys.argv[1:])
     except Failure as error:
         sys.exit(error.args[0])
     except Exception:

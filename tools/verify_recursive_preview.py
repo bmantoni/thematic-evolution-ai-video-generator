@@ -5,7 +5,6 @@ import io
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 from unittest.mock import patch
@@ -15,6 +14,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import chain_flux
+from tools.verify_proof_video import decode
 
 
 def check(ok, message):
@@ -87,15 +87,9 @@ class Fixture:
 
 
 def inspect_video(video):
-    stream, = json.loads(subprocess.check_output([
-        "ffprobe", "-v", "error", "-show_streams", "-of", "json", video], timeout=15))["streams"]
-    check((stream["codec_name"], stream["width"], stream["height"], stream["avg_frame_rate"],
-           int(stream["nb_frames"]), float(stream["duration"])) ==
-          ("h264", 1024, 576, "24/1", 24, 1.0), "Incorrect preview stream")
-    pixels = subprocess.check_output(["ffmpeg", "-v", "error", "-xerror", "-i", video,
-        "-vf", "scale=1:1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], timeout=15)
-    check(len(pixels) == 72 and all(abs(value - COLORS[i // 18][i % 3]) <= 10
-                                    for i, value in enumerate(pixels)), "Expected six frames per color")
+    pixels = decode(video)
+    check(all(abs(value - COLORS[i // 18][i % 3]) <= 10
+              for i, value in enumerate(pixels)), "Expected six frames per color")
 
 
 def verify(board):
