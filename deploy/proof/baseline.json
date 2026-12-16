@@ -1,0 +1,20 @@
+{
+  "context": "08aa178bf2b829df0433bec4bf6b53802ad575477ffa1584457d8f3f54cacb6f",
+  "engine": "feedc8f310f452ec630162f621d18e3c725b5730",
+  "files": {
+    "Dockerfile": "e098c68abb55a1222b53d3fabe29771c3d18317b0d009a2eae110063c2d7fc56",
+    "chain_flux.py": "f53bb71328edddc5ec23b8dbf221dcd53e410807b9c8e3bc3e33207021d5ac56",
+    "checkpoint_store.py": "2e6053ff3a3a54f964db510ff99b2f994194eb4a3f81635f608625900906fedc",
+    "flux-fp16-image-to-image.json": "a3bc4a54d7074ede5e8639d5f9c77ee89f005cfcf02beca298e448f157924847",
+    "install_comfy.py": "2a40454f0ed38e4b8717dff8d4fd05ab5b6e107e69c7ac0adec25943831c7533",
+    "launch_comfy.py": "1a6dbc9cd098e3092ecb26ad09911a85fe64c9a4b5eb39da21fa2b8a65408452",
+    "requirements.in": "8f9b4a4f0a8ef9149d4e73802e96c0304f375057df0593cc2bdf8b99c902d5fe",
+    "requirements.lock": "7a395505f418e9b5e8553a85038ffc9eb80d81795d18e0936f6f06a828857ae6",
+    "samples/seed1.png": "8f4863ab74ce7169e433311592c3b3e4f31f8c774c453d6f0ec570d6526a9263",
+    "samples/storyboard_modal_proof.json": "b6b32016d697d637ce335963d8bf67b40232765b836811bb138065963127fa71",
+    "storyboard_timing.py": "4b7e6d694c51b74a913837f1ddc318480b7675ab4d02858f7ee33321cb898caa"
+  },
+  "image": "im-EouecHAZtLWCcWvbNoapQX",
+  "inventory": "32cdd32121cbf2ad6044dcaa935a108cda2d42eacb1a081f65aada520be608fe",
+  "models": "visualizer-proof-models-39"
+}

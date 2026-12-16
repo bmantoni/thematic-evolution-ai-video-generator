@@ -1,0 +1,105 @@
+name: Deploy Engine
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full reviewed main SHA
+        type: string
+        required: true
+      bounds_confirmed:
+        description: I verified the spending and time controls for the build and CPU rehearsal
+        type: boolean
+        required: true
+        default: false
+      target:
+        description: build, baseline or full release digest for rollback
+        type: string
+        required: true
+        default: build
+      approve_deploy:
+        description: Approve promotion after one CPU rehearsal and one CPU image build if requested
+        type: boolean
+        required: true
+        default: false
+permissions: {}
+concurrency:
+  group: engineering-issue-39
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      github.actor == 'bmantoni' && github.triggering_actor == 'bmantoni' &&
+      inputs.approve_deploy && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
+    environment: modal-dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    permissions:
+      contents: read
+    outputs:
+      verified: ${{ steps.rehearse.outputs.verified }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read the pinned draft storyboard as data only
+        if: inputs.target == 'build'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/samples/storyboard_modal_proof.json?ref=0795e0a31520e5b4615867ee2566aa26f4e391c2" \
+            > "$RUNNER_TEMP/storyboard.json"
+      - name: Snapshot registry and stage committed inputs
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/engine_release.py prepare
+      - name: Install the locked Modal client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/bin/python" -m pip install --only-binary=:all: --require-hashes -r deploy/proof/builder.lock
+      - name: Build the candidate
+        id: build
+        if: inputs.target == 'build'
+        timeout-minutes: 19
+        env:
+          PREPARED: ${{ steps.prepare.outputs.prepared }}
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          MODAL_ENVIRONMENT: visualizer-dev
+        run: '"$RUNNER_TEMP/client/bin/python" -B tools/engine_release.py build'
+      - name: Check the image, model mount, graph and private receipt
+        id: rehearse
+        timeout-minutes: 9
+        env:
+          PREPARED: ${{ steps.prepare.outputs.prepared }}
+          BUILT: ${{ steps.build.outputs.release }}
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          MODAL_ENVIRONMENT: visualizer-dev
+        run: '"$RUNNER_TEMP/client/bin/python" -B tools/engine_release.py rehearse'
+  promote:
+    needs: verify
+    if: >-
+      github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      github.actor == 'bmantoni' && github.triggering_actor == 'bmantoni' &&
+      inputs.approve_deploy && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Commit release metadata
+        id: metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED: ${{ needs.verify.outputs.verified }}
+        run: python3 -B tools/engine_release.py publish

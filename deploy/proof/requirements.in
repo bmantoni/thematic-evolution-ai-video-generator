@@ -36,8 +36,9 @@ pydantic-settings~=2.0
 PyOpenGL>=3.1.8
 comfy-angle
 
-# Match the local GPU stack. Only Pillow is needed by the standalone renderer.
+# Match the local GPU stack. Include the optional precision feedback dependencies.
 torch==2.14.1
 torchvision==0.29.1
 Pillow==11.3.0
 imageio-ffmpeg==0.6.0
+opencv-python-headless==4.13.0.92

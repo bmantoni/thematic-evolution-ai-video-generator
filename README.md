@@ -632,3 +632,7 @@ The [manual rehearsal](.github/workflows/rehearse-render.yml) requires separate 
 The [GPU proof](.github/workflows/render-proof.yml) requires separate authorization for one L40S. It uses the rehearsed engine at `feedc8f` even if main has moved. See the [dispatch and verification instructions](deploy/proof/README.md#private-gpu-proof). The one-second preview stays on private Modal storage pending review.
 
 For a matched local and Modal performance comparison, see the [20-frame benchmark](deploy/proof/README.md#matched-benchmark). It uses the same pinned engine and storyboard on both systems and reports startup, first frame, subsequent frames and encoding separately.
+
+### Versioned engine releases
+
+After pushing to main, use [Deploy Engine](.github/workflows/deploy-engine.yml) to build and rehearse a reviewed revision. [Render with released engine](.github/workflows/render-engine.yml) pins the default or an explicit release before the four-frame proof starts. A retry or checkpoint resume uses the original release. Follow the [deployment and rollback guide](deploy/proof/releases.md) for authorization, limits and retention.

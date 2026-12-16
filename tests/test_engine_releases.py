@@ -1,0 +1,202 @@
+import contextlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import MagicMock, patch
+
+from tools import engine_registry as reg, engine_release as cli
+
+job = cli.job
+HEAD = "a" * 40
+OLD = reg.validate(reg.BASELINE)
+
+
+def candidate():
+    files = dict(reg.BASELINE["files"])
+    for name in reg.FILES - set(files):
+        files[name] = "1" * 64
+    return dict(reg.BASELINE, engine=HEAD, image="im-candidate", files=files, context=reg.digest(files))
+
+
+class Releases(unittest.TestCase):
+    def test_switch_rollback_and_handoffs(self):
+        state, first = reg.bind(reg.initial(), "11", "default")
+        release = candidate()
+        state = reg.promote(state, release)
+        state, new = reg.bind(state, "12", "default")
+        state, explicit = reg.bind(state, "13", OLD)
+        state, resume = reg.bind(state, "14", "resume:11")
+        state, retry = reg.bind(state, "15", "retry:14")
+        self.assertEqual(resume["resume"], "11")
+        self.assertIsNone(retry["resume"])
+        self.assertEqual(first["pin"], resume["pin"])
+        self.assertEqual(first["pin"], retry["pin"])
+        self.assertEqual(first["release"], explicit["release"])
+        self.assertEqual(new["release"], release)
+        state = reg.promote(state, reg.BASELINE)
+        self.assertEqual(reg.resolve(state, "default"), first["release"])
+        self.assertEqual(reg.bind(state, "16", "retry:12")[1]["release"], release)
+        with self.assertRaises(ValueError):
+            reg.bind(state, "11", "default")
+
+    def test_reject_mixed_or_missing_inputs(self):
+        state, binding = reg.bind(reg.initial(), "1", "default")
+        with self.assertRaises(ValueError):
+            reg.resolve(state, "0"*64)
+        state["pins"]["1"]["storyboard"] = "0"*64
+        with self.assertRaises(ValueError):
+            reg.bind(state, "2", "resume:1")
+        for change in (dict(context="0"*64), dict(inventory="0"*64), dict(models="other"),
+                       dict(image="im-invalid/path"), dict(files=reg.BASELINE["files"],
+                       context=reg.BASELINE["context"])):
+            with self.assertRaises(ValueError):
+                reg.validate(dict(candidate(), **change))
+        with self.assertRaises(ValueError), job.selected(binding):
+            self.fail("Invalid binding reached worker")
+
+    def test_failed_rehearsal_cannot_emit_candidate(self):
+        prepared = dict(base="empty", release=candidate())
+        with (patch.object(cli.client, "run", side_effect=job.Failure(45)),
+              patch.object(cli, "authorize", return_value=(HEAD, "1", "baseline")),
+              patch.object(cli, "emit") as emit, patch.dict("sys.modules", modal=MagicMock()),
+              patch.object(Path, "read_bytes", return_value=b'{"inputs": {}}'),
+              self.assertRaises(job.Failure)):
+            cli.main("rehearse", dict(GITHUB_EVENT_PATH="event", RUNNER_TEMP="tmp",
+                                      PREPARED=json.dumps(prepared)))
+        emit.assert_not_called()
+        self.assertIsNone(job.SELECTION)
+        self.assertEqual(job.IMAGE, reg.BASELINE["image"])
+
+    def test_rehearsal_checks_exact_candidate(self):
+        sdk, models, outputs = MagicMock(), MagicMock(), MagicMock()
+        sdk.Volume.from_name.side_effect = [models, outputs]
+        sdk.Sandbox.create.return_value.returncode = 0
+        models.read_file.return_value = [reg.encode(json.loads(
+            (cli.ROOT / ".engineering/model-sources.json").read_bytes()))]
+        release = candidate()
+        config = dict(release=release, pin=reg.binding(release, "2"), resume=None)
+        with job.selected(config):
+            outputs.read_file.return_value = [job.evidence("2", HEAD)]
+        self.assertEqual(cli.rehearse(sdk, release, HEAD, "2"), release)
+        sdk.Image.from_id.assert_called_once_with("im-candidate")
+        call = sdk.Sandbox.create.call_args
+        self.assertIsNone(call.kwargs["gpu"])
+        self.assertEqual(call.kwargs["timeout"], 360)
+        self.assertTrue(call.kwargs["block_network"])
+        self.assertEqual(json.loads(call.args[-1]), config)
+        self.assertEqual(call.args[-4:-1], ("rehearse", "2", HEAD))
+        models.with_mount_options.assert_called_once_with(read_only=True)
+        self.assertIsNone(job.SELECTION)
+
+    def test_real_git_concurrent_publish_and_stale_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
+            reg.git("init", "-q", "--bare", "origin.git")
+            reg.git("init", "-q", "local")
+            with contextlib.chdir("local"):
+                reg.git("remote", "add", "origin", "../origin.git")
+                with self.assertRaises(ValueError):
+                    reg.read()
+                base, state = reg.read(bootstrap=True)
+                reg.publish(base, state, "Initial")
+                base, state = reg.read()
+                other, _ = reg.bind(state, "7", "default")
+                reg.publish(base, other, "Concurrent render")
+                stale = dict(base=base, release=candidate())
+                with self.assertRaises(ValueError):
+                    cli.publish(stale, "build", HEAD)
+                with self.assertRaises(subprocess.CalledProcessError):
+                    reg.publish(base, reg.promote(state, candidate()), "Competing publish")
+                tip, current = reg.read()
+                self.assertEqual(current, other)
+                self.assertEqual(reg.git("ls-tree", "--name-only", tip), "registry.json")
+                release = cli.publish(dict(stale, base=tip), "build", HEAD)
+                self.assertEqual(release, reg.validate(candidate()))
+                self.assertEqual(reg.read()[1]["pins"], other["pins"])
+                self.assertEqual(cli.publish(dict(base=reg.read()[0], release=reg.BASELINE),
+                                             OLD, HEAD), OLD)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Needs FFmpeg")
+    def test_interrupted_generation_resumes_with_old_binding_after_promotion(self):
+        import chain_flux
+        from tools.verify_recursive_preview import ROOT, Fixture, inspect_video
+        state, original = reg.bind(reg.initial(), "101", "default")
+        fixture = Fixture(12345)
+        board = json.loads((ROOT / ".engineering/fixture.json").read_bytes())
+        board["timeline"][0]["seed"] = 12345
+
+        def interrupt(request, timeout):
+            if len(fixture.sequence) == 8:
+                raise InterruptedError("Pause after two checkpoints")
+            return fixture(request, timeout)
+
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(ROOT):
+            root = Path(tmp).resolve()
+            source, saved, resumed = root / "source", root / "saved", root / "resumed"
+            path = root / "board.json"
+            path.write_text(json.dumps(board), encoding="utf8")
+            args = ["chain_flux.py", "--storyboard", str(path), "--output"]
+            with (patch("urllib.request.urlopen", interrupt), patch.object(sys, "argv", args + [str(source)]),
+                  self.assertRaises(InterruptedError)):
+                chain_flux.main()
+            job.checkpoint_copy(source, saved, original["pin"], restore=False)
+            state = reg.promote(state, candidate())
+            state, next_step = reg.bind(state, "102", "resume:101")
+            self.assertEqual(next_step["release"], reg.BASELINE)
+            job.checkpoint_copy(saved, resumed, next_step["pin"], restore=True)
+            with patch("urllib.request.urlopen", fixture), patch.object(sys, "argv", args + [str(resumed), "--resume"]):
+                chain_flux.main()
+            self.assertEqual(len(fixture.sequence), 16)
+            inspect_video(resumed / "preview.mp4")
+
+    def test_checkpoint_copy_and_tamper(self):
+        pin = reg.binding(reg.BASELINE, "7")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src"
+            (src / ".checkpoint").mkdir(parents=True)
+            for name in ("checkpoint.json", "workflow.json", "plan.json", "starter.png",
+                         "run_config.json", "frame_000000.png", ".checkpoint/000000.json", ".env"):
+                (src / name).write_bytes(b"data")
+            saved = root / "saved"
+            job.checkpoint_copy(src, saved, pin, restore=False)
+            job.checkpoint_copy(saved, root / "restored", pin, restore=True)
+            self.assertFalse((saved / ".env").exists())
+            self.assertEqual((root / "restored/frame_000000.png").read_bytes(), b"data")
+            with self.assertRaises(job.Failure):
+                job.checkpoint_copy(saved, root / "wrong", reg.binding(candidate(), "7"), restore=True)
+            (saved / "frame_000000.png").write_bytes(b"changed")
+            with self.assertRaises(job.Failure):
+                job.checkpoint_copy(saved, root / "corrupt", pin, restore=True)
+
+    def test_owner_approval_and_attempt(self):
+        env = dict(GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
+                   GITHUB_REPOSITORY=cli.build.REPOSITORY, GITHUB_EVENT_NAME="workflow_dispatch",
+                   GITHUB_RUN_ATTEMPT="1", GITHUB_REF="refs/heads/main", GITHUB_SHA=HEAD,
+                   GITHUB_RUN_ID="19")
+        inputs = dict(reviewed_sha=HEAD, approve_deploy="true", bounds_confirmed="true", target="build")
+        with patch.object(subprocess, "check_output", return_value=HEAD):
+            cli.authorize(env, inputs, "prepare")
+            for key in env:
+                with patch.dict(env, {key: ""}), self.assertRaises(ValueError):
+                    cli.authorize(env, inputs, "prepare")
+            for key in inputs:
+                with patch.dict(inputs, {key: ""}), self.assertRaises(ValueError):
+                    cli.authorize(env, inputs, "prepare")
+            for operation in ("bind", "render", "build", "rehearse"):
+                with self.assertRaises(ValueError):
+                    cli.authorize(env, inputs, operation)
+
+    def test_workflow_permissions(self):
+        for name in ["deploy-engine", "render-engine"]:
+            text = (cli.ROOT / f".github/workflows/{name}.yml").read_text()
+            self.assertEqual(text.count("contents: write"), 1)
+            self.assertEqual(text.count("github.run_attempt == 1"), 2)
+            self.assertEqual(text.count("github.sha == inputs.reviewed_sha"), 2)
+            self.assertEqual(text.count("default: false"), 2)
+            self.assertIn("group: engineering-issue-39", text)
+            self.assertNotIn("secrets.", text.split("contents: write")[1].split("  render:")[0])
+            self.assertNotIn("${{ inputs.", text)

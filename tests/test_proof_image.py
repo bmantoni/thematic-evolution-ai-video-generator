@@ -38,7 +38,7 @@ class ProofImage(unittest.TestCase):
             self.assertFalse(dest.exists())
             with patch.object(image, "BOARD", hashlib.sha256(b"board").hexdigest()):
                 image.stage(dest)
-                expected = {"Dockerfile", "install_comfy.py", "launch_comfy.py", "requirements.in",
+                expected = {"redux_reference.py", "precision_feedback.py", "Dockerfile", "install_comfy.py", "launch_comfy.py", "requirements.in",
                             "requirements.lock", "chain_flux.py", "checkpoint_store.py",
                             "storyboard_timing.py", "flux-fp16-image-to-image.json",
                             "samples/seed1.png", "samples/storyboard_modal_proof.json"}

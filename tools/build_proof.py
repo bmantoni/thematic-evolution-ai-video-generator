@@ -27,7 +27,7 @@ def authorize(env, inputs):
     return sha
 
 
-def fingerprint(root):
+def file_hashes(root):
     allow = {*staging.DEFINITION, *staging.RENDERER, staging.STORYBOARD}
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Missing build context")
@@ -43,7 +43,11 @@ def fingerprint(root):
         hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     if hashes.keys() != allow:
         raise ValueError("Incomplete build context")
-    return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+    return hashes
+
+
+def fingerprint(root):
+    return hashlib.sha256(json.dumps(file_hashes(root), sort_keys=True).encode()).hexdigest()
 
 
 def build(root, env):
