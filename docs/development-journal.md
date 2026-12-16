@@ -330,3 +330,9 @@ The project owner approved the finished two-minute render after playback. The ce
 The run used 130 BPM, four beats per bar, 480 FLUX frames, luminance coherence 0.15 and the ceramic starter. The pre-FLUX pulses at bars 3 and 7 alternated with Redux activations at bars 5 and 9. Turning the references off at bars 7 and 11 allowed the motifs to evolve through feedback. At bar 17 a denoise change and bloom accompanied the move into a desert scene. FFprobe confirmed 2,880 H.264 frames at 1024 by 576 and 24 FPS with 120 seconds of AAC audio.
 
 Keep the Luminous Seed production as the original baseline. Use samples/storyboard_miles_from_mars.json as the second reference and adjust pulse intervals and transition bars to the next track. The sample includes the ceramic starter and both Redux images. Its output folder is distinct from the local validation run and RIFE resolves from PATH. The local audio and rendered media stay outside the repository.
+
+### Issue 39 CPU image and transfer preparation
+
+The build on feedc8f returned im-EouecHAZtLWCcWvbNoapQX. Its context hash matched local staging. The app finished with zero live containers or sandboxes. Modal displayed $0.00 for the image build at inspection time.
+
+The transfer uses one sandbox and a dedicated v2 Volume. Background commits can persist partial writes, so a directory listing alone cannot prove readiness. Tests with synthetic bytes exercise readback corruption, incomplete storage, safe reuse, credential stripping on redirects, interruption and receipt mismatch. The live transfer remains untested.

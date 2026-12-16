@@ -39,3 +39,15 @@ The runner client is independent of the image dependency lock. To update it, rev
 ```sh
 uv pip compile deploy/proof/builder.in --python-version 3.12 --python-platform x86_64-manylinux_2_39 --only-binary :all: --generate-hashes --no-header --no-annotate --no-emit-options -o deploy/proof/builder.lock
 ```
+
+## Model transfer review
+
+The [successful image check](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49689641364) returned im-EouecHAZtLWCcWvbNoapQX. The transfer uses its Python runtime and standard library. It never launches ComfyUI. No laptop files or model bytes cross the GitHub runner.
+
+Before a live transfer, review the exact main commit, the account-wide Modal credential, the remaining proof budget, storage costs and retention. Confirm the huggingface Secret in visualizer-dev contains HF_TOKEN with read access to the licensed repositories. Confirm visualizer-proof-models-39 is a dedicated private Volume or available for creation. An existing Volume must contain either nothing or the exact verified inventory. Do not point this job at shared storage.
+
+After separate approval, the owner selects **Provision private proof models** on main, enters the full reviewed SHA and confirms both checkboxes. One dispatch requests one sandbox with one CPU reserved, two maximum, 1 GiB memory reserved and 2 GiB maximum. The sandbox timeout is 30 minutes, the client step 35 minutes and the GitHub job 40 minutes. No application retries or workflow reruns. The monthly workspace limit cannot enforce a per-transfer dollar cap.
+
+The sandbox streams four files sequentially into a v2 [Modal Volume](https://modal.com/docs/guide/sandbox-files), verifies every size and digest, syncs the mount, rereads the files and writes verified.json last. After termination the runner checks the persisted receipt. Compare the summary with .engineering/model-sources.json and check the stopped sandbox and usage in Modal. Only a successful check qualifies the Volume for later read-only mounting at /work/models. GPU work requires separate approval.
+
+Background commits can retain partial files. If interrupted, check Modal for a live sandbox and remaining charges. Treat incomplete data as unusable. The workflow refuses to overwrite it. Inspect the dedicated Volume and obtain approval before removing any partial data or retrying. Keep model storage private until the review is finished, then obtain an explicit retention or removal decision. Stopping the sandbox does not delete storage.
