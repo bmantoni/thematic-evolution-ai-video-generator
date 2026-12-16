@@ -55,3 +55,34 @@ The sandbox streams four files sequentially into a v2 [Modal Volume](https://mod
 Background commits can retain partial files. If interrupted, check Modal for a live sandbox and remaining charges. Treat incomplete data as unusable. The workflow refuses to overwrite it. Inspect the dedicated Volume and obtain approval before removing any partial data or retrying. Keep model storage private until the review is finished, then obtain an explicit retention or removal decision. Stopping the sandbox does not delete storage.
 
 The sandbox returns fixed exit categories to GitHub. Check the Actions failure line before inspecting the private Volume. A credential format error, denied access, rejected redirect and incomplete Volume require different corrections. No raw HTTP error, signed URL or token is included. Surrounding whitespace is removed from the token before use. A failed request can leave an empty expected folder. Only these empty folders may be reused without a receipt. Any file, including an incomplete download, still blocks a fresh transfer.
+
+## Private render rehearsal
+
+Use a single ephemeral [Modal Sandbox](https://modal.com/docs/reference/modal.Sandbox) in visualizer-dev. No service deployment, public endpoint, exposed ports or sandbox credentials are needed. The runner uses the account-wide Modal token only in the final step of a main-only job. The sandbox receives no Hugging Face secret. [Outbound networking](https://modal.com/docs/guide/sandbox-networking) is blocked.
+
+| Resource | CPU rehearsal | Proposed GPU proof |
+| --- | --- | --- |
+| Image | im-EouecHAZtLWCcWvbNoapQX | Same pinned image |
+| Workers | One CPU sandbox | One L40S sandbox |
+| CPU and memory limits | 2 cores, 8 GiB | 4 cores, 32 GiB |
+| Startup | 5 minutes | 5 minutes |
+| Render | No generation | Up to 10 minutes |
+| Sandbox lifetime | 6 minutes including cleanup | 15 minutes total |
+| Automatic retries | None | None |
+
+Only the CPU column is runnable. The GPU profile is a proposal for milestone 11. Neither model loading nor CUDA compatibility follows from a passing CPU rehearsal. The renderer in the image predates the Miles From Mars changes. The launch checks compare seven files to the original build inputs from feedc8f and the pinned draft storyboard. The workflow commit identifies the orchestration code separately.
+
+### Before dispatch
+
+Review the full main commit and remaining $5 proof target. Confirm the protected modal-dev environment, existing private model storage and permission to create or reuse the dedicated visualizer-proof-outputs-39 Volume. The [published resource rates](https://modal.com/pricing) at review time imply about $0.016 for 360 seconds at two CPU cores and 8 GiB. The proposed GPU profile would be about $0.61 at its listed maximum resources for 900 seconds. These are compute estimates only. Storage persists, GitHub runner charges may apply and the workspace monthly limit does not cap an individual run. Leave the bounds box unchecked if the controls are insufficient.
+
+After explicit approval, select **Rehearse private render on CPU** on main. Enter the full reviewed SHA and confirm the limits and single sandbox authorization. A merge triggers nothing. Only an owner dispatch on the first attempt qualifies. GitHub serializes issue 39 jobs. Allow 12 minutes for the Actions job, including setup, and nine for its final step.
+
+### What a pass establishes
+
+1. The runner checks the model receipt against the approved inventory before requesting compute. It mounts visualizer-proof-models-39 [read-only](https://modal.com/docs/guide/volumes) at /work/models and attaches the separate writable output Volume at /results.
+2. The sandbox checks the image inputs, receipt and four regular files with their expected sizes. It requires write access to the receipt to be denied without modifying the file. The full model hashes were checked during provisioning.
+3. The worker reserves a new `issue-39-<run-id>` directory, refuses reuse and starts ComfyUI with CPU mode on 127.0.0.1:8188. Browser startup, custom nodes and partner nodes are disabled. It reads /object_info and checks the exact filenames in the graph's loader menus. No prompt is submitted.
+4. After stopping the server, the worker writes and syncs rehearsal.json. The runner reads it back and matches the run ID, revision, image and model receipt digest. Confirm the summary and check that Modal shows no remaining worker. A missing or mismatched receipt means the rehearsal has not passed.
+
+On interruption, inspect Modal activity and stop any remaining sandbox before seeking fresh authorization. Preserve prior job directories. The 25 MiB and seven-day limits apply to later review artifacts. This workflow publishes none.

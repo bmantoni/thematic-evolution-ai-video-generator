@@ -594,3 +594,13 @@ Staging does not build the image or contact Modal. See the [image review notes](
 ### Reviewing the CPU-only build
 
 [Build private proof image](.github/workflows/build-proof.yml) is manual. Merging the workflow does not run it. The owner must separately authorize a build after reviewing the [cost and timeout limits](deploy/proof/README.md#manual-build-review). The workflow uses the main-only modal-dev environment and targets visualizer-dev. No model credentials are passed. A successful summary records the image ID, source revision and context hash. It gives no evidence of GPU readiness.
+
+### Reviewing the private render job
+
+[Model provisioning succeeded](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49758938366) for the four pinned FLUX files. To inspect the proposed job locally, run this from the repository root with Python 3.12. The command needs no credentials and makes no network requests.
+
+```sh
+python -B tools/private_render.py plan
+```
+
+The [manual rehearsal](.github/workflows/rehearse-render.yml) requires separate approval. It starts ComfyUI on CPU in the verified image, checks that the graph nodes and models are discoverable over loopback, and writes a small receipt to separate output storage. The workflow has no GPU mode. See the [private render runbook](deploy/proof/README.md#private-render-rehearsal) for the time limits and evidence to review.

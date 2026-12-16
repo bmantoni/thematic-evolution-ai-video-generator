@@ -102,7 +102,7 @@ The [owner reply](https://github.com/bmantoni/thematic-evolution-ai-video-genera
 
 ### Direct model sourcing
 
-The reviewed local file hashes establish the expected content. The private proof will source FLUX.1-dev and ae from black-forest-labs/FLUX.1-dev and both encoders from comfyanonymous/flux_text_encoders. The immutable revisions, sizes, SHA-256 hashes and ComfyUI destination folders are in .engineering/model-sources.json. Use a separate CPU provisioning step with a private model Volume. Keep the token out of GitHub, images, logs and render jobs. Download authorization and access verification remain pending.
+The reviewed local file hashes establish the expected content. The private proof will source FLUX.1-dev and ae from black-forest-labs/FLUX.1-dev and both encoders from comfyanonymous/flux_text_encoders. The immutable revisions, sizes, SHA-256 hashes and ComfyUI destination folders are in .engineering/model-sources.json. Use a separate CPU provisioning step with a private model Volume. Keep the token out of GitHub, images, logs and render jobs. The fourth provisioning attempt verified the stored models.
 
 ### Headless image for issue 39
 
@@ -118,4 +118,8 @@ The [CPU build](https://github.com/bmantoni/thematic-evolution-ai-video-generato
 
 The first attempt created visualizer-proof-models-39 but did not produce a verified receipt. The worker now reports fixed failure categories and permits only empty expected directories or a fully verified inventory. Never infer readiness from Volume existence. Another transfer requires fresh approval.
 
-The second attempt failed at the root mount check before any model access. The next version requires an existing Volume and a fresh 32-byte identity check through its resolved mount root. Unexpected contents and nested links still block transfers. No verified model receipt exists yet.
+The second attempt failed at the root mount check before any model access. The next version requires an existing Volume and a fresh 32-byte identity check through its resolved mount root. Unexpected contents and nested links still block transfers. The later successful attempt is recorded below.
+
+### Private render boundary for issue 39
+
+[Provisioning run 49758938366](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49758938366) verified 34,172,222,116 bytes in visualizer-proof-models-39. The receipt digest is 32cdd32121cbf2ad6044dcaa935a108cda2d42eacb1a081f65aada520be608fe. The [milestone 10 configuration](../deploy/proof/README.md#private-render-rehearsal) uses a one-shot sandbox with a read-only model mount, private loopback server and separate output Volume. Each Actions run reserves its own directory. Only a separately authorized CPU rehearsal can run. The L40S profile is offline until a future change introduces an explicit GPU approval gate. The draft's autonomous checkpoint remains blocked.
