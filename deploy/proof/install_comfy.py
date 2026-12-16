@@ -31,12 +31,16 @@ def install(data, destination, inputs):
         missing = {node["class_type"] for node in graph.values()} - {k.value for k in mapping.keys}
         if missing:
             raise ValueError(f"Missing built-in nodes: {sorted(missing)}")
+        def strip_root(entry, path):
+            if entry.name == prefix:
+                return None
+            relative = entry.name.removeprefix(prefix + "/")
+            return tarfile.data_filter(entry.replace(name=relative), path)
+
         destination.mkdir()
-        archive.extractall(destination, filter="data")
-    (destination / prefix).rename(destination.parent / "ComfyUI")
-    destination.rmdir()
+        archive.extractall(destination, filter=strip_root)
 
 
 if __name__ == "__main__":
     with urllib.request.urlopen(URL, timeout=90) as response:
-        install(response.read(64 * 1024 * 1024), Path("/opt/comfy-source"), Path.cwd())
+        install(response.read(64 * 1024 * 1024), Path("/opt/ComfyUI"), Path.cwd())
