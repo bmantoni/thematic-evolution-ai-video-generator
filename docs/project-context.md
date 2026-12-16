@@ -99,3 +99,7 @@ The [offline runner proof](https://github.com/bmantoni/thematic-evolution-ai-vid
 ### CPU build authorization
 
 The manual build-proof.yml workflow targets the reviewed main SHA in the protected modal-dev GitHub environment. The caller must confirm spending and time controls and authorize a single attempt. The pinned client calls Image.build in an ephemeral visualizer-dev App with no functions. Check the [runbook](../deploy/proof/README.md#manual-build-review) before dispatch. Runner timeouts cannot guarantee provider shutdown or enforce a per-build dollar cap. A completed build would still leave model access, deployment and inference unapproved.
+
+### Model staging for issue 39
+
+The [CPU build](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49689641364) succeeded. The provisioning workflow uses that exact image for one ephemeral CPU sandbox. Only that sandbox receives the huggingface Secret. The reviewed inventory hash pins both upstream revisions, filenames, destinations, sizes and SHA-256 values together. Keep visualizer-proof-models-39 private and separate from outputs. Live transfer, ongoing storage and inference require owner review. See the [transfer runbook](../deploy/proof/README.md#model-transfer-review).

@@ -1,0 +1,79 @@
+"""Run the issue 39 transfer only after a fresh owner dispatch."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from deploy.proof import download_models as worker
+
+ENVIRONMENT = "visualizer-dev"
+VOLUME = "visualizer-proof-models-39"
+IMAGE = "im-EouecHAZtLWCcWvbNoapQX"
+
+
+def authorize(env, inputs, head):
+    expected = dict(GITHUB_REPOSITORY="bmantoni/thematic-evolution-ai-video-generator",
+                    GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
+                    GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
+                    GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=head, MODAL_ENVIRONMENT=ENVIRONMENT)
+    if (not re.fullmatch("[a-f0-9]{40}", head)
+            or any(env.get(k) != v for k, v in expected.items())
+            or not all(env.get(k, "").strip() for k in ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET"))
+            or inputs != dict(reviewed_sha=head, approve_transfer="true", bounds_confirmed="true")):
+        raise ValueError("Missing reviewed transfer approval")
+
+
+def transfer(modal, manifest):
+    worker.validate(manifest)
+    payload = json.dumps(manifest, sort_keys=True)
+    image = modal.Image.from_id(IMAGE)
+    secret = modal.Secret.from_name("huggingface", environment_name=ENVIRONMENT, required_keys=["HF_TOKEN"])
+    volume = modal.Volume.from_name(VOLUME, environment_name=ENVIRONMENT, version=2, create_if_missing=True)
+    with modal.App("visualizer-proof-models").run(environment_name=ENVIRONMENT) as app:
+        sandbox = modal.Sandbox.create(
+            "python", "-I", "-c", Path(worker.__file__).read_text(encoding="utf8"), payload,
+            app=app, image=image, volumes={"/models": volume}, secrets=[secret],
+            gpu=None, cpu=(1, 2), memory=(1024, 2048), timeout=1800,
+        )
+        try:
+            sandbox.wait()
+            if sandbox.returncode != 0:
+                raise RuntimeError("Transfer failed")
+        finally:
+            if sandbox.returncode is None:
+                sandbox.terminate(wait=True)
+        receipt = bytearray()
+        for chunk in volume.read_file(worker.RECEIPT):
+            receipt.extend(chunk)
+            if len(receipt) > len(payload):
+                raise ValueError("Oversized receipt")
+        if receipt != payload.encode():
+            raise ValueError("Incorrect persisted receipt")
+        return hashlib.sha256(receipt).hexdigest()
+
+
+def main(env):
+    inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())["inputs"]
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
+                                   env={"PATH": env["PATH"]}).strip()
+    authorize(env, inputs, head)
+    manifest = json.loads((ROOT / ".engineering/model-sources.json").read_text())
+    import modal
+    digest = transfer(modal, manifest)
+    with Path(env["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as out:
+        out.write(f"### Verified models in {ENVIRONMENT}\n\nVolume `{VOLUME}` at `{head}`\n\n"
+                  f"Receipt SHA-256 `{digest}`\n\n")
+        for item in manifest["files"]:
+            out.write(f"- {item['filename']} ({item['bytes']} bytes) `{item['sha256']}`\n")
+
+
+if __name__ == "__main__":
+    try:
+        main(os.environ)
+    except Exception as error:
+        sys.exit(f"Model step failed ({type(error).__name__}). Check Modal before any new authorization.")

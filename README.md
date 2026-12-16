@@ -516,9 +516,11 @@ The check verifies the storyboard and starter hashes before simulating four Comf
 
 After a separate runner approval, the owner can select **Verify offline storyboard proof** on main, enter the full reviewed main SHA and check **Authorize this GitHub runner check only**. Review the log for four recursive inputs, 24 frames at 24 FPS, 1024x576 and both hashes. A skipped job is not a pass. The runner installs dependencies and reads the same pinned JSON with read-only repository access. It has no Modal credentials or publication step.
 
-## Planned model provisioning for the private proof
+## Private model provisioning for issue 39
 
-A future CPU-only Modal job will fetch the four [pinned Hugging Face files](.engineering/model-sources.json) directly into private storage. It must verify exact byte counts and SHA-256 values before making weights available to the GPU worker. The local ComfyUI installation stays untouched. The intended credential is HF_TOKEN in the huggingface Modal Secret in visualizer-dev. Expose it only to the download job. The planning workflow has no access to it and cannot initiate transfers.
+[Provision private proof models](.github/workflows/provision-models.yml) is a manual, separately authorized transfer. A single CPU sandbox in visualizer-dev reads the [four pinned files](.engineering/model-sources.json) directly from Hugging Face. It checks sizes and hashes while downloading and again from the private Volume. The local installation stays untouched. GitHub receives a small verification receipt. HF_TOKEN stays in Modal.
+
+Review the [transfer limits and recovery procedure](deploy/proof/README.md#model-transfer-review) first. The proposed sandbox limit is 30 minutes. Persistent storage of 34,172,222,116 bytes can incur charges after the sandbox exits. Provisioning does not authorize rendering.
 
 ## Preparing the private ComfyUI image
 

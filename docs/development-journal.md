@@ -290,3 +290,9 @@ No Docker or Podman runtime was available here. The Linux build, encoder smoke t
 After #52 merged, the Modal 1.7.0 API review identified Image.build as the build-only operation. The CLI image build publishes a name, which this proof does not need. The client and image dependencies have separate hash locks. Offline resolution selected 29 client packages. Tests exercise approval failures, changed files, a simulated successful image identity and a simulated failure with no application retry. No Modal build ran.
 
 The Dockerfile API has no overall build timeout parameter. Bound the individual commands and the runner, then reconcile provider activity on interruption. The monthly spending limit cannot establish a per-run ceiling.
+
+### Issue 39 CPU image and transfer preparation
+
+The build on feedc8f returned im-EouecHAZtLWCcWvbNoapQX. Its context hash matched local staging. The app finished with zero live containers or sandboxes. Modal displayed $0.00 for the image build at inspection time.
+
+The transfer uses one sandbox and a dedicated v2 Volume. Background commits can persist partial writes, so a directory listing alone cannot prove readiness. Tests with synthetic bytes exercise readback corruption, incomplete storage, safe reuse, credential stripping on redirects, interruption and receipt mismatch. The live transfer remains untested.
