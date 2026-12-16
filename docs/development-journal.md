@@ -284,3 +284,9 @@ Using main 3148f56 and draft 0795e0a as data, the local fixture verified seed 12
 [Runner check](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49683204963) on 4491ce6 matched both local SHA-256 values and every simulated preview property. For the real proof, matched the development machine's ComfyUI revision and PyTorch pair. Verified the upstream archive hash, its requirements and all ten built-in graph nodes locally. The Linux amd64 resolver selected 106 packages. An offline hash-required resolution reproduced the package set. The staged renderer produced four dry-run entries without the local ComfyUI tree or weights.
 
 No Docker or Podman runtime was available here. The Linux build, encoder smoke test, Modal driver compatibility and actual inference still need verification.
+
+### Issue 39 build workflow preparation
+
+After #52 merged, the Modal 1.7.0 API review identified Image.build as the build-only operation. The CLI image build publishes a name, which this proof does not need. The client and image dependencies have separate hash locks. Offline resolution selected 29 client packages. Tests exercise approval failures, changed files, a simulated successful image identity and a simulated failure with no application retry. No Modal build ran.
+
+The Dockerfile API has no overall build timeout parameter. Bound the individual commands and the runner, then reconcile provider activity on interruption. The monthly spending limit cannot establish a per-run ceiling.
