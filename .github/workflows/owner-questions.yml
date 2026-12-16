@@ -24,8 +24,8 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-      issues: write
-      pull-requests: read
-    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-consultation.yml@231d4047b8b8f47913059d7b21dd7c6c85b1427f
+      issues: read
+      pull-requests: write
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-consultation.yml@750260d0a826875810523c824efca0f76d66b7e3
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
