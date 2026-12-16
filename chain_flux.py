@@ -114,6 +114,12 @@ def main():
         r=json.loads(req('/upload/image',data,{'Content-Type':'multipart/form-data; boundary='+boundary})); return '/'.join(filter(None,[r.get('subfolder'),r['name']]))
     w=json.loads(pathlib.Path(a.workflow).read_text()); s=json.loads(pathlib.Path(a.storyboard).read_text(encoding='utf-8-sig')); sampler=w['56:52']['inputs']; prompt=w['56:51']['inputs']['text']
     duration, generation_timeline, modulation = split_storyboard(s)
+    out = pathlib.Path(a.output or s.get('output', 'recursive_test'))
+    visual_references = None
+    if 'reference_seed' in s or any('reference_image' in e or 'reference_strength' in e
+                                    for e in generation_timeline):
+        from redux_reference import References, add_branch, read_image
+        visual_references = References(s, pathlib.Path(a.storyboard).parent, out, a.resume)
     fps=float(s.get('generation_fps',4)); outfps=int(s.get('output_fps',24)); assert fps>0 and duration>0 and outfps>0
     interpolation=s.get('interpolation', {})
     if not isinstance(interpolation, dict): raise ValueError('interpolation must be an object')
@@ -161,10 +167,21 @@ def main():
         reference_event=None
         while idx<len(events) and generation_due(events[idx]['seconds'], i, fps):
             event=events[idx]
+            if visual_references is not None:
+                visual_references.apply(event, i)
             if 'denoise' in event: trigger_frame = i
             if 'color_reference' in event:
                 reference_event=event['color_reference']
                 if reference_event not in ('current','original'): raise ValueError('color_reference must be current or original')
+            if 'luminance_coherence' in event:
+                strength = number(event['luminance_coherence'], 'luminance_coherence')
+                if not 0 <= strength <= 1:
+                    raise ValueError('luminance_coherence must be in [0, 1]')
+                # Preserve legacy plan hashes when disabled.
+                if strength:
+                    state['luminance_coherence'] = strength
+                else:
+                    state.pop('luminance_coherence', None)
             state.update({k:v for k,v in event.items() if k in state}); idx+=1
         if not 0<=state['denoise']<=1 or number(state['zoom'], 'zoom')<1: raise ValueError('denoise must be 0–1; v1 zoom must be >=1')
         if any(type(state[k]) not in (int,float) or not math.isfinite(state[k]) or abs(state[k]) > 0.5 for k in ('pan_x','pan_y')): raise ValueError('pan_x and pan_y must be finite fractions in [-0.5, 0.5]')
@@ -194,6 +211,8 @@ def main():
             pulse = {key: current[key] for key in FEEDBACK_COLOR_EFFECTS if current[key]}
             if pulse:
                 v['pre_flux_color'] = pulse
+        if visual_references is not None:
+            v.update(visual_references.plan_fields())
         plan.append(v)
     if a.dry_run:
         for i,v in enumerate(plan): print(i,round(i/fps,3),v)
@@ -201,7 +220,6 @@ def main():
         if feedback_events: print(f"Pre-FLUX modulation: {len(feedback_events)} scheduled effects")
         if a.modulate: print(f"Post-render modulation: {len(post_events)} scheduled effects")
         return
-    out = pathlib.Path(a.output or s.get('output', 'recursive_test'))
     source = a.image or s.get('start_image') or w['56:57']['inputs']['image']
     path = pathlib.Path(source)
     if not path.is_file():
@@ -224,6 +242,8 @@ def main():
         'starter_source': source,
         'adaptive_denoise': adaptive,
     }
+    if visual_references is not None and visual_references.activations:
+        compatibility['redux'] = signature(visual_references.metadata())
     if a.resume:
         if not out.is_dir():
             p.error(f'Resume directory does not exist: {out}')
@@ -255,6 +275,8 @@ def main():
             original = fit_starter(path if path.is_file() else io.BytesIO(view(
                 path.name, path.parent.as_posix() if path.parent != pathlib.Path('.') else ''
             )))
+            if visual_references is not None:
+                visual_references.save(write_json)
             checkpoint.initialize(compatibility, original)
             start = 0
         size = original.size
@@ -266,6 +288,7 @@ def main():
                 if event == 'current':
                     reference = checkpoint_image(checkpoint, index - 1, original)
                 break
+        reference_uploads = {}
         for i in range(start, n):
             v = plan[i]
             if 'color_reference' in v:
@@ -284,11 +307,23 @@ def main():
                 for y in range(3):
                     tile=im if x==1 else ImageOps.mirror(im); tile=tile if y==1 else ImageOps.flip(tile); tiled.paste(tile,(x*width,y*height))
             angle=math.radians(v['rotation']); c=math.cos(angle)/z; sn=math.sin(angle)/z
-            transformed=tiled.transform(size,Image.Transform.AFFINE,(c,sn,1.5*width-c*width/2-sn*height/2+v['pan_x']*width,-sn,c,1.5*height+sn*width/2-c*height/2+v['pan_y']*height),Image.Resampling.BICUBIC)
-            flux_input = transformed
+            transform_args = (size,Image.Transform.AFFINE,(c,sn,1.5*width-c*width/2-sn*height/2+v['pan_x']*width,-sn,c,1.5*height+sn*width/2-c*height/2+v['pan_y']*height),Image.Resampling.BICUBIC)
+            luminance = v.get('luminance_coherence', 0)
+            if luminance:
+                import precision_feedback
+                transformed = precision_feedback.camera(tiled, *transform_args)
+                flux_input = precision_feedback.rgb(transformed)
+            else:
+                transformed = tiled.transform(*transform_args)
+                flux_input = transformed
             if 'pre_flux_color' in v:
-                flux_input = feedback_color(transformed, v['pre_flux_color'])
+                flux_input = feedback_color(flux_input, v['pre_flux_color'])
             g=copy.deepcopy(w); g['56:57']['inputs']['image']=upload(flux_input); g['56:51']['inputs']['text']=v['prompt']; g['56:52']['inputs'].update({k:v[k] for k in ('seed','denoise','steps','cfg','sampler_name','scheduler')}); g['9']['inputs']['filename_prefix']='recursive_flux/frame'
+            if 'redux_reference' in v:
+                digest = v['redux_reference']['sha256']
+                if digest not in reference_uploads:
+                    reference_uploads[digest] = upload(read_image(visual_references.assets[digest]))
+                add_branch(g, reference_uploads[digest], v['reference_strength'])
             pid=post('/prompt',{'prompt':g})['prompt_id']; print(f'Frame {i+1}/{n}: {i/fps:.2f}s denoise={v["denoise"]}',flush=True)
             deadline=time.monotonic()+3600
             while time.monotonic()<deadline:
@@ -300,7 +335,14 @@ def main():
                     if h.get('status',{}).get('completed'): raise RuntimeError('No output image')
                 time.sleep(2)
             else: raise TimeoutError(pid)
-            r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output')); generated=Image.open(io.BytesIO(raw)).convert('RGB'); im=stabilize(generated,transformed,reference,v['feedback_blend'],v['color_coherence']); checkpoint.write_frame(i, im)
+            r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output')); generated=Image.open(io.BytesIO(raw)).convert('RGB')
+            blend, coherence = v['feedback_blend'], v['color_coherence']
+            if luminance:
+                im = precision_feedback.stabilize(generated, transformed, reference,
+                                                  blend, coherence, luminance)
+            else:
+                im = stabilize(generated, transformed, reference, blend, coherence)
+            checkpoint.write_frame(i, im)
         preview = out / 'preview.mp4'
         if shutil.which('ffmpeg') and not preview.exists():
             staged = out / f'.preview-{uuid.uuid4().hex}.mp4'

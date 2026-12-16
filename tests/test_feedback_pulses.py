@@ -77,6 +77,43 @@ class FeedbackPulseTests(unittest.TestCase):
         resumed, _ = self.render('partial', resume=True)
         self.assertEqual(resumed, original[2:])
 
+    def test_luminance_resume_and_legacy_plan(self):
+        start, pulse, end = self.board['timeline']
+        _, original = self.render('legacy')
+        start['luminance_coherence'] = 0
+        _, disabled = self.render('disabled')
+        self.assertEqual(original, disabled)
+        start.update(luminance_coherence=.15, feedback_blend=.55)
+        end['luminance_coherence'] = 0
+        uploads, plan = self.render('precision')
+        self.assertEqual(plan[3]['luminance_coherence'], .15)
+        self.assertNotIn('luminance_coherence', plan[4])
+        with self.assertRaises(KeyboardInterrupt):
+            self.render('interrupted', interrupt_at=2)
+        start['luminance_coherence'] = .2
+        with self.assertRaisesRegex(ValueError, 'Incompatible resume configuration'):
+            self.render('interrupted', resume=True)
+        start['luminance_coherence'] = .15
+        resumed, _ = self.render('interrupted', resume=True)
+        self.assertEqual(resumed, uploads[2:])
+
+    def test_luminance_range(self):
+        for value in (-.1, 1.1, True, None, '0.15', float('nan')):
+            self.board['timeline'][0]['luminance_coherence'] = value
+            with self.assertRaisesRegex(ValueError, 'luminance_coherence'):
+                self.render('invalid')
+
+    def test_luminance_uses_reference_and_rounds_once(self):
+        import numpy as np
+        from precision_feedback import stabilize
+        pixels = np.full((2, 2, 3), 100, dtype=np.float32)
+        generated = Image.new('RGB', (2, 2), (101,)*3)
+        reference = Image.new('RGB', (2, 2), (201,)*3)
+        result = stabilize(generated, pixels, reference, .75, 0, .15)
+        self.assertEqual(result.getpixel((0, 0)), (116,)*3)
+        same = stabilize(generated, pixels, generated, 1, .8, 1)
+        self.assertEqual(same.tobytes(), generated.tobytes())
+
     def test_rejects_unsupported_pre_flux_effect(self):
         self.board['timeline'][1]['effects'][0]['effect'] = 'bloom_pulse'
         with self.assertRaisesRegex(ValueError, 'only supports'):

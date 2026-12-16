@@ -1,6 +1,6 @@
 # Project context
 
-Snapshot: 2026-12-06. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
+Snapshot: 2026-12-16. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
 
 ## Objective
 
@@ -31,9 +31,13 @@ Use `storyboard_unified_demo.json` for a roughly 30-second example. A shared clo
 
 Opt-in pre-FLUX hue and saturation pulses were validated in a controlled comparison and accepted as a feature (#21). They tint only FLUX's camera-transformed input and are excluded from post-render modulation. Normal feedback blending and palette coherence still run. Post-render effects are the default.
 
-After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `samples/music_modulation.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
+After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `samples/music_modulation_bloom.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
 
 The user validated the 134 BPM configuration against a complete five-minute render and reported excellent artistic results and synchronization. The approved bloom crescendo uses highlight persistence across a cut. Real-ESRGAN upscaling remains an optional final pass.
+
+### Redux visual references
+
+Issue #23 adds opt-in visual conditioning from a local image via SigLIP and FLUX.1 Redux. The renderer augments the existing positive conditioning only when a reference is active. Explicit and deterministic random references persist until changed or disabled, and selected images are archived with the run for resume. Standard runs retain the original graph and need no additional models.
 
 ## Workstreams
 
@@ -63,6 +67,14 @@ Additional proposed publishing infrastructure (not implemented): a capture utili
 The proposed workflow uses ChatGPT for design discussion and editorial direction, GitHub as shared durable context, and local Codex sessions for implementation, media preparation and site editing. A separate Jekyll/GitHub Pages repository is proposed, not yet created as part of this work.
 
 The article should preserve the author's creative intent and experimental reasoning, including unsuccessful approaches. Use real screenshots and clips with accurate captions. Never invent experimental results, performance figures or media paths. Human editorial approval precedes publication.
+
+## Reference productions
+
+Preserve Luminous Seed as the original 134 BPM renderer baseline. Miles From Mars is the second approved reference, combining the ceramic starter, temporary Redux conditioning, 0.15 luminance coherence, pre-FLUX color pulses, adaptive denoise, camera easing and post-render modulation. Use `samples/storyboard_miles_from_mars.json` with a separate audio master. Retune the musical grid, recurring intervals and individual events for a new track. The approved render is local.
+
+## Optional luminance coherence
+
+Positive timeline values of `luminance_coherence` select precision_feedback.py for the camera and recursive feedback. The pre-FLUX pulse acts on the rounded upload only. The blend retains the floating-point camera result. Chroma correction precedes partial luma histogram matching against the active color reference. Redux conditioning stays independent. Zero and omitted values use the original renderer and omit the field from resolved frames for legacy plan compatibility. The checkpoint stores the corrected RGB output.
 
 ## Optional engineering intake
 

@@ -137,6 +137,26 @@ $upscaleModel = Join-Path $comfy "ComfyUI/models/upscale_models/RealESRGAN_x4plu
 
 The result is `unified_music_demo/modulated_take2_upscaled_2x.mp4`. Use `--output` to choose a different MP4 path, or `--scale 4` for native model scale. The input must have a constant frame rate, a reported frame count, and MP4-compatible audio. Rerun the same command after an interruption to reuse the adjacent `.upscale-work` directory. Full-length upscaling can take hours.
 
+### Two reference productions
+
+| Storyboard | What to watch for |
+| --- | --- |
+| [Luminous Seed](samples/storyboard_unified_134bpm.json) | The original 134 BPM production uses timed changes in denoise, blending and color coherence. |
+| [Miles From Mars](samples/storyboard_miles_from_mars.json) | This two-minute, 130 BPM example starts with ceramic panels, introduces fractal and iridescent forms, then moves into a desert scene. |
+
+For Miles From Mars, install the [Redux models](#optional-redux-visual-references) and put RIFE on PATH. The ceramic starter and both Redux images are included. To try different references, change the two `reference_image` paths relative to the storyboard.
+
+Run from the repository root with your own audio. The original soundtrack and rendered video are excluded.
+
+```powershell
+python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --modulate --dry-run
+python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --modulate --audio "your-track.mp3"
+```
+
+The result is `miles_from_mars_sample/modulated.mp4`. The renderer generates 480 frames at 4 FPS and interpolates to 24 FPS. A luminance match of 0.15 helps retain contrast across the sequence. Pre-FLUX pulses land at bars 3 and 7. The fractal reference runs from bar 5 until bar 7, and the bubbles from bar 9 until bar 11. Both are off before the desert transition and bloom at bar 17.
+
+To fit a different track, set `music.bpm` and `music.offset_seconds` for the first downbeat. Adjust `music.modulations[].every_bars` for recurring accents and move the timeline bars for individual transitions. Bar 1 is the downbeat, so bar 5 follows four complete bars. The sample stays 120 seconds long when tempo changes. Use `duration_bars` in place of `duration` to keep a fixed number of bars.
+
 ## Unified musical storyboard
 
 `storyboard_unified_demo.json` is a roughly 30-second demo at 134 BPM. It uses a 17-bar musical grid, an evolving crystalline motif, recurring color accents, and a bloom crescendo. The same timeline entry can change the generation settings and trigger an output effect.
@@ -223,6 +243,7 @@ Timeline events take effect at the first generated frame at or after their times
 | `denoise` | Img2img transformation strength, 0–1; higher allows more radical reinterpretation |
 | `feedback_blend` | Fraction of the new FLUX image incorporated, 0–1 (default 1); higher accepts more new information |
 | `color_coherence` | Chroma matching strength, 0–1 (default 0); higher pulls colors more strongly toward the active reference |
+| `luminance_coherence` | Fraction of the active reference's brightness histogram to match per frame (0-1). Positive values enable floating-point feedback. Omit or set to 0 for the original renderer. |
 | `color_reference` | `current` captures latest completed frame; `original` restores starter |
 | `seed` | Unsigned 64-bit base seed |
 | `seed_mode` | `fixed` (default), `increment`, or deterministic per-frame `random` |
@@ -288,6 +309,41 @@ This moves the camera upward by 0.5% of source height per generated frame while 
 For zero rotation, the nominal per-axis pan margin that keeps the sampled viewport inside the previous image is (1 - 1/zoom)/2. At zoom 1.015 this is approximately 0.00739 (0.739%). Rotation can reduce the available margin. The upward example has been validated qualitatively.
 
 **Experimental boundary warning:** If pan exceeds the available zoom margin, or if rotation exposes areas outside the previous image, the affine transform uses reflected padding. This is not true outpainting. FLUX may reinterpret the reflected region into convincing new detail, or may introduce mirrored structures, seams or recursive artifacts. Behavior outside the margin is unvalidated; experiment rather than assume it will fail or succeed. Pure pan at zoom 1 also exposes boundaries.
+
+### Maintaining brightness during recursive generation
+
+Add these settings to a timeline entry alongside the prompt. They carry forward until another entry changes them.
+
+```json
+{
+  "feedback_blend": 0.55,
+  "color_coherence": 0.8,
+  "luminance_coherence": 0.15
+}
+```
+
+A positive `luminance_coherence` uses floating-point camera resampling, blending and chroma correction. After rounding to RGB, the renderer moves each pixel's brightness toward the corresponding percentile in the active color reference. The corrected frame feeds the next generation, so even a small value can have a strong cumulative effect. Start at 0.15 and check intended lighting changes. High values can suppress them. This setting shares the existing `color_reference` controls and operates independently of Redux reference images.
+
+Setting the value to zero switches back to the original Pillow path. Existing storyboards keep their original behavior. Changes to effective settings require a new render directory.
+
+### Optional Redux visual references
+
+Redux adds visual conditioning alongside the prompt while the previous camera-transformed frame remains the img2img latent. Standard renders use the original workflow and require no additional models. For Redux, install `sigclip_vision_patch14_384.safetensors` in ComfyUI's `models/clip_vision` and `flux1-redux-dev.safetensors` in `models/style_models`. The renderer uses the same FLUX weights, sampler, and generation controls.
+
+```json
+[
+  {"bar": 2, "reference_image": "references/iridescent_bubbles.jpg", "reference_strength": 1.5},
+  {"bar": 4, "reference_strength": 1.0},
+  {"bar": 6, "reference_image": "random"},
+  {"bar": 8, "reference_image": null}
+]
+```
+
+Put these entries in a unified storyboard's `timeline`. Seconds-based storyboards can use `seconds` for the same controls. Paths are local and resolve relative to the storyboard first. The positive `reference_strength` defaults to 1, persists across changes, and uses multiply mode. Set `reference_image` to `null` to disable Redux. Camera motion, adaptive denoise, pre-FLUX pulses, blend, palette coherence, and postprocessing keep their usual behavior.
+
+Populate the repository's `references/` directory with PNG, JPEG, or WebP images to use `random`. Each explicit `random` event draws once from the sorted readable files using the top-level integer `reference_seed` (default 0) and the activation index. A repeated event draws again and can select the same image. Strength changes preserve the selection. This draws independently of FLUX frame seeds. A missing or empty usable library is an error.
+
+The frame plan records reference names, SHA-256 digests, and resolved strength. Render outputs archive the selected images and activation records in `redux_references/`. Resume uses the archived choices even if the live library has changed. The renderer uploads each unique reference once per process and provides stable reference node IDs so ComfyUI can cache vision encoding. Disabling Redux removes its graph branch. Previously generated changes may persist through recursive feedback.
 
 ### Pre-FLUX and post-render color pulses
 
@@ -364,10 +420,10 @@ Install the Python dependencies with `python -m pip install -r requirements.txt`
 
 ```powershell
 # Preview the scheduled events and their output frame numbers.
-python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation.json --dry-run
+python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation_bloom.json --dry-run
 
 # Encode a new video and use a separate audio master.
-python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation.json --audio master.wav --output final_modulated.mp4
+python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation_bloom.json --audio master.wav --output final_modulated.mp4
 
 # Run the regression suite. The video integration test uses FFmpeg.
 python -B -m unittest -q
@@ -377,7 +433,7 @@ python -B -m unittest -q
 
 ### Modulation configuration
 
-Pass a JSON object directly or under a top-level `music` key. The included `samples/music_modulation.json` contains the validated 134 BPM settings.
+Pass a JSON object directly or under a top-level `music` key. The included `samples/music_modulation_bloom.json` contains the validated 134 BPM settings.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -441,8 +497,8 @@ python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulatio
 
 1. Python applies an affine zoom/rotation/pan with reflected padding to the previous processed frame.
 2. The transformed image is uploaded to ComfyUI and processed through FLUX img2img using the active storyboard settings.
-3. Pillow blends the transformed input and generated output: `mixed = (1 - blend) * transformed + blend * generated`.
-4. If color coherence is enabled, the mixed image is converted to YCbCr. Each chroma channel is histogram-matched independently toward the active reference using a cumulative-distribution lookup table, interpolated by the coherence strength. Y is left unchanged in YCbCr; RGB conversion and clipping can affect the final colors. This is statistical palette control, not per-pixel color matching or a geometric constraint.
+3. By default, Pillow blends the transformed input and generated output: `mixed = (1 - blend) * transformed + blend * generated`.
+4. On the default path, if color coherence is enabled, the mixed image is converted to YCbCr. Each chroma channel is histogram-matched independently toward the active reference using a cumulative-distribution lookup table, interpolated by the coherence strength. Y is left unchanged in YCbCr; RGB conversion and clipping can affect the final colors. This is statistical palette control, not per-pixel color matching or a geometric constraint.
 5. The corrected RGB frame is saved and becomes the next iteration's input.
 
 Lower denoise and lower feedback blend generally favor stability. Higher values permit more radical evolution. A stable experimental baseline is denoise 0.30, blend 0.50, coherence 0.80 and random seed mode. Results depend on the starter, prompt, model and other settings; this is not a universal guarantee.
@@ -464,7 +520,7 @@ The renderer also saves `storyboard.json`, `workflow.json`, `run_config.json` an
 - If resume reports an incompatible configuration, restore the original settings or start a new output directory. A missing or corrupt frame before later completed frames requires recovering the exact original frame before continuing.
 - Musical modulation assumes a constant frame rate and an audio master aligned to video time zero. Review the event schedule with `--dry-run` before encoding.
 
-The release package contains source, setup documentation, the ComfyUI API workflow, and example configurations. Supply your own starter image and audio. Download the required models and tools separately and review their terms before use. The FLUX.1-dev model is distributed under the [FLUX.1-dev Non-Commercial License](https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/LICENSE.md). RIFE NCNN Vulkan's source license is [MIT](https://github.com/nihui/rife-ncnn-vulkan/blob/master/LICENSE).
+The release package contains source, setup documentation, the ComfyUI API workflow, and example configurations. Choose a sample starter or supply your own image and audio. Download the required models and tools separately and review their terms before use. The FLUX.1-dev model is distributed under the [FLUX.1-dev Non-Commercial License](https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/LICENSE.md). RIFE NCNN Vulkan's source license is [MIT](https://github.com/nihui/rife-ncnn-vulkan/blob/master/LICENSE).
 
 ## Roadmap
 
