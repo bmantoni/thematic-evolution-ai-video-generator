@@ -12,9 +12,16 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 DEFINITION = ("Dockerfile", "requirements.in", "requirements.lock",
               "install_comfy.py", "launch_comfy.py")
+REDUX_ASSETS = {
+    ".engineering/redux-model-sources.json": "52e2b8147021e4105e6c811cdf90839a517e0a19898c46ecfe77e7ef82df6087",
+    "samples/storyboard_redux_proof.json": "ee5db6a48a1ffef396498f3a4c962ce9e19bdbd21939e3bc72b64cd1901eab74",
+    "samples/miles_from_mars/ceramic_panels.png": "ba6e68d09a0c6b3e56e3922da432d1d2644e4eaf8d1a69e5fcae2b60eade8083",
+    "references/fractal_colors_1.jpg": "c150f63e84209813459d2fc35a3bcfb7a081ecc2bd6bb5a8b33549666e74302d",
+    "references/iridescent_bubbles.jpg": "c29ae0f4ca05cd53865a5cc1fcb7d29874092a20f8f8541336643a191e8ad716",
+}
 RENDERER = ("precision_feedback.py", "redux_reference.py",
             "chain_flux.py", "checkpoint_store.py", "storyboard_timing.py",
-            "flux-fp16-image-to-image.json", "samples/seed1.png")
+            "flux-fp16-image-to-image.json", "samples/seed1.png", *REDUX_ASSETS)
 STORYBOARD = "samples/storyboard_modal_proof.json"
 
 
@@ -28,13 +35,13 @@ def stage(destination, *, storyboard=None):
     files.update({name: git("show", f"{head}:{name}") for name in RENDERER})
     files[STORYBOARD] = (git("show", f"{DRAFT}:{STORYBOARD}") if storyboard is None
                          else storyboard.read_bytes())
-    for name, digest in [(STORYBOARD, BOARD), ("samples/seed1.png", STARTER)]:
+    for name, digest in [(STORYBOARD, BOARD), ("samples/seed1.png", STARTER), *REDUX_ASSETS.items()]:
         if hashlib.sha256(files[name]).hexdigest() != digest:
             raise ValueError(f"Unexpected proof input: {name}")
     destination.mkdir()
     for name, data in files.items():
         target = destination / name
-        target.parent.mkdir(exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("xb") as stream:
             stream.write(data)
     return head

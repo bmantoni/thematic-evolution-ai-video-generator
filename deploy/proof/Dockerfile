@@ -13,6 +13,9 @@ COPY install_comfy.py requirements.in flux-fp16-image-to-image.json ./
 RUN timeout -k 5s 120s python install_comfy.py
 COPY precision_feedback.py redux_reference.py chain_flux.py checkpoint_store.py storyboard_timing.py launch_comfy.py ./
 COPY samples/ samples/
+COPY references/ references/
+COPY .engineering/redux-model-sources.json .engineering/
 ENV HF_HUB_OFFLINE=1
 RUN timeout -k 5s 30s python -c "import chain_flux, precision_feedback, redux_reference"
 RUN timeout -k 5s 30s python chain_flux.py --storyboard samples/storyboard_modal_proof.json --dry-run
+RUN timeout -k 5s 30s python chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run

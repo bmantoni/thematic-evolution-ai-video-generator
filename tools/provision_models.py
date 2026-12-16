@@ -1,4 +1,4 @@
-"""Run the issue 39 transfer only after a fresh owner dispatch."""
+"""Run a pinned model transfer only after a fresh owner dispatch."""
 from contextlib import contextmanager
 import hashlib
 import io
@@ -16,10 +16,12 @@ from deploy.proof import download_models as worker
 
 ENVIRONMENT = "visualizer-dev"
 VOLUME = "visualizer-proof-models-39"
+REDUX_VOLUME = "visualizer-redux-" + worker.REDUX_MANIFEST[:16]
 IMAGE = "im-EouecHAZtLWCcWvbNoapQX"
 
 
-def authorize(env, inputs, head):
+def authorize(env, inputs, head, *, redux=False):
+    approval = dict(approve_redux="true", access_confirmed="true") if redux else dict(approve_transfer="true")
     expected = dict(GITHUB_REPOSITORY="bmantoni/thematic-evolution-ai-video-generator",
                     GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
                     GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
@@ -27,7 +29,7 @@ def authorize(env, inputs, head):
     if (not re.fullmatch("[a-f0-9]{40}", head)
             or any(env.get(k) != v for k, v in expected.items())
             or not all(env.get(k, "").strip() for k in ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET"))
-            or inputs != dict(reviewed_sha=head, approve_transfer="true", bounds_confirmed="true")):
+            or inputs != dict(reviewed_sha=head, bounds_confirmed="true", **approval)):
         raise ValueError("Missing reviewed transfer approval")
 
 
@@ -49,18 +51,23 @@ def volume_check(volume):
         volume.remove_file(path)
 
 
-def transfer(modal, manifest):
-    worker.validate(manifest)
+def transfer(modal, manifest, *, redux=False):
+    worker.validate(manifest, redux=redux)
+    name = REDUX_VOLUME if redux else VOLUME
+    if redux and name == VOLUME:
+        raise ValueError("Redux needs a separate Volume")
     payload = json.dumps(manifest, sort_keys=True)
     image = modal.Image.from_id(IMAGE)
     secret = modal.Secret.from_name("huggingface", environment_name=ENVIRONMENT, required_keys=["HF_TOKEN"])
-    volume = modal.Volume.from_name(VOLUME, environment_name=ENVIRONMENT, version=2, create_if_missing=False)
+    volume = modal.Volume.from_name(name, environment_name=ENVIRONMENT, version=2, create_if_missing=redux)
+    app_name = "visualizer-redux-models" if redux else "visualizer-proof-models"
     with (volume_check(volume) as challenge,
-          modal.App("visualizer-proof-models").run(environment_name=ENVIRONMENT) as app):
+          modal.App(app_name).run(environment_name=ENVIRONMENT) as app):
         sandbox = modal.Sandbox.create(
-            "python", "-I", "-c", Path(worker.__file__).read_text(encoding="utf8"), payload, challenge,
+            "python", "-I", "-c", Path(worker.__file__).read_text(encoding="utf8"),
+            "redux" if redux else "base", payload, challenge,
             app=app, image=image, volumes={"/mnt/proof-models": volume}, secrets=[secret],
-            gpu=None, cpu=(1, 2), memory=(1024, 2048), timeout=1800,
+            gpu=None, cpu=(1, 2), memory=(1024, 2048), timeout=600 if redux else 1800,
         )
         try:
             sandbox.wait()
@@ -80,15 +87,19 @@ def transfer(modal, manifest):
 
 
 def main(env):
+    if sys.argv[1:] not in ([], ["--redux"]):
+        raise ValueError("Unknown model inventory")
+    redux = sys.argv[1:] == ["--redux"]
     inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())["inputs"]
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
                                    env={"PATH": env["PATH"]}).strip()
-    authorize(env, inputs, head)
-    manifest = json.loads((ROOT / ".engineering/model-sources.json").read_text())
+    authorize(env, inputs, head, redux=redux)
+    source = "redux-model-sources.json" if redux else "model-sources.json"
+    manifest = json.loads((ROOT / ".engineering" / source).read_bytes())
     import modal
-    digest = transfer(modal, manifest)
+    digest = transfer(modal, manifest, redux=redux)
     with Path(env["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as out:
-        out.write(f"### Verified models in {ENVIRONMENT}\n\nVolume `{VOLUME}` at `{head}`\n\n"
+        out.write(f"### Verified models in {ENVIRONMENT}\n\nVolume `{REDUX_VOLUME if redux else VOLUME}` at `{head}`\n\n"
                   f"Receipt SHA-256 `{digest}`\n\n")
         for item in manifest["files"]:
             out.write(f"- {item['filename']} ({item['bytes']} bytes) `{item['sha256']}`\n")

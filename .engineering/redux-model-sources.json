@@ -1,0 +1,23 @@
+{
+  "provider": "huggingface",
+  "files": [
+    {
+      "filename": "flux1-redux-dev.safetensors",
+      "folder": "style_models",
+      "repo_id": "black-forest-labs/FLUX.1-Redux-dev",
+      "revision": "11deb8ffd0f117b9901605b34e2afaf33deb431f",
+      "bytes": 129063232,
+      "sha256": "a1b3bdcb4bdc58ce04874b9ca776d61fc3e914bb6beab41efb63e4e2694dca45",
+      "license": "flux-1-dev-non-commercial-license"
+    },
+    {
+      "filename": "sigclip_vision_patch14_384.safetensors",
+      "folder": "clip_vision",
+      "repo_id": "Comfy-Org/sigclip_vision_384",
+      "revision": "5421dab31229df19801c8e3af446b5a8bc71a3bc",
+      "bytes": 856505640,
+      "sha256": "1fee501deabac72f0ed17610307d7131e3e9d1e838d0363aa3c2b97a6e03fb33",
+      "license": "apache-2.0"
+    }
+  ]
+}

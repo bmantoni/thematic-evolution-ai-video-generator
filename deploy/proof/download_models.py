@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MANIFEST = "32cdd32121cbf2ad6044dcaa935a108cda2d42eacb1a081f65aada520be608fe"
+REDUX_MANIFEST = "c45861b95a200afafbaf3201c802e86c11e7e3ffbead4ee1be1288921fe0c600"
 RECEIPT = "verified.json"
 CHUNK = 4 * 1024 * 1024
 
@@ -46,8 +47,9 @@ class Rejected(ValueError):
         super().__init__(FAILURES[code])
 
 
-def validate(manifest):
-    if hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest() != MANIFEST:
+def validate(manifest, *, redux=False):
+    expected = REDUX_MANIFEST if redux else MANIFEST
+    if hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest() != expected:
         raise Rejected(20)
     return manifest["files"]
 
@@ -103,8 +105,8 @@ def mounted_root(root, challenge):
     return root, probe
 
 
-def provision(root, manifest, token, download=fetch, commit=sync, *, probe=None):
-    files = validate(manifest)
+def provision(root, manifest, token, download=fetch, commit=sync, *, probe=None, redux=False):
+    files = validate(manifest, redux=redux)
     token = token.strip()
     if not token or not token.isascii() or not token.isprintable() or " " in token:
         raise Rejected(21)
@@ -151,12 +153,12 @@ def provision(root, manifest, token, download=fetch, commit=sync, *, probe=None)
         commit(root)
 
 
-def execute(root, payload, token, challenge):
+def execute(root, payload, token, challenge, *, redux=False):
     try:
         manifest = json.loads(payload)
-        validate(manifest)
+        validate(manifest, redux=redux)
         root, probe = mounted_root(root, challenge)
-        provision(root, manifest, token, probe=probe)
+        provision(root, manifest, token, probe=probe, redux=redux)
     except Rejected as error:
         return error.code
     except HTTPError as error:
@@ -177,7 +179,10 @@ def execute(root, payload, token, challenge):
 
 
 if __name__ == "__main__":
-    code = execute(Path("/mnt/proof-models"), sys.argv[1], os.environ.get("HF_TOKEN", ""), sys.argv[2])
+    if len(sys.argv) != 4 or sys.argv[1] not in ("base", "redux"):
+        sys.exit(20)
+    code = execute(Path("/mnt/proof-models"), sys.argv[2], os.environ.get("HF_TOKEN", ""),
+                   sys.argv[3], redux=sys.argv[1] == "redux")
     if code:
         print(FAILURES[code], file=sys.stderr)
     sys.exit(code)

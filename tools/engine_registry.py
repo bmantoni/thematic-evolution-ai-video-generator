@@ -11,6 +11,7 @@ from tools import stage_proof_image as staging
 BRANCH = "refs/heads/engine-releases"
 BASELINE = json.loads((Path(__file__).resolve().parents[1] / "deploy/proof/baseline.json").read_bytes())
 FILES = set(staging.DEFINITION) | set(staging.RENDERER) | {staging.STORYBOARD}
+PRE_REDUX_FILES = FILES - set(staging.REDUX_ASSETS)
 BOARD = BASELINE["files"][job.BOARD]
 
 
@@ -28,7 +29,7 @@ def validate(release):
             or not re.fullmatch("[0-9a-f]{40}", release["engine"])
             or not re.fullmatch("im-[a-zA-Z0-9_-]+", release["image"])
             or release["models"] != job.MODELS or release["inventory"] != job.RECEIPT
-            or (release != BASELINE and set(files) != FILES)
+            or (release != BASELINE and set(files) not in (PRE_REDUX_FILES, FILES))
             or any(not re.fullmatch("[0-9a-f]{64}", h) for h in files.values())
             or release["context"] != digest(files)
             or files[job.BOARD] != staging.BOARD or files["samples/seed1.png"] != staging.STARTER
