@@ -44,9 +44,9 @@ If you are new to ComfyUI, start with the [official installation guide](https://
 
 **You do not need to build, modify or export a workflow.** This repository already includes the API-format workflow (`flux-fp16-image-to-image.json`) consumed by the Python renderer. The following installation steps only acquire the model weights.
 
-#### Option A — Use the ComfyUI template interface
+#### Option A â€” Use the ComfyUI template interface
 
-1. Open Templates in the sidebar (or Workflow → Browse Workflow Templates).
+1. Open Templates in the sidebar (or Workflow â†’ Browse Workflow Templates).
 2. Search for FLUX.1 Dev. Choose the original FLUX.1-dev template using separate diffusion model, text encoder and VAE files, not FLUX.2, Schnell or an all-in-one FP8 checkpoint. A text-to-image template is sufficient for installing weights.
 3. Open the template. ComfyUI checks for missing models. Depending on the frontend version, look for a missing-model dialog or the Issues/Errors panel and its missing-model list.
 4. Download the required files listed in the table below. Verify the names: some templates use prequantized diffusion weights or a different T5 variant, which will not match our supplied workflow.
@@ -55,7 +55,7 @@ If you are new to ComfyUI, start with the [official installation guide](https://
 
 See [ComfyUI's official template instructions](https://github.com/Comfy-Org/docs/blob/main/interface/features/template.mdx). Template availability and exact UI labels vary by release; use Option B if the template does not offer the exact files.
 
-#### Option B — Download models directly (no template needed)
+#### Option B â€” Download models directly (no template needed)
 
 Download the following four files and place them under your ComfyUI installation's model directory. For Windows portable, this normally means `ComfyUI_windows_portable/ComfyUI/models/`.
 
@@ -79,7 +79,7 @@ Windows setup (the locally tested approach):
 1. Download the Windows portable archive from the [rife-ncnn-vulkan releases](https://github.com/nihui/rife-ncnn-vulkan/releases).
 2. Extract the entire archive to a permanent directory, for example `C:\Tools\rife-ncnn-vulkan`.
 3. Keep the `rife-v4` model directory alongside `rife-ncnn-vulkan.exe`. Do not move the executable away from its model files.
-4. Add the directory containing the executable to your Windows user PATH (Edit environment variables for your account → Path → New).
+4. Add the directory containing the executable to your Windows user PATH (Edit environment variables for your account â†’ Path â†’ New).
 5. Open a new PowerShell window and verify that both RIFE and FFmpeg are available:
 
 ```powershell
@@ -124,7 +124,7 @@ To generate, interpolate, and modulate in one pass, use `python chain_flux.py --
 
 ### 3. Upscale the finished video (optional)
 
-Upscale the modulated MP4 or use the interpolated MP4 if you skipped modulation. The default 2× upscale preserves frame rate, frame count, and encoded audio. It requires FFmpeg and ffprobe, CUDA-enabled PyTorch, Spandrel, and the Real-ESRGAN x4plus model. ComfyUI's server can be closed.
+Upscale the modulated MP4 or use the interpolated MP4 if you skipped modulation. The default 2Ã— upscale preserves frame rate, frame count, and encoded audio. It requires FFmpeg and ffprobe, CUDA-enabled PyTorch, Spandrel, and the Real-ESRGAN x4plus model. ComfyUI's server can be closed.
 
 For Windows portable ComfyUI, set `$comfy` to the installation directory and `$upscaleModel` to your local model file. The official [RealESRGAN_x4plus.pth](https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth) also works.
 
@@ -240,9 +240,9 @@ Timeline events take effect at the first generated frame at or after their times
 | `prompt` | Description of desired visual structures |
 | `zoom` | Per-frame centered zoom factor, at least 1 (default 1.015) |
 | `rotation` | Per-frame rotation in degrees (default 0) |
-| `denoise` | Img2img transformation strength, 0–1; higher allows more radical reinterpretation |
-| `feedback_blend` | Fraction of the new FLUX image incorporated, 0–1 (default 1); higher accepts more new information |
-| `color_coherence` | Chroma matching strength, 0–1 (default 0); higher pulls colors more strongly toward the active reference |
+| `denoise` | Img2img transformation strength, 0â€“1; higher allows more radical reinterpretation |
+| `feedback_blend` | Fraction of the new FLUX image incorporated, 0â€“1 (default 1); higher accepts more new information |
+| `color_coherence` | Chroma matching strength, 0â€“1 (default 0); higher pulls colors more strongly toward the active reference |
 | `luminance_coherence` | Fraction of the active reference's brightness histogram to match per frame (0-1). Positive values enable floating-point feedback. Omit or set to 0 for the original renderer. |
 | `color_reference` | `current` captures latest completed frame; `original` restores starter |
 | `seed` | Unsigned 64-bit base seed |
@@ -553,7 +553,7 @@ The issue must remain open, unchanged and labeled `autonomous`. Only a consecuti
 
 With Python 3.11 or newer, Pillow, FFmpeg with libx264 and ffprobe installed, run `python -m unittest discover -s tests -p test_recursive_preview.py -v` from the repository root. Check that the video test ran, as it skips when the executables are missing. The fixture supplies four synthetic generation results, validates feedback and decodes a temporary one-second preview. No ComfyUI server or GPU is needed.
 
-For issue 39 only, the owner can select **Actions → Visualizer local milestones → Run workflow** on main. Leave **preflight** selected for read-only checks without a model request. **Execute** authorizes up to three paid Codex calls from AUTONOMY_BUDGET after those checks. Use it only after spending approval. Check draft 40 for verification receipts. Do not retry a partial run. The workflow stops before remote work.
+For issue 39 only, the owner can select **Actions â†’ Visualizer local milestones â†’ Run workflow** on main. Leave **preflight** selected for read-only checks without a model request. **Execute** authorizes up to three paid Codex calls from AUTONOMY_BUDGET after those checks. Use it only after spending approval. Check draft 40 for verification receipts. Do not retry a partial run. The workflow stops before remote work.
 
 The [project policy](.engineering/policy.json) defines the authorized draft, readable inputs, permitted output and acceptance checks. The project also owns the offline Dockerfile and check scripts. The reference fixture is for preflight only. A worker chooses its own fixed seed and derives the storyboard from the approved milestone and repository inputs.
 
@@ -576,7 +576,7 @@ After a separate runner approval, the owner can select **Verify offline storyboa
 
 [Provision private proof models](.github/workflows/provision-models.yml) is a manual, separately authorized transfer. A single CPU sandbox in visualizer-dev reads the [four pinned files](.engineering/model-sources.json) directly from Hugging Face. It checks sizes and hashes while downloading and again from the private Volume. The local installation stays untouched. GitHub receives a small verification receipt. HF_TOKEN stays in Modal.
 
-Review the [transfer limits and recovery procedure](deploy/proof/README.md#model-transfer-review) first. The proposed sandbox limit is 30 minutes. Persistent storage of 34,172,222,116 bytes can incur charges after the sandbox exits. Provisioning does not authorize rendering.
+Review the [transfer limits and recovery procedure](deploy/proof/README.md#model-transfer-review) first. The proposed sandbox limit is 30 minutes. Persistent storage of 34,172,222,116 bytes can incur charges after the sandbox exits. Provisioning does not authorize rendering. If provisioning fails, review the reported failure category and inspect the private Volume before approving another attempt.
 
 ## Preparing the private ComfyUI image
 

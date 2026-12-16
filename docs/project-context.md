@@ -115,3 +115,5 @@ The manual build-proof.yml workflow targets the reviewed main SHA in the protect
 ### Model staging for issue 39
 
 The [CPU build](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49689641364) succeeded. The provisioning workflow uses that exact image for one ephemeral CPU sandbox. Only that sandbox receives the huggingface Secret. The reviewed inventory hash pins both upstream revisions, filenames, destinations, sizes and SHA-256 values together. Keep visualizer-proof-models-39 private and separate from outputs. Live transfer, ongoing storage and inference require owner review. See the [transfer runbook](../deploy/proof/README.md#model-transfer-review).
+
+The first attempt created visualizer-proof-models-39 but did not produce a verified receipt. The worker now reports fixed failure categories and permits only empty expected directories or a fully verified inventory. Never infer readiness from Volume existence. Another transfer requires fresh approval.
