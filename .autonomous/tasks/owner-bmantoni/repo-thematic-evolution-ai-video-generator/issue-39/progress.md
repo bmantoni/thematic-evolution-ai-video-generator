@@ -1,16 +1,16 @@
 # bmantoni/thematic-evolution-ai-video-generator #39
 
-**WAITING_FOR_INPUT** · Revision 23 · 2026-12-15T23:50:57.930358+00:00
+**BLOCKED** · Revision 24 · 2026-12-16T00:11:27.585862+00:00
 
 Branch task/issue-39 · PR 40
 
-Latest activity — steer_consult
+Latest activity — steer_record
 
-Next — Wait for the owner reply.
+Next — Review the planning conversation. Execution remains closed.
 
-Attention — Awaiting planning decisions on the draft.
+Attention — Review the requested changes on the draft.
 
-Autonomy budget — 26 of 30 calls remaining · Planning 1 · Steering 0 · Replanning 0 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
+Autonomy budget — 25 of 30 calls remaining · Planning 1 · Steering 1 · Replanning 0 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
 
 ## Original request
 
@@ -56,3 +56,4 @@ Execution scope unchanged.
 ## Decisions
 
 - Comment 7731398097 · Review proposed plan from run 49504434152. What should change? — Approved milestones 1–3 at 56911353760a7021958191eaffd54ac1d579b707
+- Comment 7754200902 · Planning question 7754118548 — revise
