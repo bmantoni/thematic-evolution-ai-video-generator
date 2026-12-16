@@ -532,3 +532,7 @@ python -B tools/stage_proof_image.py ../proof-context
 Compare the printed commit with the revision under review. The script takes committed files from HEAD and the hash-checked storyboard from draft 40. It refuses an existing destination. Use only that new directory as the build context. Never send the checkout, your ComfyUI installation or model files to a builder.
 
 Staging does not build the image or contact Modal. See the [image review notes](deploy/proof/README.md) for dependency pins, launch boundaries and outstanding checks.
+
+### Reviewing the CPU-only build
+
+[Build private proof image](.github/workflows/build-proof.yml) is manual. Merging the workflow does not run it. The owner must separately authorize a build after reviewing the [cost and timeout limits](deploy/proof/README.md#manual-build-review). The workflow uses the main-only modal-dev environment and targets visualizer-dev. No model credentials are passed. A successful summary records the image ID, source revision and context hash. It gives no evidence of GPU readiness.

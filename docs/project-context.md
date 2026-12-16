@@ -95,3 +95,7 @@ The reviewed local file hashes establish the expected content. The private proof
 ### Headless image for issue 39
 
 The [offline runner proof](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49683204963) matched the local fixture. The next image is defined in deploy/proof and staged with tools/stage_proof_image.py. The existing .engineering/Dockerfile still serves only the simulated worker. The new build checks source integrity, dependency imports, the H.264 encoder and storyboard dry run without starting ComfyUI. A future worker must start the loopback server explicitly. Keep its private model mount separate from job outputs. Remote building, authenticated transfer, deployment and GPU use remain separate approval gates.
+
+### CPU build authorization
+
+The manual build-proof.yml workflow targets the reviewed main SHA in the protected modal-dev GitHub environment. The caller must confirm spending and time controls and authorize a single attempt. The pinned client calls Image.build in an ephemeral visualizer-dev App with no functions. Check the [runbook](../deploy/proof/README.md#manual-build-review) before dispatch. Runner timeouts cannot guarantee provider shutdown or enforce a per-build dollar cap. A completed build would still leave model access, deployment and inference unapproved.

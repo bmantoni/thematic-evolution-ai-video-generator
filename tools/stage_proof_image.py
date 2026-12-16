@@ -21,11 +21,12 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def stage(destination):
+def stage(destination, *, storyboard=None):
     head = git("rev-parse", "HEAD").decode().strip()
     files = {name: git("show", f"{head}:deploy/proof/{name}") for name in DEFINITION}
     files.update({name: git("show", f"{head}:{name}") for name in RENDERER})
-    files[STORYBOARD] = git("show", f"{DRAFT}:{STORYBOARD}")
+    files[STORYBOARD] = (git("show", f"{DRAFT}:{STORYBOARD}") if storyboard is None
+                         else storyboard.read_bytes())
     for name, digest in [(STORYBOARD, BOARD), ("samples/seed1.png", STARTER)]:
         if hashlib.sha256(files[name]).hexdigest() != digest:
             raise ValueError(f"Unexpected proof input: {name}")
