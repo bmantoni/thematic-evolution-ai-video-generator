@@ -268,3 +268,7 @@ authenticates replies and records planning answers. Live validation is pending.
 ### Direct sourcing for issue 39
 
 The owner confirmed license acceptance and reported configuring a Hugging Face secret in Modal. Pinning both upstream revisions lets us reproduce the verified local inventory without a laptop upload. The steering test asks about the secret name and environment without requesting its value. Matching local hashes does not establish remote access.
+
+### Planning reply corrections
+
+Issue #39, run 49680833740. The owner confirmed the Hugging Face setup, both GitHub secrets and local preparation. The Modal key has account-wide access. The writer lost the four answers when recording revise. The correction preserves that history and records yes, no, yes, yes. No remote execution was approved.

@@ -519,3 +519,7 @@ tracker for the recorded decisions. No reply authorizes remote operations.
 ## Planned model provisioning for the private proof
 
 A future CPU-only Modal job will fetch the four [pinned Hugging Face files](.engineering/model-sources.json) directly into private storage. It must verify exact byte counts and SHA-256 values before making weights available to the GPU worker. The local ComfyUI installation stays untouched. The intended credential is HF_TOKEN in the huggingface Modal Secret in visualizer-dev. Expose it only to the download job. The planning workflow has no access to it and cannot initiate transfers.
+
+### Planning reply corrections
+
+The local proof remains under review. Preparing local files does not authorize a Modal run.
