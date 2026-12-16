@@ -344,3 +344,27 @@ The transfer uses one sandbox and a dedicated v2 Volume. Background commits can 
 ### Issue 39 mount check
 
 [Attempt two](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49756989333) returned Invalid Volume mount before the first HTTP request. The old guard combined a symbolic link and a missing or non-directory path into the same error. The dashboard showed an empty v2 Volume and a stopped app with no live workers. The exact mount layout remains unknown. The replacement checks a fresh random file on the named Volume before allowing downloads. Verification on Modal requires another authorized attempt.
+
+## 2026-12-16 - Moving 34 GB of FLUX weights with a short Python job
+
+[Issue 39](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/39) reached a useful milestone. After the owner enabled gated access on Hugging Face, [the fourth attempt](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49758938366) verified all four files in a private Modal Volume. We moved 34,172,222,116 bytes without sending the weights through the laptop or GitHub Actions. GitHub read back a 1.1 KiB receipt.
+
+### Where the Python ran
+
+The [Actions workflow](../.github/workflows/provision-models.yml) ran [provision_models.py](../tools/provision_models.py) on a GitHub-hosted Ubuntu runner. The runner checked the owner approval and exact main commit. The Modal SDK picked up the Modal credentials from the step environment and handled the gRPC calls. We could describe the job in Python, wait for it to finish and check its exit status.
+
+The interesting line was `Sandbox.create()`. We passed the [download worker's source](../deploy/proof/download_models.py) to Python inside the [image we had already built](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49689641364), along with the pinned inventory and a mount check. That let us change the downloader between attempts without rebuilding the image or deploying a service. Only the CPU sandbox received the Hugging Face token. It streamed the files directly into the Volume. The sandbox stopped and the weights stayed available for a future GPU job.
+
+### What we still had to get right
+
+Our first mount check rejected the sandbox path without telling us whether the intended storage was reachable. We replaced it with a concrete test. The runner wrote 32 random bytes through the Volume API and sent their SHA-256 digest to the sandbox. Before requesting a single model byte, the sandbox had to read the same bytes through its filesystem mount. The runner removed the probe afterward.
+
+That check passed on [attempt three](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49758033494), which exposed a separate Hugging Face permission problem. Fixed error categories let us distinguish the two failures without logging tokens or signed URLs. On success the worker checked sizes and hashes during download, synced the Volume, reread every file and wrote `verified.json` last. The runner compared the persisted receipt with the [approved inventory](../.engineering/model-sources.json). A partial download could survive a failed sandbox, so the presence of files alone was never enough.
+
+### What Modal saved us compared with AWS
+
+Starting from scratch on AWS, we would likely have used Terraform to define an ECS cluster and a [standalone Fargate task](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/standalone-tasks.html). Fargate would manage the hosts. We would still have wired up the task definition, image access, IAM roles, secret injection, logs, [subnets, security groups and outbound internet access](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html). To give a later GPU job the same filesystem view, we could have added [EFS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/efs-volumes.html) and configured its mounts and access rules.
+
+Lambda was another option. The largest file alone was 23.8 GB, more than twice the [10,240 MB temporary storage limit](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html). We would have needed to stream it to persistent storage such as S3 or mount a filesystem, then design how the renderer would read it. Existing AWS infrastructure could narrow that gap. We could also have used the AWS SDK directly.
+
+With Modal, once the image, Secret and Volume existed, we attached all three and set the resource limits in one SDK call. We spent our engineering time on permissions, integrity and recovery. Modal showed one sandbox created, zero live workers afterward and $0.02 in app usage at inspection time. Persistent storage is separate. We did not benchmark AWS costs or engineering hours.
