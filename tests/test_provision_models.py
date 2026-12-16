@@ -53,6 +53,37 @@ class VolumeProof(unittest.TestCase):
             self.run_worker(fetch)
         self.assertEqual(fetch.call_count, 4)
 
+    def test_empty_expected_folder_and_pasted_token(self):
+        (self.root / "diffusion_models").mkdir()
+        fetch = Mock(side_effect=self.get)
+        worker.provision(self.root, self.manifest, " test\r\n", fetch, self.commit)
+        self.assertEqual(fetch.call_count, 4)
+        self.assertTrue(all(call.args[1] == "test" for call in fetch.call_args_list))
+
+    def test_empty_unrelated_folder_is_not_reused(self):
+        (self.root / "other").mkdir()
+        fetch = Mock()
+        with self.assertRaises(worker.Rejected) as raised:
+            self.run_worker(fetch)
+        self.assertEqual(raised.exception.code, 23)
+        fetch.assert_not_called()
+
+    def test_worker_reports_only_safe_categories(self):
+        payload = json.dumps(self.manifest)
+        self.assertEqual(worker.execute(self.root, payload, "bad\nvalue"), 21)
+        self.assertEqual(worker.execute(self.root / "missing", payload, "fake"), 22)
+        self.assertEqual(worker.execute(self.root, "{}", "fake"), 20)
+        self.assertEqual(worker.execute(self.root, "{", "fake"), 37)
+        private = "signed-url-must-not-appear"
+        for error, code in [(worker.HTTPError(private, 403, private, {}, None), 31),
+                            (worker.HTTPError(private, 429, private, {}, None), 32),
+                            (worker.URLError(private), 33), (ValueError(private), 36),
+                            (worker.Rejected(28), 28)]:
+            with patch.object(worker, "provision", side_effect=error):
+                result = worker.execute(self.root, payload, "fake")
+            self.assertEqual(result, code)
+            self.assertNotIn(private, worker.FAILURES[result])
+
     def test_reject_invalid_streams(self):
         item = self.manifest["files"][0]
         for data in (b"", b"x" * item["bytes"], b"x" * (item["bytes"] + 1)):
@@ -140,6 +171,18 @@ class TransferWorkflow(unittest.TestCase):
         volume.read_file.return_value = [b"wrong"]
         with self.assertRaises(ValueError):
             client.transfer(sdk, INVENTORY)
+
+    def test_sandbox_exit_code_is_sanitized_without_retry(self):
+        for code, reason in [(24, "Unexpected download destination"),
+                             (31, "authorization denied"), (137, "stopped unexpectedly")]:
+            sdk = MagicMock()
+            sandbox = sdk.Sandbox.create.return_value
+            sandbox.returncode = code
+            with self.assertRaisesRegex(client.WorkerFailure, reason):
+                client.transfer(sdk, INVENTORY)
+            sdk.Sandbox.create.assert_called_once()
+            sandbox.stderr.read.assert_not_called()
+            sdk.Volume.from_name.return_value.read_file.assert_not_called()
 
     def test_interruption_stops_one_sandbox(self):
         sdk = MagicMock()

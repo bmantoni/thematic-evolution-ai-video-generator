@@ -336,3 +336,7 @@ Keep the Luminous Seed production as the original baseline. Use samples/storyboa
 The build on feedc8f returned im-EouecHAZtLWCcWvbNoapQX. Its context hash matched local staging. The app finished with zero live containers or sandboxes. Modal displayed $0.00 for the image build at inspection time.
 
 The transfer uses one sandbox and a dedicated v2 Volume. Background commits can persist partial writes, so a directory listing alone cannot prove readiness. Tests with synthetic bytes exercise readback corruption, incomplete storage, safe reuse, credential stripping on redirects, interruption and receipt mismatch. The live transfer remains untested.
+
+### Issue 39 first provisioning attempt
+
+[Run 49755702350](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49755702350) ended with RuntimeError on the runner and ValueError in Modal. The app stopped with zero live sandboxes and containers. The new Volume showed no files. No receipt was verified. The original logging suppressed the failing check along with the sensitive exception text. Fixed exit categories distinguish failures without exposing credentials or signed URLs. Token whitespace and empty expected directories are covered by regression tests. The original cause remains unconfirmed.

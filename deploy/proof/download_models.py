@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -13,9 +14,39 @@ RECEIPT = "verified.json"
 CHUNK = 4 * 1024 * 1024
 
 
+# Only these constant labels may cross the sandbox boundary.
+FAILURES = {
+    20: "Unreviewed model inventory",
+    21: "Missing or malformed credential",
+    22: "Invalid Volume mount",
+    23: "Unexpected or incomplete Volume",
+    24: "Unexpected download destination",
+    25: "Expected a complete download",
+    26: "Oversized file",
+    27: "Model size mismatch",
+    28: "Model checksum mismatch",
+    29: "Destination occupied",
+    30: "Expected a regular model file",
+    31: "Hugging Face authorization denied",
+    32: "Download HTTP error",
+    33: "Download connection failed",
+    34: "Volume sync failed",
+    35: "Filesystem or stream error",
+    36: "Invalid download request",
+    37: "Invalid inventory encoding",
+    38: "Other worker failure",
+}
+
+
+class Rejected(ValueError):
+    def __init__(self, code):
+        self.code = code
+        super().__init__(FAILURES[code])
+
+
 def validate(manifest):
     if hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest() != MANIFEST:
-        raise ValueError("Unreviewed model inventory")
+        raise Rejected(20)
     return manifest["files"]
 
 
@@ -25,7 +56,7 @@ class PrivateRedirect(HTTPRedirectHandler):
         host = url.hostname or ""
         if (url.scheme != "https" or url.username is not None or url.port not in (None, 443)
                 or not (host == "huggingface.co" or host.endswith((".hf.co", ".huggingface.co")))):
-            raise ValueError("Unexpected download destination")
+            raise Rejected(24)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -42,12 +73,14 @@ def verify(stream, item, output=None):
     while chunk := stream.read(CHUNK):
         size += len(chunk)
         if size > item["bytes"]:
-            raise ValueError("Oversized file")
+            raise Rejected(26)
         digest.update(chunk)
         if output is not None:
             output.write(chunk)
-    if size != item["bytes"] or digest.hexdigest() != item["sha256"]:
-        raise ValueError("Model integrity check failed")
+    if size != item["bytes"]:
+        raise Rejected(27)
+    if digest.hexdigest() != item["sha256"]:
+        raise Rejected(28)
 
 
 def sync(root):
@@ -56,35 +89,43 @@ def sync(root):
 
 def provision(root, manifest, token, download=fetch, commit=sync):
     files = validate(manifest)
-    if not token.strip() or root.is_symlink() or not root.is_dir():
-        raise ValueError("Missing credential or Volume")
+    token = token.strip()
+    if not token or not token.isascii() or not token.isprintable() or " " in token:
+        raise Rejected(21)
+    if root.is_symlink() or not root.is_dir():
+        raise Rejected(22)
     paths = [root / f["folder"] / f["filename"] for f in files]
     marker = root / RECEIPT
     receipt = json.dumps(manifest, sort_keys=True).encode()
-    expected = {marker, *paths, *(path.parent for path in paths)}
+    folders = {path.parent for path in paths}
+    expected = {marker, *paths, *folders}
     present = set(root.rglob("*"))
+    # A rejected request may have created an empty destination folder.
+    if all(p in folders and not p.is_symlink() and p.is_dir()
+           for p in present):
+        present = set()
     if present:
         if (present != expected or any(p.is_symlink() for p in present)
                 or not marker.is_file() or marker.stat().st_size != len(receipt)
                 or marker.read_bytes() != receipt):
-            raise ValueError("Unexpected or incomplete Volume")
+            raise Rejected(23)
     else:
         for item, path in zip(files, paths):
-            path.parent.mkdir(exist_ok=True)
             partial = path.with_suffix(".partial")
             with download(item, token) as source:
                 if source.status != 200:
-                    raise ValueError("Expected a complete download")
+                    raise Rejected(25)
+                path.parent.mkdir(exist_ok=True)
                 with partial.open("xb") as output:
                     verify(source, item, output)
             if path.exists() or path.is_symlink():
-                raise ValueError("Destination occupied")
+                raise Rejected(29)
             partial.rename(path)
         commit(root)
 
     for item, path in zip(files, paths):
         if not path.is_file() or path.is_symlink():
-            raise ValueError("Expected a regular model file")
+            raise Rejected(30)
         with path.open("rb") as stream:
             verify(stream, item)
     if not present:
@@ -93,9 +134,30 @@ def provision(root, manifest, token, download=fetch, commit=sync):
         commit(root)
 
 
-if __name__ == "__main__":
+def execute(root, payload, token):
     try:
-        provision(Path("/models"), json.loads(sys.argv[1]), os.environ["HF_TOKEN"])
-    except Exception as error:
-        # Signed URLs can be present in HTTP exceptions. Only report the category.
-        sys.exit(f"Model provisioning failed ({type(error).__name__}). Inspect the private Volume.")
+        provision(root, json.loads(payload), token)
+    except Rejected as error:
+        return error.code
+    except HTTPError as error:
+        return 31 if error.code in (401, 403) else 32
+    except (URLError, TimeoutError):
+        return 33
+    except subprocess.SubprocessError:
+        return 34
+    except OSError:
+        return 35
+    except json.JSONDecodeError:
+        return 37
+    except ValueError:
+        return 36
+    except Exception:
+        return 38
+    return 0
+
+
+if __name__ == "__main__":
+    code = execute(Path("/models"), sys.argv[1], os.environ.get("HF_TOKEN", ""))
+    if code:
+        print(FAILURES[code], file=sys.stderr)
+    sys.exit(code)

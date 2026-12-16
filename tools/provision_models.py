@@ -28,6 +28,10 @@ def authorize(env, inputs, head):
         raise ValueError("Missing reviewed transfer approval")
 
 
+class WorkerFailure(RuntimeError):
+    pass
+
+
 def transfer(modal, manifest):
     worker.validate(manifest)
     payload = json.dumps(manifest, sort_keys=True)
@@ -43,7 +47,7 @@ def transfer(modal, manifest):
         try:
             sandbox.wait()
             if sandbox.returncode != 0:
-                raise RuntimeError("Transfer failed")
+                raise WorkerFailure(worker.FAILURES.get(sandbox.returncode, "Sandbox stopped unexpectedly"))
         finally:
             if sandbox.returncode is None:
                 sandbox.terminate(wait=True)
@@ -75,5 +79,7 @@ def main(env):
 if __name__ == "__main__":
     try:
         main(os.environ)
+    except WorkerFailure as error:
+        sys.exit(f"Model step failed ({error}). No automatic retry.")
     except Exception as error:
         sys.exit(f"Model step failed ({type(error).__name__}). Check Modal before any new authorization.")
