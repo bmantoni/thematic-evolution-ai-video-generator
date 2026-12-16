@@ -340,3 +340,7 @@ The transfer uses one sandbox and a dedicated v2 Volume. Background commits can 
 ### Issue 39 first provisioning attempt
 
 [Run 49755702350](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49755702350) ended with RuntimeError on the runner and ValueError in Modal. The app stopped with zero live sandboxes and containers. The new Volume showed no files. No receipt was verified. The original logging suppressed the failing check along with the sensitive exception text. Fixed exit categories distinguish failures without exposing credentials or signed URLs. Token whitespace and empty expected directories are covered by regression tests. The original cause remains unconfirmed.
+
+### Issue 39 mount check
+
+[Attempt two](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49756989333) returned Invalid Volume mount before the first HTTP request. The old guard combined a symbolic link and a missing or non-directory path into the same error. The dashboard showed an empty v2 Volume and a stopped app with no live workers. The exact mount layout remains unknown. The replacement checks a fresh random file on the named Volume before allowing downloads. Verification on Modal requires another authorized attempt.

@@ -574,7 +574,7 @@ After a separate runner approval, the owner can select **Verify offline storyboa
 
 ## Private model provisioning for issue 39
 
-[Provision private proof models](.github/workflows/provision-models.yml) is a manual, separately authorized transfer. A single CPU sandbox in visualizer-dev reads the [four pinned files](.engineering/model-sources.json) directly from Hugging Face. It checks sizes and hashes while downloading and again from the private Volume. The local installation stays untouched. GitHub receives a small verification receipt. HF_TOKEN stays in Modal.
+[Provision private proof models](.github/workflows/provision-models.yml) is a manual, separately authorized transfer. A single CPU sandbox in visualizer-dev reads the [four pinned files](.engineering/model-sources.json) directly from Hugging Face. Before downloading it verifies a temporary 32-byte file on the existing private Volume. It checks sizes and hashes while downloading and again from the private Volume. The local installation stays untouched. GitHub receives a small verification receipt. HF_TOKEN stays in Modal.
 
 Review the [transfer limits and recovery procedure](deploy/proof/README.md#model-transfer-review) first. The proposed sandbox limit is 30 minutes. Persistent storage of 34,172,222,116 bytes can incur charges after the sandbox exits. Provisioning does not authorize rendering. If provisioning fails, review the reported failure category and inspect the private Volume before approving another attempt.
 

@@ -1,9 +1,12 @@
 """Run the issue 39 transfer only after a fresh owner dispatch."""
+from contextlib import contextmanager
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import sys
 
@@ -32,16 +35,31 @@ class WorkerFailure(RuntimeError):
     pass
 
 
+@contextmanager
+def volume_check(volume):
+    data = secrets.token_bytes(32)
+    challenge = hashlib.sha256(data).hexdigest()
+    path = "/mount-" + challenge
+    with volume.batch_upload(force=False) as batch:
+        batch.put_file(io.BytesIO(data), path)
+    try:
+        yield challenge
+    finally:
+        # Only this run's newly created probe is ours to remove.
+        volume.remove_file(path)
+
+
 def transfer(modal, manifest):
     worker.validate(manifest)
     payload = json.dumps(manifest, sort_keys=True)
     image = modal.Image.from_id(IMAGE)
     secret = modal.Secret.from_name("huggingface", environment_name=ENVIRONMENT, required_keys=["HF_TOKEN"])
-    volume = modal.Volume.from_name(VOLUME, environment_name=ENVIRONMENT, version=2, create_if_missing=True)
-    with modal.App("visualizer-proof-models").run(environment_name=ENVIRONMENT) as app:
+    volume = modal.Volume.from_name(VOLUME, environment_name=ENVIRONMENT, version=2, create_if_missing=False)
+    with (volume_check(volume) as challenge,
+          modal.App("visualizer-proof-models").run(environment_name=ENVIRONMENT) as app):
         sandbox = modal.Sandbox.create(
-            "python", "-I", "-c", Path(worker.__file__).read_text(encoding="utf8"), payload,
-            app=app, image=image, volumes={"/models": volume}, secrets=[secret],
+            "python", "-I", "-c", Path(worker.__file__).read_text(encoding="utf8"), payload, challenge,
+            app=app, image=image, volumes={"/mnt/proof-models": volume}, secrets=[secret],
             gpu=None, cpu=(1, 2), memory=(1024, 2048), timeout=1800,
         )
         try:

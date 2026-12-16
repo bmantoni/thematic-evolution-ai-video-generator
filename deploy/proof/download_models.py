@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -18,7 +19,8 @@ CHUNK = 4 * 1024 * 1024
 FAILURES = {
     20: "Unreviewed model inventory",
     21: "Missing or malformed credential",
-    22: "Invalid Volume mount",
+    22: "Volume mount missing or not a directory",
+    39: "Volume identity check failed",
     23: "Unexpected or incomplete Volume",
     24: "Unexpected download destination",
     25: "Expected a complete download",
@@ -87,7 +89,21 @@ def sync(root):
     subprocess.run(["sync", str(root)], check=True, timeout=180)
 
 
-def provision(root, manifest, token, download=fetch, commit=sync):
+def mounted_root(root, challenge):
+    # Only the platform-provided mount root may be indirect.
+    if not root.is_dir():
+        raise Rejected(22)
+    root = root.resolve(strict=True)
+    if not re.fullmatch("[a-f0-9]{64}", challenge):
+        raise Rejected(39)
+    probe = root / ("mount-" + challenge)
+    if (probe.is_symlink() or not probe.is_file() or probe.stat().st_size != 32
+            or hashlib.sha256(probe.read_bytes()).hexdigest() != challenge):
+        raise Rejected(39)
+    return root, probe
+
+
+def provision(root, manifest, token, download=fetch, commit=sync, *, probe=None):
     files = validate(manifest)
     token = token.strip()
     if not token or not token.isascii() or not token.isprintable() or " " in token:
@@ -100,6 +116,7 @@ def provision(root, manifest, token, download=fetch, commit=sync):
     folders = {path.parent for path in paths}
     expected = {marker, *paths, *folders}
     present = set(root.rglob("*"))
+    present.discard(probe)
     # A rejected request may have created an empty destination folder.
     if all(p in folders and not p.is_symlink() and p.is_dir()
            for p in present):
@@ -134,9 +151,12 @@ def provision(root, manifest, token, download=fetch, commit=sync):
         commit(root)
 
 
-def execute(root, payload, token):
+def execute(root, payload, token, challenge):
     try:
-        provision(root, json.loads(payload), token)
+        manifest = json.loads(payload)
+        validate(manifest)
+        root, probe = mounted_root(root, challenge)
+        provision(root, manifest, token, probe=probe)
     except Rejected as error:
         return error.code
     except HTTPError as error:
@@ -157,7 +177,7 @@ def execute(root, payload, token):
 
 
 if __name__ == "__main__":
-    code = execute(Path("/models"), sys.argv[1], os.environ.get("HF_TOKEN", ""))
+    code = execute(Path("/mnt/proof-models"), sys.argv[1], os.environ.get("HF_TOKEN", ""), sys.argv[2])
     if code:
         print(FAILURES[code], file=sys.stderr)
     sys.exit(code)
