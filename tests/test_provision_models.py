@@ -70,19 +70,52 @@ class VolumeProof(unittest.TestCase):
 
     def test_worker_reports_only_safe_categories(self):
         payload = json.dumps(self.manifest)
-        self.assertEqual(worker.execute(self.root, payload, "bad\nvalue"), 21)
-        self.assertEqual(worker.execute(self.root / "missing", payload, "fake"), 22)
-        self.assertEqual(worker.execute(self.root, "{}", "fake"), 20)
-        self.assertEqual(worker.execute(self.root, "{", "fake"), 37)
+        challenge = hashlib.sha256(bytes(32)).hexdigest()
+        (self.root / ("mount-" + challenge)).write_bytes(bytes(32))
+
+        def execute(root, content, token):
+            return worker.execute(root, content, token, challenge)
+
+        self.assertEqual(execute(self.root, payload, "bad\nvalue"), 21)
+        self.assertEqual(execute(self.root / "missing", payload, "fake"), 22)
+        self.assertEqual(execute(self.root, "{}", "fake"), 20)
+        self.assertEqual(execute(self.root, "{", "fake"), 37)
         private = "signed-url-must-not-appear"
         for error, code in [(worker.HTTPError(private, 403, private, {}, None), 31),
                             (worker.HTTPError(private, 429, private, {}, None), 32),
                             (worker.URLError(private), 33), (ValueError(private), 36),
                             (worker.Rejected(28), 28)]:
             with patch.object(worker, "provision", side_effect=error):
-                result = worker.execute(self.root, payload, "fake")
+                result = execute(self.root, payload, "fake")
             self.assertEqual(result, code)
             self.assertNotIn(private, worker.FAILURES[result])
+
+    def test_mount_requires_exact_probe_before_fetch(self):
+        challenge = hashlib.sha256(bytes(32)).hexdigest()
+        probe = self.root / ("mount-" + challenge)
+        payload = json.dumps(self.manifest)
+        with patch.object(worker, "provision") as provision:
+            self.assertEqual(worker.execute(self.root, payload, "test", challenge), 39)
+            probe.write_bytes(b"x" * 32)
+            self.assertEqual(worker.execute(self.root, payload, "test", challenge), 39)
+            provision.assert_not_called()
+        probe.write_bytes(bytes(32))
+        root, checked = worker.mounted_root(self.root, challenge)
+        self.run_with_probe(root, checked)
+        self.assertTrue((root / worker.RECEIPT).is_file())
+
+    def run_with_probe(self, root, probe):
+        worker.provision(root, self.manifest, "test", self.get, self.commit, probe=probe)
+
+    def test_indirect_mount_root(self):
+        challenge = hashlib.sha256(bytes(32)).hexdigest()
+        (self.root / ("mount-" + challenge)).write_bytes(bytes(32))
+        alias = Mock()
+        alias.is_dir.return_value = True
+        alias.resolve.return_value = self.root
+        root, probe = worker.mounted_root(alias, challenge)
+        alias.resolve.assert_called_once_with(strict=True)
+        self.run_with_probe(root, probe)
 
     def test_reject_invalid_streams(self):
         item = self.manifest["files"][0]
@@ -164,13 +197,31 @@ class TransferWorkflow(unittest.TestCase):
         args = sdk.Sandbox.create.call_args.kwargs
         self.assertEqual(args["timeout"], 1800)
         self.assertIsNone(args["gpu"])
-        self.assertEqual(args["volumes"], {"/models": volume})
+        self.assertEqual(args["volumes"], {"/mnt/proof-models": volume})
+        challenge = sdk.Sandbox.create.call_args.args[-1]
+        batch = volume.batch_upload.return_value.__enter__.return_value
+        data, path = batch.put_file.call_args.args
+        self.assertEqual(hashlib.sha256(data.getvalue()).hexdigest(), challenge)
+        self.assertEqual(path, "/mount-" + challenge)
+        volume.remove_file.assert_called_once_with(path)
         self.assertEqual(args["secrets"], [sdk.Secret.from_name.return_value])
         volume.read_file.assert_called_once_with("verified.json")
         sandbox.terminate.assert_not_called()
         volume.read_file.return_value = [b"wrong"]
         with self.assertRaises(ValueError):
             client.transfer(sdk, INVENTORY)
+
+    def test_probe_cleanup_respects_upload_ownership(self):
+        volume = MagicMock()
+        volume.batch_upload.return_value.__enter__.side_effect = FileExistsError
+        with self.assertRaises(FileExistsError), client.volume_check(volume):
+            self.fail("Must not start a sandbox")
+        volume.remove_file.assert_not_called()
+        volume = MagicMock()
+        with self.assertRaises(TimeoutError), client.volume_check(volume) as challenge:
+            raise TimeoutError
+        volume.batch_upload.assert_called_once_with(force=False)
+        volume.remove_file.assert_called_once_with("/mount-" + challenge)
 
     def test_sandbox_exit_code_is_sanitized_without_retry(self):
         for code, reason in [(24, "Unexpected download destination"),
