@@ -278,3 +278,9 @@ Issue #39, run 49680833740. The owner confirmed the Hugging Face setup, both Git
 Revision 25 restored the four answers without another paid interpretation. The owner accepted the account-wide Modal key for now. The runner check needs no such key. Keep the historical negative answer about a restricted user visible.
 
 Using main 3148f56 and draft 0795e0a as data, the local fixture verified seed 12345, four recursive inputs and six repeats each. FFmpeg decoded 24 H.264 frames at 24 FPS, 1024x576 over one second. Both hashes matched tools/check_proof.py. All 40 tests passed with a shorter Windows temporary path. The new runner workflow and real inference remain untested remotely.
+
+### Issue 39 Linux runtime preparation
+
+[Runner check](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49683204963) on 4491ce6 matched both local SHA-256 values and every simulated preview property. For the real proof, matched the development machine's ComfyUI revision and PyTorch pair. Verified the upstream archive hash, its requirements and all ten built-in graph nodes locally. The Linux amd64 resolver selected 106 packages. An offline hash-required resolution reproduced the package set. The staged renderer produced four dry-run entries without the local ComfyUI tree or weights.
+
+No Docker or Podman runtime was available here. The Linux build, encoder smoke test, Modal driver compatibility and actual inference still need verification.

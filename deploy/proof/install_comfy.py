@@ -21,7 +21,8 @@ def install(data, destination, inputs):
             if not (entry.isfile() or entry.isdir()) or entry.name.split("/")[0] != prefix:
                 raise ValueError("Unexpected archive entry")
         req = archive.extractfile(prefix + "/requirements.txt").read().decode().strip()
-        if req != (inputs / "requirements.in").read_text().split("\n", 1)[1].split("\n\n# Match")[0].strip():
+        declared = (inputs / "requirements.in").read_text().split("\n", 1)[1]
+        if not declared.startswith(req + "\n"):
             raise ValueError("Upstream requirements changed")
         tree = ast.parse(archive.extractfile(prefix + "/nodes.py").read())
         mapping, = [n.value for n in tree.body if isinstance(n, ast.Assign)

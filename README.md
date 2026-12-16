@@ -519,3 +519,16 @@ After a separate runner approval, the owner can select **Verify offline storyboa
 ## Planned model provisioning for the private proof
 
 A future CPU-only Modal job will fetch the four [pinned Hugging Face files](.engineering/model-sources.json) directly into private storage. It must verify exact byte counts and SHA-256 values before making weights available to the GPU worker. The local ComfyUI installation stays untouched. The intended credential is HF_TOKEN in the huggingface Modal Secret in visualizer-dev. Expose it only to the download job. The planning workflow has no access to it and cannot initiate transfers.
+
+## Preparing the private ComfyUI image
+
+The [Linux image definition](deploy/proof/Dockerfile) supports the one-second proof in issue 39. It is separate from the simulated preview. To inspect the build inputs with Git and Python 3.12, start at the reviewed checkout root and choose a new directory.
+
+```sh
+git fetch origin refs/pull/40/head
+python -B tools/stage_proof_image.py ../proof-context
+```
+
+Compare the printed commit with the revision under review. The script takes committed files from HEAD and the hash-checked storyboard from draft 40. It refuses an existing destination. Use only that new directory as the build context. Never send the checkout, your ComfyUI installation or model files to a builder.
+
+Staging does not build the image or contact Modal. See the [image review notes](deploy/proof/README.md) for dependency pins, launch boundaries and outstanding checks.
