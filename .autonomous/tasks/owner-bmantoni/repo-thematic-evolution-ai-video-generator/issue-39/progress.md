@@ -1,12 +1,12 @@
 # bmantoni/thematic-evolution-ai-video-generator #39
 
-**BLOCKED** · Revision 24 · 2026-12-16T00:11:27.585862+00:00
+**BLOCKED** · Revision 25 · 2026-12-16T00:18:49.125736+00:00
 
 Branch task/issue-39 · PR 40
 
-Latest activity — steer_record
+Latest activity — steer_restore
 
-Next — Review the planning conversation. Execution remains closed.
+Next — Review the requested change. Execution remains blocked.
 
 Attention — Review the requested changes on the draft.
 
@@ -48,12 +48,13 @@ Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions
 
 Execution scope unchanged.
 
-- Is the Hugging Face secret named huggingface in visualizer-dev with the key HF_TOKEN? Please share only its setup status. **unclear**
-- Is the visualizer-dev Modal environment ready with a dedicated service user restricted to it? **unclear**
-- Are MODAL_TOKEN_ID and MODAL_TOKEN_SECRET configured in the main-only modal-dev GitHub environment? **unclear**
-- Should we proceed with local workflow preparation under these limits, keeping downloads, remote builds, deployment, GPU use and publication subject to separate approval? **unclear**
+- Is the Hugging Face secret named huggingface in visualizer-dev with the key HF_TOKEN? Please share only its setup status. **yes**
+- Is the visualizer-dev Modal environment ready with a dedicated service user restricted to it? **no**
+- Are MODAL_TOKEN_ID and MODAL_TOKEN_SECRET configured in the main-only modal-dev GitHub environment? **yes**
+- Should we proceed with local workflow preparation under these limits, keeping downloads, remote builds, deployment, GPU use and publication subject to separate approval? **yes**
 
 ## Decisions
 
 - Comment 7731398097 · Review proposed plan from run 49504434152. What should change? — Approved milestones 1–3 at 56911353760a7021958191eaffd54ac1d579b707
 - Comment 7754200902 · Planning question 7754118548 — revise
+- Comment 7754200902 · Reviewed correction — Answers restored. Revision review still required.

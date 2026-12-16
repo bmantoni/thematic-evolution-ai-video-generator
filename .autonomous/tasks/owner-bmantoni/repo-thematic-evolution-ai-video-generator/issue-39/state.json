@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "f01a9e599b175e67c13980ce375936e30693812370ac633af2b494951c8b0e08",
+  "checksum": "6c1035bb4476ed586846c7af42c54c90c0870d6a392183754969c5741772d4bb",
   "events": [
     {
       "at": "2026-12-15T09:07:23.776021+00:00",
@@ -302,6 +302,22 @@
         }
       },
       "next": "Review the planning conversation. Execution remains closed."
+    },
+    {
+      "at": "2026-12-16T00:18:49.125736+00:00",
+      "action": "steer_restore",
+      "data": {
+        "parent": "9d71df05ba2ae474b84a7f2469fc0a0abb775913",
+        "run": 49680833740,
+        "comment": 7754200902,
+        "answers": [
+          "yes",
+          "no",
+          "yes",
+          "yes"
+        ]
+      },
+      "next": "Review the requested change. Execution remains blocked."
     }
   ],
   "state": {
@@ -435,6 +451,11 @@
         "comment": 7754200902,
         "question": "Planning question 7754118548",
         "decision": "revise"
+      },
+      {
+        "comment": 7754200902,
+        "question": "Reviewed correction",
+        "decision": "Answers restored. Revision review still required."
       }
     ],
     "processed": [
@@ -444,10 +465,10 @@
     "pending": "Review the requested changes on the draft.",
     "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 24,
-    "activity": "steer_record",
-    "updated": "2026-12-16T00:11:27.585862+00:00",
-    "next": "Review the planning conversation. Execution remains closed.",
+    "revision": 25,
+    "activity": "steer_restore",
+    "updated": "2026-12-16T00:18:49.125736+00:00",
+    "next": "Review the requested change. Execution remains blocked.",
     "plan_review": {
       "comment": 7731398097,
       "head": "56911353760a7021958191eaffd54ac1d579b707",
@@ -520,10 +541,10 @@
         }
       ],
       "answers": [
-        "unclear",
-        "unclear",
-        "unclear",
-        "unclear"
+        "yes",
+        "no",
+        "yes",
+        "yes"
       ]
     }
   }
