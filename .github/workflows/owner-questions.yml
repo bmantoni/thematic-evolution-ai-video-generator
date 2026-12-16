@@ -2,8 +2,8 @@ name: Owner questions for the local proof
 on:
   workflow_dispatch:
     inputs:
-      enable:
-        description: Ask on PR 40 and enable up to two paid interpretations within 24 hours
+      restore:
+        description: Restore reviewed PR 40 answers from run 49680833740 without another paid call
         type: boolean
         required: true
         default: false
@@ -15,7 +15,7 @@ jobs:
     if: >-
       github.run_attempt == 1 && github.ref == 'refs/heads/main' &&
       github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
-      ((github.event_name == 'workflow_dispatch' && inputs.enable) ||
+      ((github.event_name == 'workflow_dispatch' && inputs.restore) ||
        (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
         github.event.issue.number == 40 && github.event.comment.author_association == 'OWNER' &&
         !startsWith(github.event.comment.body, '/')))
@@ -26,6 +26,6 @@ jobs:
       contents: write
       issues: read
       pull-requests: write
-    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-consultation.yml@750260d0a826875810523c824efca0f76d66b7e3
+    uses: bmantoni/autonomous-engineering/.github/workflows/reusable-consultation.yml@f7e600e551042436898ee234f7055f3b2b39d2d1
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
