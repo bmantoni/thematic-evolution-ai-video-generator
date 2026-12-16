@@ -604,3 +604,5 @@ python -B tools/private_render.py plan
 ```
 
 The [manual rehearsal](.github/workflows/rehearse-render.yml) requires separate approval. It starts ComfyUI on CPU in the verified image, checks that the graph nodes and models are discoverable over loopback, and writes a small receipt to separate output storage. The workflow has no GPU mode. See the [private render runbook](deploy/proof/README.md#private-render-rehearsal) for the time limits and evidence to review.
+
+The [GPU proof](.github/workflows/render-proof.yml) requires separate authorization for one L40S. It uses the rehearsed engine at `feedc8f` even if main has moved. See the [dispatch and verification instructions](deploy/proof/README.md#private-gpu-proof). The one-second preview stays on private Modal storage pending review.

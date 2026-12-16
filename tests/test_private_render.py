@@ -2,12 +2,14 @@ import errno
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
 from tools import private_render as client
+from tools.verify_proof_video import decode
 
 job = client.job
 HEAD = "a" * 40
@@ -31,12 +33,12 @@ class PrivateRender(unittest.TestCase):
         with patch.dict(sys.modules, modal=None), patch.object(sys, "argv", ["script", "plan"]), patch("builtins.print"):
             client.main({})
         plan = client.plan()
-        self.assertFalse(plan["gpu_dispatch_enabled"])
-        self.assertEqual(plan["proposed_gpu"]["gpu"], "L40S")
-        self.assertEqual(plan["proposed_gpu"]["timeout"], 900)
+        self.assertTrue(plan["gpu_dispatch_enabled"])
+        self.assertEqual(plan["gpu_proof"]["gpu"], "L40S")
+        self.assertEqual(plan["gpu_proof"]["timeout"], 900)
         self.assertEqual(plan["rehearsal"]["timeout"], 360)
         self.assertEqual(plan["server"], "127.0.0.1:8188")
-        with patch.object(sys, "argv", ["script", "render"]), self.assertRaises(ValueError):
+        with patch.object(sys, "argv", ["script", "unknown"]), self.assertRaises(ValueError):
             client.main({})
 
     def test_owner_gate(self):
@@ -95,6 +97,96 @@ class PrivateRender(unittest.TestCase):
         self.outputs.read_file.return_value = [job.evidence("123", HEAD)]
         with self.assertRaises(ValueError):
             client.run(self.sdk, RUN, HEAD)
+
+    def test_gpu_requires_its_own_approval(self):
+        env = dict(GITHUB_REPOSITORY="bmantoni/thematic-evolution-ai-video-generator",
+                   GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
+                   GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
+                   GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=HEAD, MODAL_ENVIRONMENT="visualizer-dev",
+                   MODAL_TOKEN_ID="id", MODAL_TOKEN_SECRET="secret", GITHUB_RUN_ID=RUN)
+        gpu = dict(reviewed_sha=HEAD, bounds_confirmed="true", approve_gpu="true")
+        client.authorize(env, gpu, HEAD, gpu=True)
+        with self.assertRaises(ValueError):
+            client.authorize(env, gpu, HEAD)
+        for fields in (env, gpu):
+            for key in fields:
+                with patch.dict(fields, {key: ""}), self.assertRaises(ValueError):
+                    client.authorize(env, gpu, HEAD, gpu=True)
+        with self.assertRaises(ValueError):
+            client.authorize(env, dict(reviewed_sha=HEAD, bounds_confirmed="true",
+                                       approve_rehearsal="true"), HEAD, gpu=True)
+        workflow = (client.ROOT / ".github/workflows/render-proof.yml").read_text()
+        for guard in ("github.run_attempt == 1", "inputs.approve_gpu && inputs.bounds_confirmed",
+                      "github.sha == inputs.reviewed_sha", "group: engineering-issue-39",
+                      "environment: modal-dev", "tools/private_render.py render",
+                      "tools/verify_proof_video.py"):
+            self.assertIn(guard, workflow)
+        self.assertEqual(workflow.count("default: false"), 2)
+
+    def test_one_gpu_and_bound_results(self):
+        video = b"video"
+        with patch.dict(job.INPUTS, {job.BOARD: hashlib.sha256(b"board").hexdigest()}):
+            self.outputs.read_file.side_effect = [[b"board"], [video], [job.manifest(RUN, HEAD, video)]]
+            self.assertEqual(client.run(self.sdk, RUN, HEAD, gpu=True), video)
+            for wrong in (job.manifest("123", HEAD, video), job.manifest(RUN, HEAD, b"changed")):
+                self.outputs.read_file.side_effect = [[b"board"], [video], [wrong]]
+                with self.assertRaises(ValueError):
+                    client.retrieve(self.outputs, RUN, HEAD)
+            self.outputs.read_file.side_effect = [[b"board"], [b"vi", b"deo"]]
+            with patch.object(job, "MAX_VIDEO", 4), self.assertRaises(ValueError):
+                client.retrieve(self.outputs, RUN, HEAD)
+        self.sdk.Sandbox.create.assert_called_once()
+        call = self.sdk.Sandbox.create.call_args
+        self.assertEqual(call.args[-3:], ("render", RUN, HEAD))
+        self.assertTrue(call.kwargs["block_network"])
+        self.assertEqual((call.kwargs["gpu"], call.kwargs["timeout"]), ("L40S", 900))
+        self.models.with_mount_options.assert_called_once_with(read_only=True)
+        self.sdk.Image.from_id.assert_called_once_with("im-EouecHAZtLWCcWvbNoapQX")
+
+    def test_require_cuda_before_render_and_stop_on_failure(self):
+        for primary in ("cpu", "cuda"):
+            with (patch.object(job.subprocess, "Popen") as launch,
+                  patch.object(job, "build_opener") as opener,
+                  patch.object(job, "render_preview", side_effect=job.Failure(49)) as render,
+                  self.assertRaises(job.Failure) as caught):
+                launch.return_value.poll.return_value = None
+                read = opener.return_value.open.return_value.__enter__.return_value.read
+                read.side_effect = [b"{}", json.dumps({"devices": [{"type": primary}]})]
+                job.check_server({}, gpu=True)
+            self.assertNotIn("--cpu", launch.call_args.args[0])
+            self.assertEqual(caught.exception.args, (49 if primary == "cuda" else 48,))
+            self.assertEqual(render.call_count, int(primary == "cuda"))
+            launch.return_value.terminate.assert_called_once()
+
+    def test_renderer_timeout_no_retry(self):
+        with (patch.object(job.subprocess, "run", side_effect=subprocess.TimeoutExpired("engine", 600)) as call,
+              self.assertRaises(job.Failure) as caught):
+            job.render_preview()
+        self.assertEqual(caught.exception.args, (49,))
+        call.assert_called_once()
+        self.assertEqual(call.call_args.kwargs["timeout"], 600)
+        self.assertEqual(call.call_args.kwargs["cwd"], job.PROOF)
+        self.assertIn(job.BOARD, call.call_args.args[0])
+
+    def test_decode_rejects_short_stream_and_wrong_dimensions(self):
+        stream = dict(codec_name="h264", width=1024, height=576, avg_frame_rate="24/1",
+                      nb_frames="24", duration="1")
+        for width, pixels in [(1024, bytes(69)), (512, bytes(72))]:
+            data = json.dumps({"streams": [dict(stream, width=width)]})
+            with patch.object(subprocess, "check_output", side_effect=[data, pixels]), self.assertRaises(ValueError):
+                decode("preview.mp4")
+
+    def test_exact_frame_set(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "preview.mp4").write_bytes(b"mp4")
+            for i in range(5):
+                (root / f"frame_{i:06}.png").write_bytes(b"frame")
+                if i == 3:
+                    self.assertEqual(job.collect_preview(root), b"mp4")
+                else:
+                    with self.assertRaises(job.Failure):
+                        job.collect_preview(root)
 
     def test_dispatch(self):
         text = (client.ROOT / ".github/workflows/rehearse-render.yml").read_text()
@@ -176,10 +268,10 @@ class Rehearsal(unittest.TestCase):
         with (tempfile.TemporaryDirectory() as tmp, patch.object(job, "OUTPUT_ROOT", Path(tmp)),
               patch.object(job, "PROOF", client.ROOT), patch.object(job, "check_inputs"),
               patch.object(job, "check_server") as check, patch.object(job.subprocess, "run") as sync):
-            job.rehearse(RUN, HEAD)
+            job.execute("rehearse", RUN, HEAD)
             self.assertEqual((Path(tmp) / job.job_id(RUN) / "rehearsal.json").read_bytes(),
                              job.evidence(RUN, HEAD))
             with self.assertRaises(job.Failure):
-                job.rehearse(RUN, HEAD)
+                job.execute("rehearse", RUN, HEAD)
             check.assert_called_once()
             sync.assert_called_once()

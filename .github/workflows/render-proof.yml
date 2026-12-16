@@ -1,0 +1,56 @@
+name: Render four FLUX frames on GPU
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full reviewed main SHA
+        type: string
+        required: true
+      bounds_confirmed:
+        description: I verified the spending and time controls for one L40S for at most 900 seconds and output storage
+        type: boolean
+        required: true
+        default: false
+      approve_gpu:
+        description: Authorize one private four-frame GPU render in visualizer-dev without retry
+        type: boolean
+        required: true
+        default: false
+permissions: {}
+concurrency:
+  group: engineering-issue-39
+  cancel-in-progress: false
+jobs:
+  render:
+    if: >-
+      github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      github.actor == 'bmantoni' && github.triggering_actor == 'bmantoni' &&
+      inputs.approve_gpu && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
+    environment: modal-dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install the locked Modal client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+          python3 -m venv "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/bin/python" -m pip install --only-binary=:all: --require-hashes -r deploy/proof/builder.lock
+      - name: Render once and retrieve the private proof
+        timeout-minutes: 19
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          MODAL_ENVIRONMENT: visualizer-dev
+        run: |
+          "$RUNNER_TEMP/client/bin/python" -B tools/private_render.py render
+      - name: Decode and verify the private preview without Modal credentials
+        timeout-minutes: 1
+        run: python3 -B tools/verify_proof_video.py
