@@ -272,3 +272,9 @@ The owner confirmed license acceptance and reported configuring a Hugging Face s
 ### Planning reply corrections
 
 Issue #39, run 49680833740. The owner confirmed the Hugging Face setup, both GitHub secrets and local preparation. The Modal key has account-wide access. The writer lost the four answers when recording revise. The correction preserves that history and records yes, no, yes, yes. No remote execution was approved.
+
+### Issue 39 runner preparation
+
+Revision 25 restored the four answers without another paid interpretation. The owner accepted the account-wide Modal key for now. The runner check needs no such key. Keep the historical negative answer about a restricted user visible.
+
+Using main 3148f56 and draft 0795e0a as data, the local fixture verified seed 12345, four recursive inputs and six repeats each. FFmpeg decoded 24 H.264 frames at 24 FPS, 1024x576 over one second. Both hashes matched tools/check_proof.py. All 40 tests passed with a shorter Windows temporary path. The new runner workflow and real inference remain untested remotely.
