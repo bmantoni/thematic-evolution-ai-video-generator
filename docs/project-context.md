@@ -91,3 +91,7 @@ The [owner reply](https://github.com/bmantoni/thematic-evolution-ai-video-genera
 ### Direct model sourcing
 
 The reviewed local file hashes establish the expected content. The private proof will source FLUX.1-dev and ae from black-forest-labs/FLUX.1-dev and both encoders from comfyanonymous/flux_text_encoders. The immutable revisions, sizes, SHA-256 hashes and ComfyUI destination folders are in .engineering/model-sources.json. Use a separate CPU provisioning step with a private model Volume. Keep the token out of GitHub, images, logs and render jobs. Download authorization and access verification remain pending.
+
+### Headless image for issue 39
+
+The [offline runner proof](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49683204963) matched the local fixture. The next image is defined in deploy/proof and staged with tools/stage_proof_image.py. The existing .engineering/Dockerfile still serves only the simulated worker. The new build checks source integrity, dependency imports, the H.264 encoder and storyboard dry run without starting ComfyUI. A future worker must start the loopback server explicitly. Keep its private model mount separate from job outputs. Remote building, authenticated transfer, deployment and GPU use remain separate approval gates.

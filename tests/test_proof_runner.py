@@ -9,7 +9,7 @@ class ProofRunner(unittest.TestCase):
     def test_reject_changed_inputs_before_render(self):
         image = Mock()
         image.read_bytes.return_value = b"changed"
-        with patch.object(proof, "verify") as render:
+        with patch("tools.verify_recursive_preview.verify") as render:
             with self.assertRaisesRegex(ValueError, "Storyboard"):
                 proof.check_proof(b'{"start_image":"../untrusted"}', image)
             image.read_bytes.assert_not_called()

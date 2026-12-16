@@ -6,11 +6,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-if __package__:
-    from .verify_recursive_preview import verify
-else:
-    from verify_recursive_preview import verify
-
 DRAFT = "0795e0a31520e5b4615867ee2566aa26f4e391c2"
 BOARD = "b6b32016d697d637ce335963d8bf67b40232765b836811bb138065963127fa71"
 STARTER = "8f4863ab74ce7169e433311592c3b3e4f31f8c774c453d6f0ec570d6526a9263"
@@ -22,6 +17,10 @@ def check_proof(raw, image=IMAGE):
         raise ValueError("Storyboard differs from the reviewed draft")
     if hashlib.sha256(image.read_bytes()).hexdigest() != STARTER:
         raise ValueError("Starter differs from the reviewed image")
+    if __package__:
+        from .verify_recursive_preview import verify
+    else:
+        from verify_recursive_preview import verify
     result = verify(json.loads(raw))
     return dict(result, storyboard_sha256=BOARD, starter_sha256=STARTER)
 
