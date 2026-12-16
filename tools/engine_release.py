@@ -1,0 +1,132 @@
+"""Owner-dispatched release preparation, verification, atomic publication and render binding."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools import build_proof as build, engine_registry as registry, private_render as client
+
+job = client.job
+
+
+def authorize(env, inputs, operation):
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    run = env["GITHUB_RUN_ID"]
+    job.evidence(run, head)
+    expected = dict(GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
+                    GITHUB_REPOSITORY=build.REPOSITORY, GITHUB_EVENT_NAME="workflow_dispatch",
+                    GITHUB_RUN_ATTEMPT="1", GITHUB_REF="refs/heads/main", GITHUB_SHA=head)
+    approval = "approve_render" if operation in ("bind", "render") else "approve_deploy"
+    target = inputs["target"]
+    if (any(env.get(k) != value for k, value in expected.items())
+            or inputs != {"reviewed_sha": head, approval: "true", "bounds_confirmed": "true",
+                          "target": target} or not target):
+        raise ValueError("Unapproved release operation")
+    if operation in ("build", "rehearse", "render"):
+        if (env.get("MODAL_ENVIRONMENT") != job.ENVIRONMENT
+                or not all(env.get(k, "").strip() for k in ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET"))):
+            raise ValueError("Invalid Modal environment")
+    return head, run, target
+
+
+def emit(env, key, value):
+    with Path(env["GITHUB_OUTPUT"]).open("a", encoding="utf8") as out:
+        print(key + "=" + json.dumps(value, sort_keys=True, separators=(",", ":")), file=out)
+
+
+def prepare(temp, head, target):
+    inventory = json.loads((ROOT / ".engineering/model-sources.json").read_bytes())
+    if registry.digest(inventory) != job.RECEIPT:
+        raise ValueError("Incompatible model inventory")
+    base, state = registry.read(bootstrap=target in ("build", "baseline"))
+    if target == "build":
+        root = temp / "proof-context"
+        if build.staging.stage(root, storyboard=temp / "storyboard.json") != head:
+            raise ValueError("Unexpected checkout")
+        files = build.file_hashes(root)
+        graph = "flux-fp16-image-to-image.json"
+        if files[graph] != registry.BASELINE["files"][graph]:
+            raise ValueError("Unreviewed model graph")
+        return dict(base=base, context=registry.digest(files))
+    release = registry.BASELINE if target == "baseline" else registry.resolve(state, target)
+    return dict(base=base, release=release)
+
+
+def candidate(env, temp, head, prepared):
+    root = temp / "proof-context"
+    image = build.build(root, dict(env, CONTEXT_SHA256=prepared["context"]))
+    release = dict(engine=head, image=image, files=build.file_hashes(root),
+                   context=prepared["context"], inventory=job.RECEIPT, models=job.MODELS)
+    registry.validate(release)
+    return release
+
+
+def rehearse(modal, release, head, run):
+    selection = dict(release=release, pin=registry.binding(release, run), resume=None)
+    with job.selected(selection):
+        client.run(modal, run, head)
+    return release
+
+
+def publish(verified, target, head):
+    base, state = registry.read(bootstrap=verified["base"] == "empty")
+    if base != verified["base"]:
+        raise ValueError("Registry advanced during verification")
+    release = verified["release"]
+    if target == "build":
+        if release["engine"] != head:
+            raise ValueError("Candidate revision mismatch")
+    elif release != (registry.BASELINE if target == "baseline" else registry.resolve(state, target)):
+        raise ValueError("Rollback target changed")
+    updated = registry.promote(state, release)
+    registry.publish(base, updated, "Promote engine " + updated["default"])
+    return updated["default"]
+
+
+def main(operation, env):
+    inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes())["inputs"]
+    head, run, target = authorize(env, inputs, operation)
+    temp = Path(env["RUNNER_TEMP"])
+    if operation == "prepare":
+        emit(env, "prepared", prepare(temp, head, target))
+    elif operation == "build":
+        emit(env, "release", candidate(env, temp, head, json.loads(env["PREPARED"])))
+    elif operation == "rehearse":
+        import modal
+        prepared = json.loads(env["PREPARED"])
+        release = json.loads(env["BUILT"]) if target == "build" else prepared["release"]
+        checked = rehearse(modal, release, head, run)
+        emit(env, "verified", dict(base=prepared["base"], release=checked))
+    elif operation == "publish":
+        verified = json.loads(env["VERIFIED"])
+        key = publish(verified, target, head)
+        with Path(env["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as out:
+            print(f"### Default engine\n\nRelease `{key}`\n\nEngine `{verified['release']['engine']}` "
+                  f"in `{verified['release']['image']}`", file=out)
+    elif operation == "bind":
+        base, state = registry.read()
+        updated, selection = registry.bind(state, run, target)
+        registry.publish(base, updated, "Pin render " + run)
+        emit(env, "selection", selection)
+        print("Pinned release", selection["pin"]["release"])
+    elif operation == "render":
+        import modal
+        selection = json.loads(env["SELECTION"])
+        registry.validate(selection["release"])
+        with job.selected(selection):
+            video = client.run(modal, run, head, gpu=True)
+            job.write_new(temp, "preview.mp4", video)
+    else:
+        raise ValueError("Unknown release operation")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1], os.environ)
+    except job.Failure as error:
+        sys.exit(job.ERRORS.get(error.args[0], "Sandbox stopped unexpectedly"))
+    except Exception as error:
+        sys.exit(f"Engine {sys.argv[1]} failed ({type(error).__name__}). Inspect before any new dispatch.")

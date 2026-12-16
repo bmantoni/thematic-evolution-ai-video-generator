@@ -417,3 +417,9 @@ Multiplying the measured warm mean of 7.13 s by each historical frame count give
 | Luminous Seed | 1,204 | 7 h 35 min | 2 h 23 min |
 
 The app reported $0.12 for 20 generated frames, or about $0.006 per generated frame. Twelve equivalent five-second runs would cost about $1.44 per finished minute at four generated frames per second. A continuous render can spread startup over more frames. These estimates exclude persistent storage and runner charges. Both servers stopped and Modal showed zero live sandboxes. One sample per system leaves future availability and throughput uncertain.
+
+### Issue 59 - Keep deployment independent from a running render
+
+A change to main can arrive between frames or while a checkpoint is paused. We gave each release an identity derived from its manifest and recorded each render's selection before requesting GPU time. The registry uses one ordinary Git push for the release and default. The job with repository write access has no Modal credentials.
+
+The reconstructed baseline context matched the original build digest. A temporary Git remote rejected a competing promotion after a render recorded its binding. An offline fixture interrupted generation after two checkpoints, promoted a different default and restored the original binding to finish the remaining two frames. This tests the handoff locally. Live deployment and rollback remain to be verified.

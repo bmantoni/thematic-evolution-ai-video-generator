@@ -1,4 +1,5 @@
 """Issue 39 sandbox boundary. CPU discovery, fixed GPU proof or matched benchmark."""
+from contextlib import contextmanager
 import errno
 import hashlib
 import json
@@ -44,7 +45,8 @@ ERRORS = {40: "Image input mismatch", 41: "Model receipt or files differ",
           44: "ComfyUI readiness timeout", 45: "Missing graph nodes or model choices",
           46: "Output reservation or sync failed", 47: "Sandbox setup failed",
           48: "CUDA primary device not confirmed", 49: "Render exceeded ten minutes",
-          50: "Recursive renderer failed", 51: "Missing frames or invalid preview size"}
+          50: "Recursive renderer failed", 51: "Missing frames or invalid preview size",
+          52: "Checkpoint missing, changed or incompatible"}
 
 
 class Failure(Exception):
@@ -55,6 +57,71 @@ def job_id(run):
     if not re.fullmatch("[1-9][0-9]{0,19}", run):
         raise ValueError("Invalid Actions run ID")
     return "issue-39-" + run
+
+
+SELECTION = None
+
+
+def identity(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+@contextmanager
+def selected(config):
+    """Scope the pins to one invocation in the runner or its single worker."""
+    global ENGINE, IMAGE, INPUTS, SELECTION
+    if config is None:
+        yield
+        return
+    release, pin = config["release"], config["pin"]
+    if (pin["release"] != identity(release) or pin["inventory"] != RECEIPT
+            or release["inventory"] != RECEIPT or release["models"] != MODELS
+            or pin["storyboard"] != INPUTS[BOARD] or release["files"][BOARD] != pin["storyboard"]):
+        raise ValueError("Invalid render pins")
+    job_id(pin["root"])
+    if config["resume"] is not None:
+        job_id(config["resume"])
+    previous = ENGINE, IMAGE, INPUTS, SELECTION
+    try:
+        ENGINE, IMAGE, SELECTION = release["engine"], release["image"], config
+        INPUTS = {k: v for k, v in release["files"].items() if k != "Dockerfile"}
+        yield
+    finally:
+        ENGINE, IMAGE, INPUTS, SELECTION = previous
+
+
+def checkpoint_copy(source, destination, pin, *, restore):
+    # Only the fixed four-frame proof's data files can cross the sandbox boundary.
+    required = ["checkpoint.json", "workflow.json", "plan.json", "starter.png", "run_config.json"]
+    names = required.copy()
+    for index in range(4):
+        names.extend([f"frame_{index:06d}.png", f".checkpoint/{index:06d}.json"])
+    if source.is_symlink() or (source / ".checkpoint").is_symlink():
+        raise Failure(52)
+    hashes = {}
+    size = 0
+    destination.mkdir()
+    (destination / ".checkpoint").mkdir()
+    for name in names:
+        path = source / name
+        if path.is_symlink():
+            raise Failure(52)
+        if not path.exists() and name not in required:
+            continue
+        size += path.stat().st_size
+        if not path.is_file() or size > MAX_VIDEO:
+            raise Failure(52)
+        data = path.read_bytes()
+        hashes[name] = hashlib.sha256(data).hexdigest()
+        write_new(destination, name, data)
+    record = json.dumps(dict(pin=pin, files=hashes), sort_keys=True).encode()
+    if restore:
+        saved = source / "binding.json"
+        if (saved.is_symlink() or not saved.is_file() or saved.stat().st_size != len(record)
+                or saved.read_bytes() != record):
+            raise Failure(52)
+    else:
+        write_new(destination, "binding.json", record)
 
 
 def check_inputs(proof, models):
@@ -172,18 +239,29 @@ def timed_render(proof, output, port, *, local=False):
     return stats
 
 
-def render_preview():
-    # Keep checkpoints and ComfyUI intermediates on disposable local storage.
+def render_preview(directory=None):
+    # The renderer needs local hard links. Copy only sealed checkpoints to the Volume.
     output = Path("/work/proof")
+    resume = SELECTION and SELECTION["resume"]
+    if resume:
+        source = OUTPUT_ROOT / job_id(resume)
+        if source.is_symlink():
+            raise Failure(52)
+        checkpoint_copy(source / "checkpoint", output, SELECTION["pin"], restore=True)
     try:
         subprocess.run([sys.executable, "chain_flux.py", "--storyboard", BOARD,
-                        "--output", str(output), "--server", f"http://{HOST}:{PORT}"],
+                        "--output", str(output), "--server", f"http://{HOST}:{PORT}",
+                        *(["--resume"] if resume else [])],
                        cwd=PROOF, timeout=RENDER, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     except subprocess.TimeoutExpired as error:
         raise Failure(49) from error
     except subprocess.CalledProcessError as error:
         raise Failure(50) from error
+    finally:
+        if SELECTION and (output / "checkpoint.json").is_file():
+            checkpoint_copy(output, directory / "checkpoint", SELECTION["pin"], restore=False)
+            subprocess.run(["sync", str(OUTPUT_ROOT)], check=True, timeout=30)
     return collect_preview(output)
 
 
@@ -212,7 +290,7 @@ def write_new(directory, name, data):
         stream.write(data)
 
 
-def check_server(graph, *, gpu=False, timing=None):
+def check_server(graph, *, gpu=False, timing=None, directory=None):
     deadline = time.monotonic() + STARTUP
     opener = build_opener(ProxyHandler({}))
     command = [sys.executable, "main.py", *([] if gpu else ["--cpu"]), "--listen", HOST, "--port", str(PORT),
@@ -245,7 +323,7 @@ def check_server(graph, *, gpu=False, timing=None):
                     output = Path("/work/proof")
                     timing.update(timed_render(PROOF, output, PORT))
                     return collect_preview(output, 20)
-                return render_preview()
+                return render_preview(directory)
             return
         raise Failure(44)
     finally:
@@ -261,9 +339,11 @@ def check_server(graph, *, gpu=False, timing=None):
 def evidence(run, revision):
     if not re.fullmatch("[a-f0-9]{40}", revision):
         raise ValueError("Invalid revision")
-    return json.dumps(dict(job=job_id(run), revision=revision, image=IMAGE,
-                           receipt=RECEIPT, mode="cpu-rehearsal", endpoint="loopback",
-                           discovery="passed"), sort_keys=True).encode()
+    record = dict(job=job_id(run), revision=revision, image=IMAGE, receipt=RECEIPT,
+                  mode="cpu-rehearsal", endpoint="loopback", discovery="passed")
+    if SELECTION:
+        record.update(pin=SELECTION["pin"], resume=SELECTION["resume"])
+    return json.dumps(record, sort_keys=True).encode()
 
 
 def execute(mode, run, revision):
@@ -279,7 +359,7 @@ def execute(mode, run, revision):
     except OSError as error:
         raise Failure(46) from error
     graph = json.loads((PROOF / "flux-fp16-image-to-image.json").read_text())
-    video = check_server(graph, gpu=mode != "rehearse", timing=timing)
+    video = check_server(graph, gpu=mode != "rehearse", timing=timing, directory=directory)
     storage_start = time.monotonic()
     try:
         if mode != "rehearse":
@@ -301,7 +381,10 @@ def execute(mode, run, revision):
 
 if __name__ == "__main__":
     try:
-        execute(*sys.argv[1:])
+        if len(sys.argv) not in (4, 5):
+            raise ValueError("Incorrect worker arguments")
+        with selected(json.loads(sys.argv[4]) if len(sys.argv) == 5 else None):
+            execute(*sys.argv[1:4])
     except Failure as error:
         sys.exit(error.args[0])
     except Exception:

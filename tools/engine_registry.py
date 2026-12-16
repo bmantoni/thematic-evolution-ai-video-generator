@@ -1,0 +1,111 @@
+"""Content-addressed engine releases and immutable render bindings on a data-only branch."""
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+from deploy.proof import render_job as job
+from tools import stage_proof_image as staging
+
+BRANCH = "refs/heads/engine-releases"
+BASELINE = json.loads((Path(__file__).resolve().parents[1] / "deploy/proof/baseline.json").read_bytes())
+FILES = set(staging.DEFINITION) | set(staging.RENDERER) | {staging.STORYBOARD}
+BOARD = BASELINE["files"][job.BOARD]
+
+
+def encode(value):
+    return json.dumps(value, sort_keys=True, allow_nan=False).encode()
+
+
+def digest(value):
+    return hashlib.sha256(encode(value)).hexdigest()
+
+
+def validate(release):
+    files = release["files"]
+    if (set(release) != {"engine", "image", "files", "context", "models", "inventory"}
+            or not re.fullmatch("[0-9a-f]{40}", release["engine"])
+            or not re.fullmatch("im-[a-zA-Z0-9_-]+", release["image"])
+            or release["models"] != job.MODELS or release["inventory"] != job.RECEIPT
+            or (release != BASELINE and set(files) != FILES)
+            or any(not re.fullmatch("[0-9a-f]{64}", h) for h in files.values())
+            or release["context"] != digest(files)
+            or files[job.BOARD] != staging.BOARD or files["samples/seed1.png"] != staging.STARTER
+            or files["flux-fp16-image-to-image.json"] != BASELINE["files"]["flux-fp16-image-to-image.json"]):
+        raise ValueError("Invalid or incompatible engine release")
+    return digest(release)
+
+
+def resolve(state, selector):
+    key = state["default"] if selector == "default" else selector
+    release = state["releases"].get(key)
+    if release is None or validate(release) != key:
+        raise ValueError("Missing or changed release")
+    return release
+
+
+def promote(state, release):
+    key = validate(release)
+    return dict(state, default=key, releases={**state["releases"], key: release})
+
+
+def initial():
+    return promote(dict(releases={}, pins={}), BASELINE)
+
+
+def bind(state, run, selection):
+    job.job_id(run)
+    if run in state["pins"]:
+        raise ValueError("Run already bound")
+    action, sep, source = selection.partition(":")
+    if sep:
+        if action not in ("resume", "retry"):
+            raise ValueError("Unknown continuation")
+        job.job_id(source)
+        previous = state["pins"][source]
+        release = resolve(state, previous["release"])
+        root = previous["root"]
+        if previous != binding(release, root) or state["pins"][root] != previous:
+            raise ValueError("Inconsistent prior binding")
+    else:
+        release = resolve(state, selection)
+        root = run
+    pin = binding(release, root)
+    updated = dict(state, pins={**state["pins"], run: pin})
+    return updated, dict(release=release, pin=pin, resume=source if action == "resume" and sep else None)
+
+
+def binding(release, root):
+    job.job_id(root)
+    return dict(root=root, release=validate(release), storyboard=BOARD, inventory=job.RECEIPT)
+
+
+def git(*args, data=None):
+    # Never check out or execute files from the registry. Only Actions supplies GH_TOKEN.
+    cmd = ["git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
+           "-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+           *args]
+    return subprocess.run(cmd, input=data, stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+
+
+def read(*, bootstrap=False):
+    if not git("ls-remote", "origin", BRANCH):
+        if not bootstrap:
+            raise ValueError("Deploy Engine must initialize the registry first")
+        return "empty", initial()
+    git("fetch", "--no-tags", "origin", BRANCH)
+    base = git("rev-parse", "FETCH_HEAD")
+    state = json.loads(git("show", base + ":registry.json"))
+    resolve(state, "default")
+    return base, state
+
+
+def publish(base, state, message):
+    # One ordinary fast-forward push. Competing writers produce sibling commits.
+    blob = git("hash-object", "-w", "--stdin", data=encode(state) + b"\n")
+    tree = git("mktree", data=f"100644 blob {blob}\tregistry.json\n".encode())
+    parents = [] if base == "empty" else ["-p", base]
+    commit = git("commit-tree", tree, *parents, "-m", message)
+    git("push", "origin", commit + ":" + BRANCH)
+    return commit

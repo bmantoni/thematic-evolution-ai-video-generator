@@ -12,7 +12,8 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 DEFINITION = ("Dockerfile", "requirements.in", "requirements.lock",
               "install_comfy.py", "launch_comfy.py")
-RENDERER = ("chain_flux.py", "checkpoint_store.py", "storyboard_timing.py",
+RENDERER = ("precision_feedback.py", "redux_reference.py",
+            "chain_flux.py", "checkpoint_store.py", "storyboard_timing.py",
             "flux-fp16-image-to-image.json", "samples/seed1.png")
 STORYBOARD = "samples/storyboard_modal_proof.json"
 

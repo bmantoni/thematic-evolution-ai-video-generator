@@ -115,10 +115,16 @@ def run(modal, run_id, head, *, gpu=False, benchmark=False):
     app_name = "visualizer-proof-gpu" if gpu else "visualizer-proof-rehearsal"
     if benchmark:
         mode, app_name = "benchmark", "visualizer-proof-benchmark"
+    extra = [json.dumps(job.SELECTION)] if job.SELECTION else []
+    if job.SELECTION and job.SELECTION["resume"]:
+        previous = job.job_id(job.SELECTION["resume"])
+        saved = json.loads(read_bounded(outputs, previous + "/checkpoint/binding.json", 4096))
+        if saved["pin"] != job.SELECTION["pin"]:
+            raise ValueError("Resume pins changed")
     with modal.App(app_name).run(environment_name=job.ENVIRONMENT) as app:
         requested = time.time()
         box = modal.Sandbox.create(
-            "python", "-I", "-c", Path(job.__file__).read_text(encoding="utf8"), mode, run_id, head,
+            "python", "-I", "-c", Path(job.__file__).read_text(encoding="utf8"), mode, run_id, head, *extra,
             app=app, name="visualizer-proof-39", image=image, volumes=mounts,
             block_network=True, **resources(rehearsal=not gpu))
         try:
