@@ -188,6 +188,58 @@ class PrivateRender(unittest.TestCase):
                     with self.assertRaises(job.Failure):
                         job.collect_preview(root)
 
+    def test_separate_benchmark_gate(self):
+        env = dict(GITHUB_REPOSITORY="bmantoni/thematic-evolution-ai-video-generator",
+                   GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
+                   GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
+                   GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=HEAD, MODAL_ENVIRONMENT="visualizer-dev",
+                   MODAL_TOKEN_ID="id", MODAL_TOKEN_SECRET="secret", GITHUB_RUN_ID=RUN)
+        inputs = dict(reviewed_sha=HEAD, bounds_confirmed="true", approve_benchmark="true")
+        client.authorize(env, inputs, HEAD, gpu=True, benchmark=True)
+        with self.assertRaises(ValueError):
+            client.authorize(env, inputs, HEAD, gpu=True)
+        with self.assertRaises(ValueError):
+            client.authorize(env, dict(reviewed_sha=HEAD, bounds_confirmed="true", approve_gpu="true"),
+                             HEAD, gpu=True, benchmark=True)
+        with self.assertRaises(ValueError):
+            client.authorize(dict(env, GITHUB_RUN_ATTEMPT="2"), inputs, HEAD, gpu=True, benchmark=True)
+        text = (client.ROOT / ".github/workflows/benchmark-proof.yml").read_text()
+        for token in ("inputs.approve_benchmark && inputs.bounds_confirmed", "github.run_attempt == 1",
+                      "github.sha == inputs.reviewed_sha", "tools/private_render.py benchmark",
+                      "tools/verify_proof_video.py benchmark", "group: engineering-issue-39"):
+            self.assertIn(token, text)
+
+    def test_benchmark_round_trip(self):
+        board, video = b"board", b"video"
+        digest = hashlib.sha256(board).hexdigest()
+        timings = dict(entry_epoch=100, comfy=5, frames=[1]*20, renderer=22,
+                       encoding=1, storage=1, storyboard_sha256=digest,
+                       video_sha256=hashlib.sha256(video).hexdigest())
+        with patch.object(job, "BENCHMARK_SHA", digest), patch("builtins.print") as report:
+            self.outputs.read_file.side_effect = [[board], [video],
+                [job.manifest(RUN, HEAD, video, benchmark=True)], [json.dumps(timings).encode()]]
+            client.run(self.sdk, RUN, HEAD, gpu=True, benchmark=True)
+            self.assertIn("BENCHMARK_SECONDS", report.call_args.args[0])
+            self.sdk.Sandbox.create.assert_called_once()
+            call = self.sdk.Sandbox.create.call_args
+            self.assertEqual(call.args[-3:], ("benchmark", RUN, HEAD))
+            self.assertEqual((call.kwargs["gpu"], call.kwargs["timeout"]), ("L40S", 900))
+            for bad in (dict(frames=[1]*19), dict(frames=[-1]*20), dict(renderer=10),
+                        dict(video_sha256="wrong"), dict(storyboard_sha256="wrong")):
+                self.outputs.read_file.side_effect = [[json.dumps(dict(timings, **bad)).encode()]]
+                with self.assertRaises(ValueError):
+                    client.read_timing(self.outputs, RUN, video, 99)
+        with self.assertRaises(job.Failure):
+            job.benchmark_board(b"arbitrary")
+
+    def test_benchmark_decode_needs_120_frames(self):
+        data = json.dumps(dict(streams=[dict(codec_name="h264", width=1024, height=576,
+                               avg_frame_rate="24/1", nb_frames="120", duration="5")]))
+        with patch.object(subprocess, "check_output", side_effect=[data, bytes(360)]):
+            decode("video", benchmark=True)
+        with patch.object(subprocess, "check_output", side_effect=[data, bytes(72)]), self.assertRaises(ValueError):
+            decode("video", benchmark=True)
+
     def test_dispatch(self):
         text = (client.ROOT / ".github/workflows/rehearse-render.yml").read_text()
         for guard in ("on:\n  workflow_dispatch:", "github.run_attempt == 1", "contents: read",

@@ -1,4 +1,4 @@
-"""Issue 39 sandbox boundary. CPU discovery or one fixed GPU proof."""
+"""Issue 39 sandbox boundary. CPU discovery, fixed GPU proof or matched benchmark."""
 import errno
 import hashlib
 import json
@@ -21,6 +21,7 @@ PROOF = Path("/opt/proof")
 RECEIPT = "32cdd32121cbf2ad6044dcaa935a108cda2d42eacb1a081f65aada520be608fe"
 ENGINE = "feedc8f310f452ec630162f621d18e3c725b5730"
 BOARD = "samples/storyboard_modal_proof.json"
+BENCHMARK_SHA = "6b6abb8af3a65f290ce4793d19e8c755145ef056eaabb1add565836cec1490b8"
 MAX_VIDEO = 24 * 1024 * 1024
 STARTUP = 300
 RENDER = 600
@@ -102,6 +103,75 @@ def check_nodes(graph, info):
                     raise Failure(45)
 
 
+def benchmark_board(original):
+    if hashlib.sha256(original).hexdigest() != INPUTS[BOARD]:
+        raise Failure(40)
+    data = json.loads(original)
+    data["duration"] = 5
+    board = json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
+    if hashlib.sha256(board).hexdigest() != BENCHMARK_SHA:
+        raise Failure(40)
+    return board
+
+
+# Executed by the same Python interpreter as the renderer, from the pinned image directory.
+# Observe checkpoint boundaries without changing the engine, sampler or polling interval.
+TIMED_ENGINE = """
+import json, sys, time
+import chain_flux as engine
+
+clock = time.perf_counter
+marks = []
+initialize = engine.Checkpoint.initialize
+write = engine.Checkpoint.write_frame
+publish = engine.publish
+
+def begin(self, *args):
+    initialize(self, *args)
+    marks.append(clock())
+
+def frame(self, index, image):
+    write(self, index, image)
+    marks.append(clock())
+    print('Checkpoint', index + 1, round(marks[-1] - marks[-2], 3), flush=True)
+
+def finish(src, dst):
+    publish(src, dst)
+    if dst.name == 'preview.mp4':
+        end = clock()
+        with (dst.parent / 'timing.json').open('x') as f:
+            json.dump(dict(frames=[round(b-a, 6) for a,b in zip(marks, marks[1:])],
+                           encoding=round(end-marks[-1], 6)), f)
+
+engine.Checkpoint.initialize = begin
+engine.Checkpoint.write_frame = frame
+engine.publish = finish
+engine.main()
+"""
+
+
+def timed_render(proof, output, port, *, local=False):
+    board = output.parent / "benchmark.json"
+    write_new(board.parent, board.name, benchmark_board((proof / BOARD).read_bytes()))
+    started = time.monotonic()
+    try:
+        subprocess.run([sys.executable, "-B", "-c", TIMED_ENGINE, "--storyboard", str(board),
+                        "--output", str(output), "--server", f"http://{HOST}:{port}"],
+                       cwd=proof, timeout=1200 if local else RENDER, check=True,
+                       stdout=None if local else subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    except subprocess.TimeoutExpired as error:
+        raise Failure(49) from error
+    except subprocess.CalledProcessError as error:
+        raise Failure(50) from error
+    elapsed = time.monotonic() - started
+    stats = json.loads((output / "timing.json").read_bytes())
+    if len(stats["frames"]) != 20:
+        raise Failure(51)
+    stats["renderer"] = round(elapsed, 6)
+    stats["storyboard_sha256"] = hashlib.sha256(board.read_bytes()).hexdigest()
+    return stats
+
+
 def render_preview():
     # Keep checkpoints and ComfyUI intermediates on disposable local storage.
     output = Path("/work/proof")
@@ -117,21 +187,23 @@ def render_preview():
     return collect_preview(output)
 
 
-def collect_preview(output):
+def collect_preview(output, count=4):
     frames = sorted(output.glob("frame_*.png"))
     preview = output / "preview.mp4"
-    if ([p.name for p in frames] != [f"frame_{i:06}.png" for i in range(4)]
+    if ([p.name for p in frames] != [f"frame_{i:06}.png" for i in range(count)]
             or any(not p.is_file() or not p.stat().st_size for p in frames)
             or not preview.is_file() or not 0 < preview.stat().st_size <= MAX_VIDEO):
         raise Failure(51)
     return preview.read_bytes()
 
 
-def manifest(run, revision, video):
+def manifest(run, revision, video, *, benchmark=False):
     record = json.loads(evidence(run, revision))
     record.update(mode="gpu-proof", engine=ENGINE, inputs=INPUTS, generated=4,
                   device="cuda", seed=12345, video_bytes=len(video),
                   video_sha256=hashlib.sha256(video).hexdigest())
+    if benchmark:
+        record.update(mode="benchmark", generated=20, storyboard_sha256=BENCHMARK_SHA)
     return json.dumps(record, sort_keys=True).encode()
 
 
@@ -140,7 +212,7 @@ def write_new(directory, name, data):
         stream.write(data)
 
 
-def check_server(graph, *, gpu=False):
+def check_server(graph, *, gpu=False, timing=None):
     deadline = time.monotonic() + STARTUP
     opener = build_opener(ProxyHandler({}))
     command = [sys.executable, "main.py", *([] if gpu else ["--cpu"]), "--listen", HOST, "--port", str(PORT),
@@ -168,6 +240,11 @@ def check_server(graph, *, gpu=False):
                     raise Failure(48)
                 if time.monotonic() >= deadline:
                     raise Failure(44)
+                if timing is not None:
+                    timing["comfy"] = round(time.monotonic() - (deadline - STARTUP), 6)
+                    output = Path("/work/proof")
+                    timing.update(timed_render(PROOF, output, PORT))
+                    return collect_preview(output, 20)
                 return render_preview()
             return
         raise Failure(44)
@@ -190,7 +267,9 @@ def evidence(run, revision):
 
 
 def execute(mode, run, revision):
-    if mode not in ("rehearse", "render"):
+    benchmark = mode == "benchmark"
+    timing = {"entry_epoch": time.time()} if benchmark else None
+    if mode not in ("rehearse", "render", "benchmark"):
         raise ValueError("Unknown mode")
     record = evidence(run, revision)
     check_inputs(PROOF, MODEL_ROOT)
@@ -200,15 +279,22 @@ def execute(mode, run, revision):
     except OSError as error:
         raise Failure(46) from error
     graph = json.loads((PROOF / "flux-fp16-image-to-image.json").read_text())
-    video = check_server(graph, gpu=mode == "render")
+    video = check_server(graph, gpu=mode != "rehearse", timing=timing)
+    storage_start = time.monotonic()
     try:
-        if mode == "render":
+        if mode != "rehearse":
             write_new(directory, "preview.mp4", video)
-            write_new(directory, "storyboard.json", (PROOF / BOARD).read_bytes())
-            write_new(directory, "manifest.json", manifest(run, revision, video))
+            board = (PROOF / BOARD).read_bytes()
+            write_new(directory, "storyboard.json", benchmark_board(board) if benchmark else board)
+            write_new(directory, "manifest.json", manifest(run, revision, video, benchmark=benchmark))
         else:
             write_new(directory, "rehearsal.json", record)
         subprocess.run(["sync", str(OUTPUT_ROOT)], check=True, timeout=30)
+        if benchmark:
+            timing["storage"] = round(time.monotonic() - storage_start, 6)
+            timing["video_sha256"] = hashlib.sha256(video).hexdigest()
+            write_new(directory, "timing.json", json.dumps(timing).encode())
+            subprocess.run(["sync", str(OUTPUT_ROOT)], check=True, timeout=30)
     except (OSError, subprocess.SubprocessError) as error:
         raise Failure(46) from error
 

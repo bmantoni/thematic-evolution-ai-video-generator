@@ -382,3 +382,9 @@ The image was built before the Miles From Mars renderer updates. Pin the seven o
 While the proof was underway, 6ecc2ef added Redux references and luminance feedback. The image still contains feedc8f. This gives us a concrete deployment test. Keep the proof on the rehearsed image, record the orchestration and engine revisions separately and test future promotion and rollback in #59 and #60. The build file list needs to cover the new modules before that promotion.
 
 The milestone 11 offline check ran the original renderer against simulated ComfyUI responses. Four recursive inputs produced a 24-frame preview. FFmpeg on this machine rejected the older vsync option, so the shared decoder uses fps_mode passthrough to count frames without duplication. Only a live run can establish CUDA and FLUX behavior.
+
+### Issue 39 - Measuring the recursive renderer
+
+The first L40S proof succeeded in [one attempt](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49771725567). The 80.4-second render and retrieval step combined provisioning, startup, generation, encoding and retrieval. Dividing that number by four obscures steady-state throughput.
+
+For milestone 11.1, time the same renderer on each machine at the point where a generated frame is safely checkpointed. Keep the first sample separate because it includes model loading. Change only the duration of the original storyboard. Verify an identical digest and the same model inventory before comparing results. The portable installation and image use the same ComfyUI commit and PyTorch 2.14.1.

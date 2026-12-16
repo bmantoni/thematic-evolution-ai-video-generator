@@ -96,3 +96,19 @@ The worker checks the same image and storage as the rehearsal. ComfyUI must repo
 After sandbox exit, the runner retrieves those files through authenticated Volume access. It checks the storyboard and reconstructs the manifest against the downloaded bytes. A separate step without Modal credentials verifies H.264, 1024x576, 24 FPS, one second and 24 decoded frames. Compare the summary digest with the private preview before review. No GitHub artifact is uploaded.
 
 If a run fails, check the Actions failure category, Modal activity and usage. Stop any surviving sandbox. Preserve partial output for inspection and seek fresh approval before retrying or removing it. A decode or retrieval failure may leave a complete preview on the Volume. Inspect it before considering more GPU time.
+
+## Matched benchmark
+
+Use a fresh ComfyUI process for each run. The pinned engine, model inventory, graph and seed are the same as the four-frame proof. The only storyboard change is duration, now five seconds. Both sides enforce SHA-256 `6b6abb8af3a65f290ce4793d19e8c755145ef056eaabb1add565836cec1490b8` and expect 20 recursive checkpoints and 120 decoded frames. Keep the existing four-frame workflow for the original proof.
+
+From a Windows checkout with the engine and draft storyboard commits available, Python 3.11+, Pillow, FFmpeg and FFprobe, run the following with a new directory outside the checkout.
+
+```powershell
+python -B tools/local_benchmark.py C:\path\ComfyUI_windows_portable C:\renders\benchmark-20
+```
+
+Use the portable NVIDIA installation with the four matching model files. The script verifies model hashes before timing, stages the pinned engine, starts a private server with isolated working directories and stops that process afterward. Allow up to 20 minutes for local rendering. Keep local.json and result/preview.mp4 for comparison. If a run fails, inspect server.log and keep the directory until cleanup is approved.
+
+For Modal, review the same limits as the GPU proof above and dispatch **Benchmark 20 recursive FLUX frames on GPU** once on the approved main SHA. The benchmark has its own confirmation and keeps the one-L40S, 900-second sandbox and 600-second render limits. No retries. Read BENCHMARK_SECONDS from the render step after verifying the decode step and check shutdown and app usage in Modal. Keep timing.json with the private preview and manifest.
+
+Compare the first frame separately from the median of frames 2 through 20. Timings include polling, recursive feedback and checkpoint writes. Encoding ends at preview publication. Renderer time includes initialization and process exit. Local total runs from ComfyUI launch through renderer exit. Cloud client_total includes setup, shutdown and authenticated retrieval. Sandbox startup is an estimate across two system clocks. Storage covers writing and syncing the preview, storyboard and manifest. Report GitHub job time separately. Divide reported compute by 20 for average cost per generated frame, or multiply by 12 for a minute made of twelve independent clips. A continuous render amortizes startup differently.
