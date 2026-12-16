@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -28,8 +29,12 @@ def plan():
                 workers=1, retries=0, block_network=True)
 
 
-def authorize(env, inputs, head, *, gpu=False):
+def authorize(env, inputs, head, *, gpu=False, benchmark=False):
     approval = "approve_gpu" if gpu else "approve_rehearsal"
+    if benchmark and not gpu:
+        raise ValueError("Benchmark requires GPU mode")
+    if benchmark:
+        approval = "approve_benchmark"
     expected = dict(GITHUB_REPOSITORY="bmantoni/thematic-evolution-ai-video-generator",
                     GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
                     GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
@@ -55,19 +60,42 @@ def verify_remote(volume, path, expected):
         raise ValueError("Receipt mismatch")
 
 
-def retrieve(outputs, run_id, head):
+def read_timing(outputs, run_id, video, requested):
+    raw = read_bounded(outputs, job.job_id(run_id) + "/timing.json", 4096)
+    data = json.loads(raw)
+    if (set(data) != {"frames", "renderer", "comfy", "entry_epoch", "encoding", "storage",
+                      "video_sha256", "storyboard_sha256"}
+            or data["video_sha256"] != hashlib.sha256(video).hexdigest()
+            or data["storyboard_sha256"] != job.BENCHMARK_SHA
+            or not isinstance(data["frames"], list) or len(data["frames"]) != 20):
+        raise ValueError("Unexpected benchmark result")
+    data["sandbox_start_estimate"] = round(data.pop("entry_epoch") - requested, 6)
+    seconds = data["frames"] + [data[k] for k in ("renderer", "comfy", "storage", "encoding")]
+    if (not all(type(s) in (int, float) and 0 < s <= 900 for s in seconds)
+            or sum(data["frames"]) + data["encoding"] > data["renderer"] + 0.001):
+        raise ValueError("Invalid benchmark duration")
+    # Runner and sandbox wall clocks can differ. Never corrupt the monotonic measurements.
+    if not 0 <= data["sandbox_start_estimate"] <= 1200:
+        data["sandbox_start_estimate"] = None
+    return data
+
+
+def retrieve(outputs, run_id, head, *, benchmark=False):
     prefix = job.job_id(run_id) + "/"
     board = read_bounded(outputs, prefix + "storyboard.json", 4096)
-    if hashlib.sha256(board).hexdigest() != job.INPUTS[job.BOARD]:
+    if hashlib.sha256(board).hexdigest() != (job.BENCHMARK_SHA if benchmark else job.INPUTS[job.BOARD]):
         raise ValueError("Unexpected storyboard")
     video = read_bounded(outputs, prefix + "preview.mp4", job.MAX_VIDEO)
     if not video:
         raise ValueError("Empty preview")
-    verify_remote(outputs, prefix + "manifest.json", job.manifest(run_id, head, video))
+    verify_remote(outputs, prefix + "manifest.json", job.manifest(run_id, head, video, benchmark=benchmark))
     return video
 
 
-def run(modal, run_id, head, *, gpu=False):
+def run(modal, run_id, head, *, gpu=False, benchmark=False):
+    if benchmark and not gpu:
+        raise ValueError("Benchmark needs GPU approval")
+    started = time.monotonic()
     expected = job.evidence(run_id, head)
     if job.OUTPUTS == job.MODELS:
         raise ValueError("Output must be separate")
@@ -85,7 +113,10 @@ def run(modal, run_id, head, *, gpu=False):
               job.OUTPUT_ROOT.as_posix(): outputs}
     mode = "render" if gpu else "rehearse"
     app_name = "visualizer-proof-gpu" if gpu else "visualizer-proof-rehearsal"
+    if benchmark:
+        mode, app_name = "benchmark", "visualizer-proof-benchmark"
     with modal.App(app_name).run(environment_name=job.ENVIRONMENT) as app:
+        requested = time.time()
         box = modal.Sandbox.create(
             "python", "-I", "-c", Path(job.__file__).read_text(encoding="utf8"), mode, run_id, head,
             app=app, name="visualizer-proof-39", image=image, volumes=mounts,
@@ -98,7 +129,14 @@ def run(modal, run_id, head, *, gpu=False):
             if box.returncode is None:
                 box.terminate(wait=True)
     if gpu:
-        return retrieve(outputs, run_id, head)
+        retrieving = time.monotonic()
+        video = retrieve(outputs, run_id, head, benchmark=benchmark)
+        if benchmark:
+            data = read_timing(outputs, run_id, video, requested)
+            data.update(retrieval=round(time.monotonic()-retrieving, 6),
+                        client_total=round(time.monotonic()-started, 6))
+            print("BENCHMARK_SECONDS " + json.dumps(data, sort_keys=True), flush=True)
+        return video
     verify_remote(outputs, job.job_id(run_id) + "/rehearsal.json", expected)
 
 
@@ -106,16 +144,17 @@ def main(env):
     if sys.argv[1:] == ["plan"]:
         print(json.dumps(plan(), indent=2))
         return
-    if sys.argv[1:] not in (["rehearse"], ["render"]):
-        raise ValueError("Choose plan, rehearse or render")
+    if sys.argv[1:] not in (["rehearse"], ["render"], ["benchmark"]):
+        raise ValueError("Choose plan, rehearse, render or benchmark")
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
                                    env={"PATH": env["PATH"]}).strip()
     inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())["inputs"]
-    gpu = sys.argv[1] == "render"
-    authorize(env, inputs, head, gpu=gpu)
+    benchmark = sys.argv[1] == "benchmark"
+    gpu = benchmark or sys.argv[1] == "render"
+    authorize(env, inputs, head, gpu=gpu, benchmark=benchmark)
     import modal
     run_id = env["GITHUB_RUN_ID"]
-    video = run(modal, run_id, head, gpu=gpu)
+    video = run(modal, run_id, head, gpu=gpu, benchmark=benchmark)
     if gpu:
         job.write_new(Path(env["RUNNER_TEMP"]), "preview.mp4", video)
         print("Verified private storyboard, manifest and MP4 digest. Decode pending.")
