@@ -503,6 +503,30 @@ python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulatio
 
 Lower denoise and lower feedback blend generally favor stability. Higher values permit more radical evolution. A stable experimental baseline is denoise 0.30, blend 0.50, coherence 0.80 and random seed mode. Results depend on the starter, prompt, model and other settings; this is not a universal guarantee.
 
+## Internal implementation details
+
+### How Redux changes the ComfyUI workflow
+
+For each frame, [chain_flux.py](chain_flux.py) copies the [base workflow](flux-fp16-image-to-image.json) in memory. When a [Redux reference](#optional-redux-visual-references) is active, [add_branch()](redux_reference.py) adds five nodes to that copy before Python submits it to ComfyUI. The workflow file on disk stays unchanged.
+
+```mermaid
+flowchart TD
+    A["Camera-transformed frame"] --> B["VAE Encode"]
+    B --> K["KSampler"]
+    C["Text prompt"] --> D["Text conditioning"]
+    D -->|Redux off| K
+    D -.-> E["Apply Style Model"]
+    F["Load reference image"] -.-> G["CLIP Vision Encode"]
+    H["CLIP Vision Loader"] -.-> G
+    G -.-> E
+    I["Redux Model Loader"] -.-> E
+    E -.->|Redux on| K
+    K --> J["VAE Decode"]
+    J --> L["Generated frame"]
+```
+
+The dotted arrows show the optional Redux branch. With Redux on, **Apply Style Model** combines the text and image conditioning and replaces the direct text connection to the sampler. Both paths use the same camera-transformed frame as the latent input and run the sampler once.
+
 ## Outputs and limitations
 
 Each run saves `starter.png`, `plan.json`, zero-indexed `frame_000000.png` onward, and `color_reference_XXXXXX.png` snapshots when reference events occur. FFmpeg produces `preview.mp4` if installed. ComfyUI also retains uploaded inputs and its raw generated outputs; monitor disk usage during long runs.
