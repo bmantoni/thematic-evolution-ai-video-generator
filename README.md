@@ -501,25 +501,21 @@ For issue 39 only, the owner can select **Actions → Visualizer local milestone
 
 The [project policy](.engineering/policy.json) defines the authorized draft, readable inputs, permitted output and acceptance checks. The project also owns the offline Dockerfile and check scripts. The reference fixture is for preflight only. A worker chooses its own fixed seed and derives the storyboard from the approved milestone and repository inputs.
 
-## Replying to the milestone 4 questions
+## Offline storyboard proof for issue 39
 
-After review, the owner can run **Owner questions for the local proof** once
-from main with the enable box checked. This opens a 24-hour conversation on
-draft #40. The question itself uses no model. Each substantive answer can use
-one shared slot, up to two total. The earlier local milestone dispatch cannot
-resume this draft.
+[Draft 40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40#issuecomment-7754387882) records the owner's answers. The Modal token covers the account. The owner accepted that exception for planning and approved local preparation. The [execution plan](docs/project-context.md#owner-decisions-on-draft-40) keeps remote operations gated.
 
-Wait for the bot's Planning review comment. Write one new top-level comment
-in plain English, under 1,000 characters. Answer each question separately or
-together. Leave secrets out. Wait for the bot's reply before adding a clarification.
-Edits, inline review comments and slash commands do not count as answers.
-A simple 'pause' ends the conversation without a model call. Check the draft
-tracker for the recorded decisions. No reply authorizes remote operations.
+With Python 3.12, Pillow, FFmpeg and ffprobe installed, run these commands from the repository root. The first command fetches the draft history without checking it out. Python preserves the exact storyboard bytes on Windows.
+
+```sh
+git fetch origin refs/pull/40/head
+python -B tools/check_proof.py
+```
+
+The check verifies the storyboard and starter hashes before simulating four ComfyUI responses. It decodes the temporary one-second H.264 preview and prints a JSON summary. It does not evaluate FLUX image quality.
+
+After a separate runner approval, the owner can select **Verify offline storyboard proof** on main, enter the full reviewed main SHA and check **Authorize this GitHub runner check only**. Review the log for four recursive inputs, 24 frames at 24 FPS, 1024x576 and both hashes. A skipped job is not a pass. The runner installs dependencies and reads the same pinned JSON with read-only repository access. It has no Modal credentials or publication step.
 
 ## Planned model provisioning for the private proof
 
 A future CPU-only Modal job will fetch the four [pinned Hugging Face files](.engineering/model-sources.json) directly into private storage. It must verify exact byte counts and SHA-256 values before making weights available to the GPU worker. The local ComfyUI installation stays untouched. The intended credential is HF_TOKEN in the huggingface Modal Secret in visualizer-dev. Expose it only to the download job. The planning workflow has no access to it and cannot initiate transfers.
-
-### Planning reply corrections
-
-The local proof remains under review. Preparing local files does not authorize a Modal run.

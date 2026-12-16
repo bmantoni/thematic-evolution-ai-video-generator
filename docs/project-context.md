@@ -82,17 +82,12 @@ The inventory check compares the image's renderer sources and seed blob to the r
 
 ## Owner decisions on draft 40
 
-The caller reads the reviewed questions from .engineering/steering.json on main.
-A one-time manual dispatch opens a conversation on the verified revision 22
-checkpoint. New owner PR comments trigger the pinned consultation workflow.
-This caller shares the issue 39 concurrency group and the repository allowance.
-The planning record cannot advance the approved prefix, deploy, upload files
-or run GPUs. Remote work requires separate authorization.
+The [owner reply](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40#issuecomment-7754200902) and [revision 25 correction](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40#issuecomment-7754387882) establish the following plan for issue 39. The historical answer to the dedicated service user question remains **no**. The owner accepts the current account-wide Modal token temporarily. Selecting visualizer-dev does not restrict what that token can access. The owner reports both Modal credentials configured in GitHub's main-only modal-dev environment and HF_TOKEN stored in the huggingface Secret in visualizer-dev. No credential was tested here.
+
+- **Milestone 4.** Local preparation is authorized. Keep the autonomous draft blocked at the end of milestone 3. Preserve its original decisions and use this amendment for review. Before any privileged step, review the exact main revision, credential scope and spend controls with the owner. Prefer a dedicated restricted credential when available.
+- **Milestones 5 and 6.** Prepare the manual preview workflow locally. A separate owner dispatch on the reviewed main SHA authorizes one ten-minute GitHub runner check. The job uses only main code and reads one hash-checked JSON file from draft revision 25. It shares the issue 39 concurrency group, rejects reruns and has no access to modal-dev. Compare the log with the local hashes and decoded properties before advancing.
+- **Later stages.** Seek separate approval for a CPU-only build (20 minutes), private model transfer, deployment, GPU execution and publication. Target $5 overall. The monthly workspace limit cannot enforce this per run. Confirm enforceable bounds before spending. Limit execution to one active job, one L40S, five minutes for startup and ten minutes for rendering with no automatic retries. Keep ComfyUI private. Use separate model and output Volumes with unique job directories. Confirm retrieval and review access before publishing a sanitized bundle under 25 MiB for seven days to the draft and tracker.
 
 ### Direct model sourcing
 
 The reviewed local file hashes establish the expected content. The private proof will source FLUX.1-dev and ae from black-forest-labs/FLUX.1-dev and both encoders from comfyanonymous/flux_text_encoders. The immutable revisions, sizes, SHA-256 hashes and ComfyUI destination folders are in .engineering/model-sources.json. Use a separate CPU provisioning step with a private model Volume. Keep the token out of GitHub, images, logs and render jobs. Download authorization and access verification remain pending.
-
-### Planning reply corrections
-
-For PR #40, dispatch Owner questions on main with restore selected to apply the reviewed correction once. The correction targets revision 24 and leaves milestone 4 blocked. It consumes no interpretation slot.
