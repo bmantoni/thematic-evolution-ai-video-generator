@@ -29,7 +29,8 @@ class ProofImage(unittest.TestCase):
                 self.assertEqual(ref, image.DRAFT + ":" + image.STORYBOARD)
                 return b"board"
             self.assertTrue(ref.startswith("a" * 40 + ":"))
-            return (image.ROOT / ref.split(":")[1]).read_bytes()
+            raw = (image.ROOT / ref.split(":")[1]).read_bytes()
+            return raw.replace(b"\r\n", b"\n") if ref.endswith(".json") else raw
 
         with tempfile.TemporaryDirectory() as tmp, patch.object(image, "git", read):
             dest = Path(tmp) / "build"
@@ -41,7 +42,7 @@ class ProofImage(unittest.TestCase):
                 expected = {"redux_reference.py", "precision_feedback.py", "Dockerfile", "install_comfy.py", "launch_comfy.py", "requirements.in",
                             "requirements.lock", "chain_flux.py", "checkpoint_store.py",
                             "storyboard_timing.py", "flux-fp16-image-to-image.json",
-                            "samples/seed1.png", "samples/storyboard_modal_proof.json"}
+                            "samples/seed1.png", "samples/storyboard_modal_proof.json", *image.REDUX_ASSETS}
                 self.assertEqual({p.relative_to(dest).as_posix() for p in dest.rglob("*")
                                   if p.is_file()}, expected)
                 with self.assertRaises(FileExistsError):

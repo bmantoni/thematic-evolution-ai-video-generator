@@ -29,6 +29,7 @@ def authorize(env, inputs):
 
 def file_hashes(root):
     allow = {*staging.DEFINITION, *staging.RENDERER, staging.STORYBOARD}
+    directories = {parent.as_posix() for file in allow for parent in Path(file).parents}
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Missing build context")
     hashes = {}
@@ -36,7 +37,7 @@ def file_hashes(root):
         name = path.relative_to(root).as_posix()
         if path.is_symlink():
             raise ValueError("Link in build context")
-        if name == "samples" and path.is_dir():
+        if name in directories and path.is_dir():
             continue
         if name not in allow or not path.is_file():
             raise ValueError("Unexpected build input")

@@ -1,0 +1,48 @@
+{
+  "storyboard_version": 2,
+  "start_image": "samples/miles_from_mars/ceramic_panels.png",
+  "duration": 1,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "music": {
+    "enabled": false,
+    "bpm": 130
+  },
+  "interpolation": {
+    "enabled": false
+  },
+  "timeline": [
+    {
+      "seed": 12345,
+      "seed_mode": "fixed",
+      "steps": 20,
+      "denoise": 0.32,
+      "zoom": 1.004,
+      "feedback_blend": 0.55,
+      "color_coherence": 0.8,
+      "prompt": "A close-up of interlocking pale ceramic panels with glowing red electrical contacts. Fine granular ceramic glaze, subtle wear, brushed metal seams, physically realistic materials, crisp microscopic detail, spacious depth.",
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "luminance_coherence": 0.15,
+      "seconds": 0
+    },
+    {
+      "seconds": 0.25,
+      "reference_image": "../references/fractal_colors_1.jpg",
+      "reference_strength": 1.5
+    },
+    {
+      "seconds": 0.5,
+      "reference_image": "../references/iridescent_bubbles.jpg",
+      "reference_strength": 1.4
+    },
+    {
+      "seconds": 0.75,
+      "reference_image": null
+    }
+  ]
+}
