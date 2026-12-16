@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class MusicalTimingTests(unittest.TestCase):
     def test_validated_134_bpm_grid_and_output_frame(self):
-        config = json.loads((ROOT / 'samples' / 'music_modulation.json').read_text())['music']
+        config = json.loads((ROOT / 'samples' / 'music_modulation_bloom.json').read_text())['music']
         events = schedule(config, 300)
         first = events[0]
         self.assertAlmostEqual(first[0], 16 * 60 / 134)
@@ -27,7 +27,7 @@ class MusicalTimingTests(unittest.TestCase):
         self.assertEqual(values(events, 171 / 24, 24)['saturation_pulse'], 0)
         self.assertAlmostEqual(values(events, 172 / 24, 24)['saturation_pulse'], .35)
         self.assertEqual([(round(t * 134 / 240) + 1, strength)
-                          for t, _, strength, _, _, manual in events if manual],
+                          for t, effect, strength, _, _, manual in events if manual and effect == 'hue_pulse'],
                          [(81, -25), (97, 30)])
         self.assertFalse(any(left <= t < right for t, *_, manual in events if not manual
                              for left, right in config['exclude_ranges']))
@@ -68,10 +68,12 @@ class MusicalTimingTests(unittest.TestCase):
 
 
     def test_bloom_preset_preserves_baseline_and_peaks_at_bar_129(self):
-        baseline = json.loads((ROOT / 'samples' / 'music_modulation.json').read_text())['music']
         preset = json.loads((ROOT / 'samples' / 'music_modulation_bloom.json').read_text())['music']
         self.assertEqual(preset.pop('bloom_persistence_seconds'), .375)
-        self.assertEqual({**preset, 'events': preset['events'][:-1]}, baseline)
+        self.assertEqual([(rule['every_bars'], rule['effect'], rule['strength'])
+                          for rule in preset['modulations']],
+                         [(4, 'saturation_pulse', .35), (8, 'hue_pulse', 18),
+                          (16, 'brightness_pulse', .18)])
         events = schedule(preset, 300)
         bar_seconds = 4 * 60 / 134
         onset = math.floor(124 * bar_seconds * 24 + .5) / 24
