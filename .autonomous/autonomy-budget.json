@@ -54,6 +54,19 @@
       "attempt": 1,
       "limit": 30,
       "expires": 1797958800
+    },
+    {
+      "pr": 40,
+      "question": 7754118548,
+      "comment": 7754200902,
+      "digest": "48dbd1f4024e52d489501a3622563603c4db713cd93e532fdb12d87dcd6f2a5e",
+      "issue": 39,
+      "head": "a7db13c042a9001040f1a04e6600136cbf721949",
+      "purpose": "steering",
+      "run": 49680833740,
+      "attempt": 1,
+      "limit": 30,
+      "expires": 1797958800
     }
   ]
 }
