@@ -368,3 +368,9 @@ Starting from scratch on AWS, we would likely have used Terraform to define an E
 Lambda was another option. The largest file alone was 23.8 GB, more than twice the [10,240 MB temporary storage limit](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html). We would have needed to stream it to persistent storage such as S3 or mount a filesystem, then design how the renderer would read it. Existing AWS infrastructure could narrow that gap. We could also have used the AWS SDK directly.
 
 With Modal, once the image, Secret and Volume existed, we attached all three and set the resource limits in one SDK call. We spent our engineering time on permissions, integrity and recovery. Modal showed one sandbox created, zero live workers afterward and $0.02 in app usage at inspection time. Persistent storage is separate. We did not benchmark AWS costs or engineering hours.
+
+### Issue 39 private render preparation
+
+[Journal PR #57](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/57) recorded the verified transfer. The next question is whether the exact image can see those files in the right ComfyUI menus and persist a result without writing to the model Volume. A CPU rehearsal can answer that before we allocate an L40S. The rehearsal runs the private server without submitting a prompt.
+
+The image was built before the Miles From Mars renderer updates. Pin the seven original inputs and record both the image identity and orchestration revision. The offline checks verified the source hashes, CLI flags, SDK signatures and failure paths. The rehearsal, GPU readiness and actual rendering still require live verification.
