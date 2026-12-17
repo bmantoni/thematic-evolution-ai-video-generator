@@ -1,0 +1,50 @@
+{
+  "report": {
+    "check": "0d1e53e8cc5927367a9aa4e74c32ca958d56b2d1f171cf8e07faef40f92262b5",
+    "request": "6d1b0e6e15d1e529fb15730702b43f2a43f2a9a82d5950d31f87a9f5373c1c41",
+    "handoff": "62032ce6adf907f075913387d79c3e498fa64fceda784aaeabaa5b87b4b3a1bb",
+    "outcome": "PASSED"
+  },
+  "scope": {
+    "pr": 40,
+    "proposal": "56911353760a7021958191eaffd54ac1d579b707",
+    "comment": 7731398097,
+    "through": 3,
+    "milestone": 1,
+    "stage": 1,
+    "issue": 39,
+    "head": "a9eb609d8262b442236160709d41c947c10b785a",
+    "purpose": "execution",
+    "run": 49540815652,
+    "attempt": 1,
+    "limit": 30,
+    "expires": 1797958800
+  },
+  "ledger": "300b08d2227a4f6f754c8ccd7d58669b81594792",
+  "check_name": "visualizer-static-inventory",
+  "usage": {
+    "expires": 1797958800,
+    "limit": 30,
+    "remaining": 28,
+    "counts": {
+      "planning": 1,
+      "steering": 0,
+      "replanning": 0,
+      "execution": 1
+    }
+  },
+  "verified_facts": {
+    "seed_blob": "462f4a3d4436546fecc9efb7c82d7ce02e55f935",
+    "sampler": "KSampler",
+    "fixed_default": true,
+    "feedback_assignment": true,
+    "timing": true,
+    "frame_count": true,
+    "h264_preview": true,
+    "timing_tests": true,
+    "demo_version": 2,
+    "repo_instructions": true,
+    "report_only": true
+  },
+  "file_digest": null
+}

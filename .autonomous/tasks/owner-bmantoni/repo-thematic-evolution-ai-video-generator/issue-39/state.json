@@ -1,0 +1,551 @@
+{
+  "version": 1,
+  "checksum": "6c1035bb4476ed586846c7af42c54c90c0870d6a392183754969c5741772d4bb",
+  "events": [
+    {
+      "at": "2026-12-15T09:07:23.776021+00:00",
+      "action": "create",
+      "data": {
+        "repository": "bmantoni/thematic-evolution-ai-video-generator",
+        "issue": 39,
+        "branch": "task/issue-39",
+        "requirements": "Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions\n\nParent #24. Proving task for bmantoni/autonomous-engineering#17. Keep the implementation in the visualizer. Use the existing engine, repository seed1.png and a fixed seed. No interpolation, modulation, public endpoint or production hosting.\n\n## Acceptance criteria\n- [ ] Verify the one-second 1024x576 storyboard locally and on a GitHub runner with four recursive generation steps and a 24 FPS H.264 preview.\n- [ ] Prepare a pinned headless ComfyUI image and verify a remote Modal image build separately from GPU startup.\n- [ ] Verify CUDA, ComfyUI readiness and four required model files in visualizer-dev, then complete a real four-frame FLUX render.\n- [ ] Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.\n- [ ] Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review.\n\n## Authorization\nIntake, one owner-authorized planning invocation and local preparation only. Require explicit owner authorization for paid workers, model transfer, remote build, deployment and GPU execution. Enforce timeouts, spend bounds, one active job, no automatic paid retries and no privileged execution of untrusted PR code. Never publish credentials or weights.",
+        "criteria": [
+          "Verify the one-second 1024x576 storyboard locally and on a GitHub runner with four recursive generation steps and a 24 FPS H.264 preview.",
+          "Prepare a pinned headless ComfyUI image and verify a remote Modal image build separately from GPU startup.",
+          "Verify CUDA, ComfyUI readiness and four required model files in visualizer-dev, then complete a real four-frame FLUX render.",
+          "Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.",
+          "Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review."
+        ]
+      },
+      "next": "Open a draft PR and attach its number."
+    },
+    {
+      "at": "2026-12-15T09:07:27.696670+00:00",
+      "action": "attach_pr",
+      "data": {
+        "pr": 40
+      },
+      "next": "Plan milestones against the criteria."
+    },
+    {
+      "at": "2026-12-15T09:10:05.708964+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Confirm repository inputs and recursive renderer behavior — Depends on none. Check: Inspect AGENTS.md, chain_flux.py, storyboard_timing.py, the supplied FLUX workflow and tests at the specified base. Locate tracked seed1.png and confirm seed handling, recursion, timing and preview encoding options. Risk: The supplied listing does not establish the seed image path or exact renderer options. Resolve missing inputs before proceeding. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.715973+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Prepare the one-second proof storyboard — Depends on 1. Check: Derive a dedicated storyboard from storyboard_unified_demo.json using the repository seed1.png, a recorded fixed seed, 1024x576 dimensions, one second and four generation steps. Disable interpolation and omit modulation. Risk: Inherited demo timing, seed overrides or optional stages could change the proof. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.718411+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Verify local timing, recursion and preview encoding — Depends on 2. Check: Run the chain_flux.py dry run and focused tests with controlled frame fixtures. Check four sequential generation inputs, six preview frames per generated frame and a decodable 24 FPS H.264 preview with 24 frames at 1024x576. Risk: A dry run alone cannot prove encoding or real FLUX inference. Label fixture evidence explicitly. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.720986+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Resolve owner limits and remote execution prerequisites — Depends on 1. Check: Obtain owner decisions on spending ceiling, worker and build timeouts, permitted GPU class, visualizer-dev access, model licensing and sources, trusted revision, artifact limits and review destinations. Record separate authorization requirements. Risk: Costs, credentials, available GPU capacity, existing Volumes and owner limits are unspecified. Planning authorization permits no remote execution. Review: clarify"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.723439+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Prepare guarded GitHub Actions orchestration in the visualizer — Depends on 3, 4. Check: Review a manual workflow with trusted revision checks, minimal permissions, owner gates, one active job, bounded timeouts and costs, and zero automatic paid retries. Test rejection of untrusted PR code and missing approvals locally. Risk: Workflow reruns, queued jobs or privileged checkout of untrusted code could expose credentials or duplicate charges. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.725838+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Verify the storyboard on an authorized GitHub runner — Depends on 5. Check: After owner authorization for runner use and any charges, execute the local proof checks on the trusted revision. Compare storyboard and starter hashes, four recursive fixture steps and decoded preview properties with local evidence. Risk: Runner billing and installed FFmpeg capabilities are unknown. Fixture checks cannot substitute for the GPU render. Review: spend"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.728306+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 2,
+        "title": "Prepare a pinned headless ComfyUI image definition — Depends on 1. Check: Pin the base image, ComfyUI revision, compatible CUDA and PyTorch stack, renderer dependencies and FFmpeg. Review the build context against requirements.txt and the FLUX graph. Exclude credentials, weights and public listeners. Risk: The README describes separate renderer and ComfyUI environments. Compatible Linux GPU dependency versions remain unverified. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.730727+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 2,
+        "title": "Verify the remote Modal image build independently — Depends on 4, 6, 7. Check: Obtain explicit owner approval for the remote build and its cost bound. Run a build-only Actions stage, record the image identity and sanitized build result, and verify that no GPU worker or inference process started. Risk: A combined build and invocation could allocate GPU capacity prematurely. Modal build controls require confirmation. Review: spend"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.733287+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Verify or provision the four required model files — Depends on 4, 8. Check: With explicit owner approval for remote access, transfer and associated costs, inspect the private model Volume in visualizer-dev. Verify flux1-dev.safetensors, clip_l.safetensors, t5xxl_fp16.safetensors and ae.safetensors against approved sources and integrity records. Risk: Gated licenses, absent integrity records, incorrect variants or large transfers could block inference or exceed budget. Review: spend"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.735845+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Authorize and configure the private Modal render job — Depends on 8, 9. Check: Require explicit owner deployment approval. Verify the trusted image, private ComfyUI binding, separate model and output Volumes, unique job directory, single-worker limit, timeout, spend controls and disabled retries. Confirm no public endpoint or production hosting. Risk: Deployment behavior and enforceable Modal limits are unconfirmed. Fail closed if the approved bounds cannot be enforced. Review: deployment"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.738508+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Verify GPU readiness and execute four recursive FLUX steps — Depends on 10. Check: Obtain explicit GPU and paid-worker approval. From Actions start one bounded job in visualizer-dev. Check CUDA, ComfyUI readiness and discovery of all four models before running chain_flux.py. Record four successful generations and predecessor input hashes. Risk: GPU memory exhaustion, startup delays, missing nodes or broken feedback could prevent a genuine recursive render. Stop on failure without paid retries. Review: spend"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.741159+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 4,
+        "title": "Commit isolated render output and provenance — Depends on 11. Check: Commit the job-specific MP4 and manifest to the separate output Volume within the authorized run. Record revision, image identity, storyboard hash, fixed seed, generated frame hashes and MP4 checksum. Verify persistence and exclude model files. Risk: Uncommitted Volume writes, reused checkpoint directories or shared output paths could produce missing or stale evidence. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.743844+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 4,
+        "title": "Retrieve and independently decode the authenticated MP4 — Depends on 12. Check: Use authorized authenticated Volume access from Actions to retrieve only the job MP4 and manifest. Match the checksum, fully decode with FFmpeg and verify H.264, 24 decoded frames, 24 FPS, 1024x576 and one-second duration with ffprobe. Risk: Metadata alone can conceal corruption, incorrect frame counts or incomplete output. Additional paid access requires owner approval. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.746614+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 5,
+        "title": "Prepare bounded review artifacts and cleanup instructions — Depends on 6, 8, 13. Check: Assemble the verified MP4, storyboard, manifest, sanitized stage logs and cleanup instructions. Enforce approved size and retention limits. Inspect the archive for credentials, weights and unrelated files. Document worker shutdown and job-specific output removal. Risk: Logs and manifests can expose secrets or private paths. Cleanup must preserve shared models and unrelated jobs. Review: review"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.749402+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 5,
+        "title": "Publish authorized evidence and update the draft and tracker — Depends on 14. Check: Obtain owner authorization for publication and confirm the draft and tracker destinations. Publish bounded review artifacts and link each local, runner, build, GPU, retrieval and decode result in both destinations. Verify reviewer access and document failures. Risk: The draft location and publication permissions are unspecified. Expiring artifacts or inaccessible links could prevent owner review. Review: clarify"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-15T09:10:05.752186+00:00",
+      "action": "ask",
+      "data": {
+        "reason": "Review proposed plan from run 49504434152. What should change?"
+      },
+      "next": "Owner review required. No execution or spending authorized."
+    },
+    {
+      "at": "2026-12-15T10:17:08.858121+00:00",
+      "action": "plan_review",
+      "data": {
+        "comment": 7731398097,
+        "head": "56911353760a7021958191eaffd54ac1d579b707",
+        "through": 3,
+        "changes": null
+      },
+      "next": "Await separate execution authorization. No worker started."
+    },
+    {
+      "at": "2026-12-15T12:36:18.760132+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 1,
+        "run": 49540815652,
+        "parent": "a9eb609d8262b442236160709d41c947c10b785a",
+        "outcome": "PASSED",
+        "receipt": "9e88b7db13c7673f1038bb1b3aa872216fe3a0bc6db53b461a1e75fc7d0dbf65",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 28,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 1
+          }
+        },
+        "stage": 1
+      },
+      "next": "Check authorization and budget for milestone 2."
+    },
+    {
+      "at": "2026-12-15T12:38:35.512777+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 2,
+        "run": 49540815652,
+        "parent": "b898ffe5ec0f4339a6ec8d341a46660ba2de639d",
+        "outcome": "PASSED",
+        "receipt": "08ecc01392d7cfff32d421777d1116ffa2855d2736389d8c6e4d065e60319ee8",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 27,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 2
+          }
+        },
+        "stage": 2
+      },
+      "next": "Check authorization and budget for milestone 3."
+    },
+    {
+      "at": "2026-12-15T12:40:58.615173+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 3,
+        "run": 49540815652,
+        "parent": "d0483778d525b94e5e23c6abec9f60c458d07607",
+        "outcome": "PASSED",
+        "receipt": "d7aedc9241b8a7d17e7c69883412f7391965a4c8ef2c6b63aeccd56345b0e349",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 26,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 3
+          }
+        },
+        "stage": 3
+      },
+      "next": "Owner review required before additional work."
+    },
+    {
+      "at": "2026-12-15T23:50:57.930358+00:00",
+      "action": "steer_consult",
+      "data": {
+        "parent": "18e62cab9a4b4fe07ad2a23e03dd6aaa3fb9e704",
+        "config": {
+          "head": "18e62cab9a4b4fe07ad2a23e03dd6aaa3fb9e704",
+          "intro": "Milestones 1-3 passed with simulated generation. For the private proof, the owner confirmed license acceptance and added a Hugging Face secret in Modal. The plan is to fetch four pinned files directly from Hugging Face on a CPU worker, verify their sizes and SHA-256 hashes and keep them in a private model Volume. No laptop upload. Agreed limits are a $5 target, one L40S, 20 minutes for the build, five minutes for startup, ten minutes for rendering and no automatic retries. Keep review artifacts under 25 MiB for seven days. The workspace spend limit is monthly.",
+          "questions": [
+            "Is the Hugging Face secret named huggingface in visualizer-dev with the key HF_TOKEN? Please share only its setup status.",
+            "Is the visualizer-dev Modal environment ready with a dedicated service user restricted to it?",
+            "Are MODAL_TOKEN_ID and MODAL_TOKEN_SECRET configured in the main-only modal-dev GitHub environment?",
+            "Should we proceed with local workflow preparation under these limits, keeping downloads, remote builds, deployment, GPU use and publication subject to separate approval?"
+          ]
+        },
+        "opened": 1797378657
+      },
+      "next": "Wait for the owner reply."
+    },
+    {
+      "at": "2026-12-16T00:11:27.585862+00:00",
+      "action": "steer_record",
+      "data": {
+        "parent": "a7db13c042a9001040f1a04e6600136cbf721949",
+        "intent": "revise",
+        "answers": [
+          "unclear",
+          "unclear",
+          "unclear",
+          "unclear"
+        ],
+        "run": 49680833740,
+        "question": 7754118548,
+        "comment": 7754200902,
+        "digest": "48dbd1f4024e52d489501a3622563603c4db713cd93e532fdb12d87dcd6f2a5e",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 25,
+          "counts": {
+            "planning": 1,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 3
+          }
+        }
+      },
+      "next": "Review the planning conversation. Execution remains closed."
+    },
+    {
+      "at": "2026-12-16T00:18:49.125736+00:00",
+      "action": "steer_restore",
+      "data": {
+        "parent": "9d71df05ba2ae474b84a7f2469fc0a0abb775913",
+        "run": 49680833740,
+        "comment": 7754200902,
+        "answers": [
+          "yes",
+          "no",
+          "yes",
+          "yes"
+        ]
+      },
+      "next": "Review the requested change. Execution remains blocked."
+    }
+  ],
+  "state": {
+    "repository": "bmantoni/thematic-evolution-ai-video-generator",
+    "issue": 39,
+    "requirements": "Prove a one-second recursive FLUX storyboard render on Modal from GitHub Actions\n\nParent #24. Proving task for bmantoni/autonomous-engineering#17. Keep the implementation in the visualizer. Use the existing engine, repository seed1.png and a fixed seed. No interpolation, modulation, public endpoint or production hosting.\n\n## Acceptance criteria\n- [ ] Verify the one-second 1024x576 storyboard locally and on a GitHub runner with four recursive generation steps and a 24 FPS H.264 preview.\n- [ ] Prepare a pinned headless ComfyUI image and verify a remote Modal image build separately from GPU startup.\n- [ ] Verify CUDA, ComfyUI readiness and four required model files in visualizer-dev, then complete a real four-frame FLUX render.\n- [ ] Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.\n- [ ] Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review.\n\n## Authorization\nIntake, one owner-authorized planning invocation and local preparation only. Require explicit owner authorization for paid workers, model transfer, remote build, deployment and GPU execution. Enforce timeouts, spend bounds, one active job, no automatic paid retries and no privileged execution of untrusted PR code. Never publish credentials or weights.",
+    "branch": "task/issue-39",
+    "pr": 40,
+    "criteria": [
+      "Verify the one-second 1024x576 storyboard locally and on a GitHub runner with four recursive generation steps and a 24 FPS H.264 preview.",
+      "Prepare a pinned headless ComfyUI image and verify a remote Modal image build separately from GPU startup.",
+      "Verify CUDA, ComfyUI readiness and four required model files in visualizer-dev, then complete a real four-frame FLUX render.",
+      "Commit job-specific output separately from model weights, retrieve the MP4 via authenticated Volume access and verify decoding, 24 frames, FPS, dimensions and duration.",
+      "Publish bounded review artifacts with storyboard, manifest, sanitized logs and cleanup instructions. Link each result in the draft and tracker for owner review."
+    ],
+    "status": "BLOCKED",
+    "milestones": [
+      {
+        "title": "Confirm repository inputs and recursive renderer behavior — Depends on none. Check: Inspect AGENTS.md, chain_flux.py, storyboard_timing.py, the supplied FLUX workflow and tests at the specified base. Locate tracked seed1.png and confirm seed handling, recursion, timing and preview encoding options. Risk: The supplied listing does not establish the seed image path or exact renderer options. Resolve missing inputs before proceeding. Review: review",
+        "criterion": 1,
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/1-49540815652.json"
+          }
+        ]
+      },
+      {
+        "title": "Prepare the one-second proof storyboard — Depends on 1. Check: Derive a dedicated storyboard from storyboard_unified_demo.json using the repository seed1.png, a recorded fixed seed, 1024x576 dimensions, one second and four generation steps. Disable interpolation and omit modulation. Risk: Inherited demo timing, seed overrides or optional stages could change the proof. Review: review",
+        "criterion": 1,
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/2-49540815652.json"
+          }
+        ]
+      },
+      {
+        "title": "Verify local timing, recursion and preview encoding — Depends on 2. Check: Run the chain_flux.py dry run and focused tests with controlled frame fixtures. Check four sequential generation inputs, six preview frames per generated frame and a decodable 24 FPS H.264 preview with 24 frames at 1024x576. Risk: A dry run alone cannot prove encoding or real FLUX inference. Label fixture evidence explicitly. Review: review",
+        "criterion": 1,
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/3-49540815652.json"
+          }
+        ]
+      },
+      {
+        "title": "Resolve owner limits and remote execution prerequisites — Depends on 1. Check: Obtain owner decisions on spending ceiling, worker and build timeouts, permitted GPU class, visualizer-dev access, model licensing and sources, trusted revision, artifact limits and review destinations. Record separate authorization requirements. Risk: Costs, credentials, available GPU capacity, existing Volumes and owner limits are unspecified. Planning authorization permits no remote execution. Review: clarify",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Prepare guarded GitHub Actions orchestration in the visualizer — Depends on 3, 4. Check: Review a manual workflow with trusted revision checks, minimal permissions, owner gates, one active job, bounded timeouts and costs, and zero automatic paid retries. Test rejection of untrusted PR code and missing approvals locally. Risk: Workflow reruns, queued jobs or privileged checkout of untrusted code could expose credentials or duplicate charges. Review: review",
+        "criterion": 1,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Verify the storyboard on an authorized GitHub runner — Depends on 5. Check: After owner authorization for runner use and any charges, execute the local proof checks on the trusted revision. Compare storyboard and starter hashes, four recursive fixture steps and decoded preview properties with local evidence. Risk: Runner billing and installed FFmpeg capabilities are unknown. Fixture checks cannot substitute for the GPU render. Review: spend",
+        "criterion": 1,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Prepare a pinned headless ComfyUI image definition — Depends on 1. Check: Pin the base image, ComfyUI revision, compatible CUDA and PyTorch stack, renderer dependencies and FFmpeg. Review the build context against requirements.txt and the FLUX graph. Exclude credentials, weights and public listeners. Risk: The README describes separate renderer and ComfyUI environments. Compatible Linux GPU dependency versions remain unverified. Review: review",
+        "criterion": 2,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Verify the remote Modal image build independently — Depends on 4, 6, 7. Check: Obtain explicit owner approval for the remote build and its cost bound. Run a build-only Actions stage, record the image identity and sanitized build result, and verify that no GPU worker or inference process started. Risk: A combined build and invocation could allocate GPU capacity prematurely. Modal build controls require confirmation. Review: spend",
+        "criterion": 2,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Verify or provision the four required model files — Depends on 4, 8. Check: With explicit owner approval for remote access, transfer and associated costs, inspect the private model Volume in visualizer-dev. Verify flux1-dev.safetensors, clip_l.safetensors, t5xxl_fp16.safetensors and ae.safetensors against approved sources and integrity records. Risk: Gated licenses, absent integrity records, incorrect variants or large transfers could block inference or exceed budget. Review: spend",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Authorize and configure the private Modal render job — Depends on 8, 9. Check: Require explicit owner deployment approval. Verify the trusted image, private ComfyUI binding, separate model and output Volumes, unique job directory, single-worker limit, timeout, spend controls and disabled retries. Confirm no public endpoint or production hosting. Risk: Deployment behavior and enforceable Modal limits are unconfirmed. Fail closed if the approved bounds cannot be enforced. Review: deployment",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Verify GPU readiness and execute four recursive FLUX steps — Depends on 10. Check: Obtain explicit GPU and paid-worker approval. From Actions start one bounded job in visualizer-dev. Check CUDA, ComfyUI readiness and discovery of all four models before running chain_flux.py. Record four successful generations and predecessor input hashes. Risk: GPU memory exhaustion, startup delays, missing nodes or broken feedback could prevent a genuine recursive render. Stop on failure without paid retries. Review: spend",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Commit isolated render output and provenance — Depends on 11. Check: Commit the job-specific MP4 and manifest to the separate output Volume within the authorized run. Record revision, image identity, storyboard hash, fixed seed, generated frame hashes and MP4 checksum. Verify persistence and exclude model files. Risk: Uncommitted Volume writes, reused checkpoint directories or shared output paths could produce missing or stale evidence. Review: review",
+        "criterion": 4,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Retrieve and independently decode the authenticated MP4 — Depends on 12. Check: Use authorized authenticated Volume access from Actions to retrieve only the job MP4 and manifest. Match the checksum, fully decode with FFmpeg and verify H.264, 24 decoded frames, 24 FPS, 1024x576 and one-second duration with ffprobe. Risk: Metadata alone can conceal corruption, incorrect frame counts or incomplete output. Additional paid access requires owner approval. Review: review",
+        "criterion": 4,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Prepare bounded review artifacts and cleanup instructions — Depends on 6, 8, 13. Check: Assemble the verified MP4, storyboard, manifest, sanitized stage logs and cleanup instructions. Enforce approved size and retention limits. Inspect the archive for credentials, weights and unrelated files. Document worker shutdown and job-specific output removal. Risk: Logs and manifests can expose secrets or private paths. Cleanup must preserve shared models and unrelated jobs. Review: review",
+        "criterion": 5,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Publish authorized evidence and update the draft and tracker — Depends on 14. Check: Obtain owner authorization for publication and confirm the draft and tracker destinations. Publish bounded review artifacts and link each local, runner, build, GPU, retrieval and decode result in both destinations. Verify reviewer access and document failures. Risk: The draft location and publication permissions are unspecified. Expiring artifacts or inaccessible links could prevent owner review. Review: clarify",
+        "criterion": 5,
+        "status": "PLANNED",
+        "evidence": []
+      }
+    ],
+    "decisions": [
+      {
+        "comment": 7731398097,
+        "question": "Review proposed plan from run 49504434152. What should change?",
+        "decision": "Approved milestones 1–3 at 56911353760a7021958191eaffd54ac1d579b707"
+      },
+      {
+        "comment": 7754200902,
+        "question": "Planning question 7754118548",
+        "decision": "revise"
+      },
+      {
+        "comment": 7754200902,
+        "question": "Reviewed correction",
+        "decision": "Answers restored. Revision review still required."
+      }
+    ],
+    "processed": [
+      7731398097,
+      7754200902
+    ],
+    "pending": "Review the requested changes on the draft.",
+    "suspended": "IMPLEMENTING",
+    "active": null,
+    "revision": 25,
+    "activity": "steer_restore",
+    "updated": "2026-12-16T00:18:49.125736+00:00",
+    "next": "Review the requested change. Execution remains blocked.",
+    "plan_review": {
+      "comment": 7731398097,
+      "head": "56911353760a7021958191eaffd54ac1d579b707",
+      "through": 3,
+      "changes": null
+    },
+    "usage": {
+      "expires": 1797958800,
+      "limit": 30,
+      "remaining": 25,
+      "counts": {
+        "planning": 1,
+        "steering": 1,
+        "replanning": 0,
+        "execution": 3
+      }
+    },
+    "handoffs": [
+      {
+        "milestone": 1,
+        "run": 49540815652,
+        "parent": "a9eb609d8262b442236160709d41c947c10b785a",
+        "outcome": "PASSED",
+        "receipt": "9e88b7db13c7673f1038bb1b3aa872216fe3a0bc6db53b461a1e75fc7d0dbf65",
+        "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 49540815652,
+        "parent": "b898ffe5ec0f4339a6ec8d341a46660ba2de639d",
+        "outcome": "PASSED",
+        "receipt": "08ecc01392d7cfff32d421777d1116ffa2855d2736389d8c6e4d065e60319ee8",
+        "stage": 2
+      },
+      {
+        "milestone": 3,
+        "run": 49540815652,
+        "parent": "d0483778d525b94e5e23c6abec9f60c458d07607",
+        "outcome": "PASSED",
+        "receipt": "d7aedc9241b8a7d17e7c69883412f7391965a4c8ef2c6b63aeccd56345b0e349",
+        "stage": 3
+      }
+    ],
+    "consultation": {
+      "config": {
+        "head": "18e62cab9a4b4fe07ad2a23e03dd6aaa3fb9e704",
+        "intro": "Milestones 1-3 passed with simulated generation. For the private proof, the owner confirmed license acceptance and added a Hugging Face secret in Modal. The plan is to fetch four pinned files directly from Hugging Face on a CPU worker, verify their sizes and SHA-256 hashes and keep them in a private model Volume. No laptop upload. Agreed limits are a $5 target, one L40S, 20 minutes for the build, five minutes for startup, ten minutes for rendering and no automatic retries. Keep review artifacts under 25 MiB for seven days. The workspace spend limit is monthly.",
+        "questions": [
+          "Is the Hugging Face secret named huggingface in visualizer-dev with the key HF_TOKEN? Please share only its setup status.",
+          "Is the visualizer-dev Modal environment ready with a dedicated service user restricted to it?",
+          "Are MODAL_TOKEN_ID and MODAL_TOKEN_SECRET configured in the main-only modal-dev GitHub environment?",
+          "Should we proceed with local workflow preparation under these limits, keeping downloads, remote builds, deployment, GPU use and publication subject to separate approval?"
+        ]
+      },
+      "opened": 1797378657,
+      "replies": [
+        {
+          "parent": "a7db13c042a9001040f1a04e6600136cbf721949",
+          "intent": "revise",
+          "answers": [
+            "unclear",
+            "unclear",
+            "unclear",
+            "unclear"
+          ],
+          "run": 49680833740,
+          "question": 7754118548,
+          "comment": 7754200902,
+          "digest": "48dbd1f4024e52d489501a3622563603c4db713cd93e532fdb12d87dcd6f2a5e"
+        }
+      ],
+      "answers": [
+        "yes",
+        "no",
+        "yes",
+        "yes"
+      ]
+    }
+  }
+}

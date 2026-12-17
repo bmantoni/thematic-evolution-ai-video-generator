@@ -1,0 +1,159 @@
+{
+  "milestones": [
+    {
+      "title": "Confirm repository inputs and recursive renderer behavior",
+      "criterion": 1,
+      "depends_on": [],
+      "verification": "Inspect AGENTS.md, chain_flux.py, storyboard_timing.py, the supplied FLUX workflow and tests at the specified base. Locate tracked seed1.png and confirm seed handling, recursion, timing and preview encoding options.",
+      "risk": "The supplied listing does not establish the seed image path or exact renderer options. Resolve missing inputs before proceeding.",
+      "approval": "review"
+    },
+    {
+      "title": "Prepare the one-second proof storyboard",
+      "criterion": 1,
+      "depends_on": [
+        1
+      ],
+      "verification": "Derive a dedicated storyboard from storyboard_unified_demo.json using the repository seed1.png, a recorded fixed seed, 1024x576 dimensions, one second and four generation steps. Disable interpolation and omit modulation.",
+      "risk": "Inherited demo timing, seed overrides or optional stages could change the proof.",
+      "approval": "review"
+    },
+    {
+      "title": "Verify local timing, recursion and preview encoding",
+      "criterion": 1,
+      "depends_on": [
+        2
+      ],
+      "verification": "Run the chain_flux.py dry run and focused tests with controlled frame fixtures. Check four sequential generation inputs, six preview frames per generated frame and a decodable 24 FPS H.264 preview with 24 frames at 1024x576.",
+      "risk": "A dry run alone cannot prove encoding or real FLUX inference. Label fixture evidence explicitly.",
+      "approval": "review"
+    },
+    {
+      "title": "Resolve owner limits and remote execution prerequisites",
+      "criterion": 3,
+      "depends_on": [
+        1
+      ],
+      "verification": "Obtain owner decisions on spending ceiling, worker and build timeouts, permitted GPU class, visualizer-dev access, model licensing and sources, trusted revision, artifact limits and review destinations. Record separate authorization requirements.",
+      "risk": "Costs, credentials, available GPU capacity, existing Volumes and owner limits are unspecified. Planning authorization permits no remote execution.",
+      "approval": "clarify"
+    },
+    {
+      "title": "Prepare guarded GitHub Actions orchestration in the visualizer",
+      "criterion": 1,
+      "depends_on": [
+        3,
+        4
+      ],
+      "verification": "Review a manual workflow with trusted revision checks, minimal permissions, owner gates, one active job, bounded timeouts and costs, and zero automatic paid retries. Test rejection of untrusted PR code and missing approvals locally.",
+      "risk": "Workflow reruns, queued jobs or privileged checkout of untrusted code could expose credentials or duplicate charges.",
+      "approval": "review"
+    },
+    {
+      "title": "Verify the storyboard on an authorized GitHub runner",
+      "criterion": 1,
+      "depends_on": [
+        5
+      ],
+      "verification": "After owner authorization for runner use and any charges, execute the local proof checks on the trusted revision. Compare storyboard and starter hashes, four recursive fixture steps and decoded preview properties with local evidence.",
+      "risk": "Runner billing and installed FFmpeg capabilities are unknown. Fixture checks cannot substitute for the GPU render.",
+      "approval": "spend"
+    },
+    {
+      "title": "Prepare a pinned headless ComfyUI image definition",
+      "criterion": 2,
+      "depends_on": [
+        1
+      ],
+      "verification": "Pin the base image, ComfyUI revision, compatible CUDA and PyTorch stack, renderer dependencies and FFmpeg. Review the build context against requirements.txt and the FLUX graph. Exclude credentials, weights and public listeners.",
+      "risk": "The README describes separate renderer and ComfyUI environments. Compatible Linux GPU dependency versions remain unverified.",
+      "approval": "review"
+    },
+    {
+      "title": "Verify the remote Modal image build independently",
+      "criterion": 2,
+      "depends_on": [
+        4,
+        6,
+        7
+      ],
+      "verification": "Obtain explicit owner approval for the remote build and its cost bound. Run a build-only Actions stage, record the image identity and sanitized build result, and verify that no GPU worker or inference process started.",
+      "risk": "A combined build and invocation could allocate GPU capacity prematurely. Modal build controls require confirmation.",
+      "approval": "spend"
+    },
+    {
+      "title": "Verify or provision the four required model files",
+      "criterion": 3,
+      "depends_on": [
+        4,
+        8
+      ],
+      "verification": "With explicit owner approval for remote access, transfer and associated costs, inspect the private model Volume in visualizer-dev. Verify flux1-dev.safetensors, clip_l.safetensors, t5xxl_fp16.safetensors and ae.safetensors against approved sources and integrity records.",
+      "risk": "Gated licenses, absent integrity records, incorrect variants or large transfers could block inference or exceed budget.",
+      "approval": "spend"
+    },
+    {
+      "title": "Authorize and configure the private Modal render job",
+      "criterion": 3,
+      "depends_on": [
+        8,
+        9
+      ],
+      "verification": "Require explicit owner deployment approval. Verify the trusted image, private ComfyUI binding, separate model and output Volumes, unique job directory, single-worker limit, timeout, spend controls and disabled retries. Confirm no public endpoint or production hosting.",
+      "risk": "Deployment behavior and enforceable Modal limits are unconfirmed. Fail closed if the approved bounds cannot be enforced.",
+      "approval": "deployment"
+    },
+    {
+      "title": "Verify GPU readiness and execute four recursive FLUX steps",
+      "criterion": 3,
+      "depends_on": [
+        10
+      ],
+      "verification": "Obtain explicit GPU and paid-worker approval. From Actions start one bounded job in visualizer-dev. Check CUDA, ComfyUI readiness and discovery of all four models before running chain_flux.py. Record four successful generations and predecessor input hashes.",
+      "risk": "GPU memory exhaustion, startup delays, missing nodes or broken feedback could prevent a genuine recursive render. Stop on failure without paid retries.",
+      "approval": "spend"
+    },
+    {
+      "title": "Commit isolated render output and provenance",
+      "criterion": 4,
+      "depends_on": [
+        11
+      ],
+      "verification": "Commit the job-specific MP4 and manifest to the separate output Volume within the authorized run. Record revision, image identity, storyboard hash, fixed seed, generated frame hashes and MP4 checksum. Verify persistence and exclude model files.",
+      "risk": "Uncommitted Volume writes, reused checkpoint directories or shared output paths could produce missing or stale evidence.",
+      "approval": "review"
+    },
+    {
+      "title": "Retrieve and independently decode the authenticated MP4",
+      "criterion": 4,
+      "depends_on": [
+        12
+      ],
+      "verification": "Use authorized authenticated Volume access from Actions to retrieve only the job MP4 and manifest. Match the checksum, fully decode with FFmpeg and verify H.264, 24 decoded frames, 24 FPS, 1024x576 and one-second duration with ffprobe.",
+      "risk": "Metadata alone can conceal corruption, incorrect frame counts or incomplete output. Additional paid access requires owner approval.",
+      "approval": "review"
+    },
+    {
+      "title": "Prepare bounded review artifacts and cleanup instructions",
+      "criterion": 5,
+      "depends_on": [
+        6,
+        8,
+        13
+      ],
+      "verification": "Assemble the verified MP4, storyboard, manifest, sanitized stage logs and cleanup instructions. Enforce approved size and retention limits. Inspect the archive for credentials, weights and unrelated files. Document worker shutdown and job-specific output removal.",
+      "risk": "Logs and manifests can expose secrets or private paths. Cleanup must preserve shared models and unrelated jobs.",
+      "approval": "review"
+    },
+    {
+      "title": "Publish authorized evidence and update the draft and tracker",
+      "criterion": 5,
+      "depends_on": [
+        14
+      ],
+      "verification": "Obtain owner authorization for publication and confirm the draft and tracker destinations. Publish bounded review artifacts and link each local, runner, build, GPU, retrieval and decode result in both destinations. Verify reviewer access and document failures.",
+      "risk": "The draft location and publication permissions are unspecified. Expiring artifacts or inaccessible links could prevent owner review.",
+      "approval": "clarify"
+    }
+  ]
+}
