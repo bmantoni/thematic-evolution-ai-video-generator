@@ -36,32 +36,41 @@ class ReduxInventory(unittest.TestCase):
                 client.transfer(sdk, manifest, redux=redux)
             self.assertFalse(sdk.mock_calls)
 
-    def test_dispatch_cannot_reuse_base_approval(self):
-        head = "a" * 40
-        env = dict(GITHUB_REPOSITORY="bmantoni/thematic-evolution-ai-video-generator",
-                   GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
-                   GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
-                   GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=head, MODAL_ENVIRONMENT="visualizer-dev",
-                   MODAL_TOKEN_ID="id", MODAL_TOKEN_SECRET="secret")
-        inputs = dict(reviewed_sha=head, bounds_confirmed="true", approve_redux="true", access_confirmed="true")
-        client.authorize(env, inputs, head, redux=True)
-        with self.assertRaises(ValueError):
-            client.authorize(env, inputs, head)
-        with self.assertRaises(ValueError):
-            client.authorize(env, dict(reviewed_sha=head, bounds_confirmed="true", approve_transfer="true"),
-                             head, redux=True)
-        for fields in (env, inputs):
-            for key in fields:
-                with patch.dict(fields, {key: ""}), self.assertRaises(ValueError):
-                    client.authorize(env, inputs, head, redux=True)
-        workflow = (ROOT / ".github/workflows/provision-redux.yml").read_text()
-        for token in ("inputs.approve_redux && inputs.access_confirmed && inputs.bounds_confirmed",
-                      "github.run_attempt == 1", "group: engineering-issue-39", "contents: read",
-                      "environment: modal-dev", "github.sha == inputs.reviewed_sha",
-                      "tools/provision_models.py --redux"):
-            self.assertIn(token, workflow)
-        self.assertEqual(workflow.count("default: false"), 3)
-        self.assertNotIn("HF_TOKEN", workflow)
+    def test_combined_dispatch(self):
+        sha = "a" * 40
+        with tempfile.TemporaryDirectory() as tmp:
+            event, summary = Path(tmp) / "event", Path(tmp) / "summary"
+            env = dict(GITHUB_REPOSITORY="bmantoni/thematic-evolution-ai-video-generator",
+                       GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
+                       GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
+                       GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=sha, MODAL_ENVIRONMENT="visualizer-dev",
+                       MODAL_TOKEN_ID="id", MODAL_TOKEN_SECRET="secret", PATH="",
+                       GITHUB_EVENT_PATH=str(event), GITHUB_STEP_SUMMARY=str(summary))
+            inputs = dict(reviewed_sha=sha, bounds_confirmed="true")
+            sdk = MagicMock()
+            with (patch.object(sys, "argv", ["provision_models.py"]),
+                  patch.dict(sys.modules, modal=sdk),
+                  patch.object(client.subprocess, "check_output", return_value=sha),
+                  patch.object(client, "transfer") as transfer):
+                for old in (dict(approve_transfer="true"), dict(approve_redux="true", access_confirmed="true")):
+                    with self.assertRaises(ValueError):
+                        client.authorize(env, dict(inputs, **old), sha)
+                inputs.update(approve_transfer="true", access_confirmed="true")
+                event.write_text(json.dumps(dict(inputs=inputs)))
+                with patch.object(client.worker, "validate", side_effect=[None, ValueError]), self.assertRaises(ValueError):
+                    client.main(env)
+                transfer.assert_not_called()
+                transfer.side_effect = client.WorkerFailure()
+                with self.assertRaises(client.WorkerFailure):
+                    client.main(env)
+                transfer.assert_called_once_with(sdk, BASE, redux=False)
+                transfer.reset_mock()
+                transfer.side_effect = [client.worker.MANIFEST, client.worker.REDUX_MANIFEST]
+                client.main(env)
+                self.assertEqual([c.args for c in transfer.call_args_list], [(sdk, BASE), (sdk, REDUX)])
+                self.assertEqual([c.kwargs["redux"] for c in transfer.call_args_list], [False, True])
+                for item in (client.VOLUME, client.REDUX_VOLUME, client.worker.MANIFEST, client.worker.REDUX_MANIFEST):
+                    self.assertIn(item, summary.read_text())
 
     def test_only_one_separate_cpu_volume(self):
         sdk = MagicMock()

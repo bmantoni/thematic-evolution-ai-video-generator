@@ -20,8 +20,8 @@ REDUX_VOLUME = "visualizer-redux-" + worker.REDUX_MANIFEST[:16]
 IMAGE = "im-EouecHAZtLWCcWvbNoapQX"
 
 
-def authorize(env, inputs, head, *, redux=False):
-    approval = dict(approve_redux="true", access_confirmed="true") if redux else dict(approve_transfer="true")
+def authorize(env, inputs, head):
+    approval = dict(approve_transfer="true", access_confirmed="true")
     expected = dict(GITHUB_REPOSITORY="bmantoni/thematic-evolution-ai-video-generator",
                     GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REF="refs/heads/main",
                     GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
@@ -87,19 +87,28 @@ def transfer(modal, manifest, *, redux=False):
 
 
 def main(env):
-    if sys.argv[1:] not in ([], ["--redux"]):
-        raise ValueError("Unknown model inventory")
-    redux = sys.argv[1:] == ["--redux"]
+    if sys.argv[1:]:
+        raise ValueError("Unexpected arguments")
     inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())["inputs"]
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
                                    env={"PATH": env["PATH"]}).strip()
-    authorize(env, inputs, head, redux=redux)
-    source = "redux-model-sources.json" if redux else "model-sources.json"
-    manifest = json.loads((ROOT / ".engineering" / source).read_bytes())
+    authorize(env, inputs, head)
+    inventories = []
+    for redux, source in ((False, "model-sources.json"), (True, "redux-model-sources.json")):
+        manifest = json.loads((ROOT / ".engineering" / source).read_bytes())
+        worker.validate(manifest, redux=redux)
+        inventories.append((redux, manifest))
+
+    # Validate both before any remote work. Persist the first receipt even if the second step fails.
     import modal
-    digest = transfer(modal, manifest, redux=redux)
+    for redux, manifest in inventories:
+        digest = transfer(modal, manifest, redux=redux)
+        write_summary(env, head, manifest, digest, REDUX_VOLUME if redux else VOLUME)
+
+
+def write_summary(env, head, manifest, digest, volume):
     with Path(env["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as out:
-        out.write(f"### Verified models in {ENVIRONMENT}\n\nVolume `{REDUX_VOLUME if redux else VOLUME}` at `{head}`\n\n"
+        out.write(f"### Verified models in {ENVIRONMENT}\n\nVolume `{volume}` at `{head}`\n\n"
                   f"Receipt SHA-256 `{digest}`\n\n")
         for item in manifest["files"]:
             out.write(f"- {item['filename']} ({item['bytes']} bytes) `{item['sha256']}`\n")

@@ -48,7 +48,7 @@ def prepare(temp, head, target):
         if registry.digest(extension) != job.REDUX["inventory"]:
             raise ValueError("Incompatible Redux inventory")
         root = temp / "proof-context"
-        if build.staging.stage(root, storyboard=temp / "storyboard.json") != head:
+        if build.staging.stage(root) != head:
             raise ValueError("Unexpected checkout")
         files = build.file_hashes(root)
         graph = "flux-fp16-image-to-image.json"

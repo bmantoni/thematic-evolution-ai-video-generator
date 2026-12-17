@@ -74,7 +74,7 @@ def main(mode, env):
     temp = Path(env["RUNNER_TEMP"])
     root = temp / "proof-context"
     if mode == "prepare":
-        if staging.stage(root, storyboard=temp / "storyboard.json") != sha:
+        if staging.stage(root) != sha:
             raise ValueError("Checkout differs from reviewed main")
         print("context=" + fingerprint(root))
     elif mode == "build":

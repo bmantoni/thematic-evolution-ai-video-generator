@@ -264,7 +264,7 @@ class Releases(unittest.TestCase):
         write.assert_not_called()
         text = (cli.ROOT / ".github/workflows/deploy-engine.yml").read_text()
         self.assertIn("default: candidate", text)
-        self.assertEqual(text.count("if: inputs.target == 'build' || inputs.target == 'candidate'"), 2)
+        self.assertEqual(text.count("if: inputs.target == 'build' || inputs.target == 'candidate'"), 1)
 
     def test_real_git_concurrent_publish_and_stale_candidate(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):

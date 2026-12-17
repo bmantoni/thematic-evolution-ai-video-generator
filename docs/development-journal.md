@@ -447,3 +447,13 @@ Offline, the registered engines ran against a simulated ComfyUI endpoint with th
 ## Milestone 13.4 — Measuring luminance correction
 
 Comparing successive recursive frames mixes camera motion, conditioning and feedback. We can isolate the luminance pass by processing the same generated pixels twice on CPU and feeding only the intended result forward. An offline simulation with the registered V2 source, ceramic starter and two JPEGs verified the four submitted graphs and decoded 24 video frames. The correction reduced grayscale distribution distance on all four simulated frames. Live model behavior and artistic quality still need separate evaluation.
+
+[The live Redux test](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/50014256631) verified both references and reduced mean grayscale distribution distance by 5.12% relative to the same generated images with correction disabled. The first frame stayed unchanged. The owner accepted the preview and closed #60.
+
+## Milestone 14 — Workflow consolidation
+
+The baseline storyboard was still being fetched from draft #40 even when deploying a new engine. We copied the reviewed bytes to samples/storyboard_modal_proof.json and kept the SHA-256 check. An ordinary checkout can now stage both boards. [The original trial record](../deploy/proof/issue-39-review.md) separates the earlier acceptance work from the Redux result.
+
+The five remaining workflows include two upstream AE callers and three Modal operations. One model provisioning dispatch runs the existing two bounded CPU transfers in sequence. Separate receipts preserve V1 compatibility and let an operator identify which inventory finished after an interruption.
+
+The AE callers matched the examples at fb7552e. They are copied and pinned, so maintainers must explicitly review and adopt updates. Intake and plan review are reusable. The retired three-stage worker and owner question handler were tied to #39 and PR #40. Issue #69 will expose any missing handoffs for a new task.

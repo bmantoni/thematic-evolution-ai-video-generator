@@ -5,9 +5,9 @@ from pathlib import Path
 import subprocess
 
 if __package__:
-    from .check_proof import BOARD, DRAFT, STARTER
+    from .check_proof import BOARD, STARTER
 else:
-    from check_proof import BOARD, DRAFT, STARTER
+    from check_proof import BOARD, STARTER
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFINITION = ("Dockerfile", "requirements.in", "requirements.lock",
@@ -29,12 +29,11 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def stage(destination, *, storyboard=None):
+def stage(destination):
     head = git("rev-parse", "HEAD").decode().strip()
     files = {name: git("show", f"{head}:deploy/proof/{name}") for name in DEFINITION}
     files.update({name: git("show", f"{head}:{name}") for name in RENDERER})
-    files[STORYBOARD] = (git("show", f"{DRAFT}:{STORYBOARD}") if storyboard is None
-                         else storyboard.read_bytes())
+    files[STORYBOARD] = git("show", f"{head}:{STORYBOARD}")
     for name, digest in [(STORYBOARD, BOARD), ("samples/seed1.png", STARTER), *REDUX_ASSETS.items()]:
         if hashlib.sha256(files[name]).hexdigest() != digest:
             raise ValueError(f"Unexpected proof input: {name}")

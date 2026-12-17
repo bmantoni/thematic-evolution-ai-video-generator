@@ -26,7 +26,7 @@ class ProofImage(unittest.TestCase):
             if command == "rev-parse":
                 return b"a" * 40
             if ref.endswith(".json") and "storyboard_modal" in ref:
-                self.assertEqual(ref, image.DRAFT + ":" + image.STORYBOARD)
+                self.assertEqual(ref, "a" * 40 + ":" + image.STORYBOARD)
                 return b"board"
             self.assertTrue(ref.startswith("a" * 40 + ":"))
             raw = (image.ROOT / ref.split(":")[1]).read_bytes()

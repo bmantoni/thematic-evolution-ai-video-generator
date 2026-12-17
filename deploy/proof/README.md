@@ -1,6 +1,6 @@
-# Private image review for issue 39
+# Modal engine operations
 
-Stage the [eleven reviewed files](../../tools/stage_proof_image.py) as described in the [project README](../../README.md#preparing-the-private-comfyui-image). The source directory here is incomplete as a build context. The staged context includes the committed renderer, seed, graph and exact storyboard. It excludes the Git database, environment files, local outputs, weights and credentials.
+Stage the [allowlisted files](../../tools/stage_proof_image.py) as described in the [project README](../../README.md#preparing-the-private-comfyui-image). The staged context includes the committed renderer, both storyboards and their inputs. It excludes the Git database, environment files, outputs, weights and credentials.
 
 ## Pinned inputs
 
@@ -26,13 +26,9 @@ Only a separately approved worker may mount private models under /work/models an
 
 The owner must review the exact main commit, the account-wide token exception and the remaining $5 proof target before authorizing any spend. The workflow cannot enforce a per-build dollar cap. Verify acceptable provider controls before checking the bounds confirmation. Leave it unchecked if the required controls are unavailable. The existing workspace limit applies monthly.
 
-After separate authorization, select **Build private proof image** on main, enter the full reviewed commit SHA, confirm the controls and approve one CPU build. Only a first attempt by the repository owner qualifies. GitHub serializes issue 39 jobs. A fresh manual dispatch is a new authorization. Never retry automatically.
+After approval, follow [Deploy Engine](releases.md#register-or-promote-an-engine). A read-only checkout supplies both storyboards from the reviewed revision. Each staged input is checked against its expected digest or included in the context digest. Only the build and rehearsal steps receive Modal credentials. Record the image, context, revision and run link.
 
-1. A read-only checkout supplies the code. The pinned storyboard is fetched separately and checked against its expected hash. The preparation step verifies HEAD and fingerprints the eleven staged files before installing the isolated client.
-2. Only the final step receives MODAL_TOKEN_ID and MODAL_TOKEN_SECRET from modal-dev. It rechecks the dispatch and context, then calls [Image.build](https://modal.com/docs/reference/modal.Image) in an ephemeral visualizer-dev App with no functions. The workflow accepts a cached image. It requests no GPU, registry secret, mounted Volume, server, deployment or named image publication.
-3. Record the image ID, context digest, commit and run link. Check Modal activity for completion, charges and absence of inference or GPU workers. This check is required before proceeding to model provisioning.
-
-The Actions job is limited to 20 minutes including setup. The client step is limited to 19 minutes. The Dockerfile bounds its individual commands with GNU timeout. Those limits do not cover all remote queueing, base pulls or image finalization. A killed client does not prove the remote builder stopped. On cancellation, timeout or missing summary, inspect visualizer-dev and stop any remaining build before considering a new authorization. Keep raw logs private.
+The verification job allows 32 minutes including setup, with 19 minutes for building and nine for the rehearsal step. A client timeout cannot guarantee a remote build stopped. Check visualizer-dev and stop any surviving work before a new authorization. Keep raw logs private.
 
 The runner client is independent of the image dependency lock. To update it, review builder.in and run from the repository root with uv 0.13.15.
 
@@ -46,11 +42,13 @@ The [successful image check](https://github.com/bmantoni/thematic-evolution-ai-v
 
 Before a live transfer, review the exact main commit, the account-wide Modal credential, the remaining proof budget, storage costs and retention. Confirm the huggingface Secret in visualizer-dev contains HF_TOKEN with read access to the licensed repositories. Confirm visualizer-proof-models-39 already exists as a dedicated private v2 Volume. An existing Volume must be empty, contain only empty expected model directories, or match the complete verified inventory. Do not point this job at shared storage.
 
-After separate approval, the owner selects **Provision private proof models** on main, enters the full reviewed SHA and confirms both checkboxes. One dispatch requests one sandbox with one CPU reserved, two maximum, 1 GiB memory reserved and 2 GiB maximum. The sandbox timeout is 30 minutes, the client step 35 minutes and the GitHub job 40 minutes. No application retries or workflow reruns. The monthly workspace limit cannot enforce a per-transfer dollar cap.
+Accept the gated terms for FLUX.1 dev and FLUX.1 Redux and verify token access to both. After approval, select **Provision model weights** on main. Enter the full reviewed SHA and confirm access, costs and the combined transfer. The first-attempt owner dispatch validates both inventories before remote work. It uses two sequential CPU sandboxes with up to two cores and 2 GiB each. The base limit is 30 minutes and the Redux limit is 10 minutes. The runner allows 49 minutes for both and 55 minutes including setup. Total model data is 35,157,790,988 bytes. No GPU is used.
+
+The base Volume must already exist. Only the Redux stage may create its own Volume, `visualizer-redux-c45861b95a200afa`. If base verification fails the second stage never starts. If Redux fails, the base receipt remains available. A newly authorized dispatch verifies completed data in place.
 
 The runner writes a fresh 32-byte random probe to the named Volume without overwriting anything. The sandbox resolves /mnt/proof-models and must find a regular probe file with the expected SHA-256 before contacting Hugging Face. Only the mount root may be indirect. The runner removes its own probe on exit. A hard interruption can leave a mount- file behind. Treat an unexpected probe as an incomplete run and inspect it before cleanup.
 
-The sandbox streams four files sequentially into a v2 [Modal Volume](https://modal.com/docs/guide/sandbox-files), verifies every size and digest, syncs the mount, rereads the files and writes verified.json last. After termination the runner checks the persisted receipt. Compare the summary with .engineering/model-sources.json and check the stopped sandbox and usage in Modal. Only a successful check qualifies the Volume for later read-only mounting at /work/models. GPU work requires separate approval.
+Each worker checks its own inventory on a separate v2 Volume, streams missing data only into empty storage, verifies every size and hash, syncs and rereads the files and writes verified.json last. The runner checks each persisted receipt. Compare both digests with the approved inventories and confirm shutdown and usage in Modal. Releases mount these Volumes read-only at /work/models and /work/redux as required.
 
 Background commits can retain partial files. If interrupted, check Modal for a live sandbox and remaining charges. Treat incomplete data as unusable. The workflow refuses to overwrite it. Inspect the dedicated Volume and obtain approval before removing any partial data or retrying. Keep model storage private until the review is finished, then obtain an explicit retention or removal decision. Stopping the sandbox does not delete storage.
 
@@ -58,11 +56,11 @@ The sandbox returns fixed exit categories to GitHub. Check the Actions failure l
 
 ## Private render rehearsal
 
-Use a single ephemeral [Modal Sandbox](https://modal.com/docs/reference/modal.Sandbox) in visualizer-dev. No service deployment, public endpoint, exposed ports or sandbox credentials are needed. The runner uses the account-wide Modal token only in the final step of a main-only job. The sandbox receives no Hugging Face secret. [Outbound networking](https://modal.com/docs/guide/sandbox-networking) is blocked.
+Each rehearsal or render uses one ephemeral Modal sandbox in visualizer-dev. Only the runner needs the Modal token. The sandbox has outbound networking blocked and receives no Hugging Face secret.
 
 | Resource | CPU rehearsal | GPU proof |
 | --- | --- | --- |
-| Image | im-EouecHAZtLWCcWvbNoapQX | Same pinned image |
+| Image | Selected release | Pinned release |
 | Workers | One CPU sandbox | One L40S sandbox |
 | CPU and memory limits | 2 cores, 8 GiB | 4 cores, 32 GiB |
 | Startup | 5 minutes | 5 minutes |
@@ -70,18 +68,18 @@ Use a single ephemeral [Modal Sandbox](https://modal.com/docs/reference/modal.Sa
 | Sandbox lifetime | 6 minutes including cleanup | 15 minutes total |
 | Automatic retries | None | None |
 
-The CPU and GPU columns have separate dispatch workflows. Neither model loading nor CUDA compatibility follows from a passing CPU rehearsal. The renderer in the image predates the Miles From Mars changes. The launch checks compare seven files to the original build inputs from feedc8f and the pinned draft storyboard. The workflow commit identifies the orchestration code separately.
+Deploy Engine rehearses the selected image on CPU. GPU rendering requires its own dispatch. A CPU pass checks discovery only.
 
 ### Before dispatch
 
 Review the full main commit and remaining $5 proof target. Confirm the protected modal-dev environment, existing private model storage and permission to create or reuse the dedicated visualizer-proof-outputs-39 Volume. The [published resource rates](https://modal.com/pricing) at review time imply about $0.016 for 360 seconds at two CPU cores and 8 GiB. The GPU profile would be about $0.61 at its listed maximum resources for 900 seconds. These are compute estimates only. Storage persists, GitHub runner charges may apply and the workspace monthly limit does not cap an individual run. Leave the bounds box unchecked if the controls are insufficient.
 
-After explicit approval, select **Rehearse private render on CPU** on main. Enter the full reviewed SHA and confirm the limits and single sandbox authorization. A merge triggers nothing. Only an owner dispatch on the first attempt qualifies. GitHub serializes issue 39 jobs. Allow 12 minutes for the Actions job, including setup, and nine for its final step.
+Use **Deploy Engine** on main for the CPU check. Selecting a retained digest also promotes it on success. Choose candidate to build and register without promotion. GitHub serializes deployments, provisioning and rendering.
 
 ### What a pass establishes
 
-1. The runner checks the model receipt against the approved inventory before requesting compute. It mounts visualizer-proof-models-39 [read-only](https://modal.com/docs/guide/volumes) at /work/models and attaches the separate writable output Volume at /results.
-2. The sandbox checks the image inputs, receipt and four regular files with their expected sizes. It requires write access to the receipt to be denied without modifying the file. The full model hashes were checked during provisioning.
+1. The runner checks each required receipt and mounts the verified inventories read-only, with a separate writable output Volume at /results.
+2. The worker checks image inputs, receipts, read-only access and model file sizes. Provisioning checks full model hashes.
 3. The worker reserves a new `issue-39-<run-id>` directory, refuses reuse and starts ComfyUI with CPU mode on 127.0.0.1:8188. Browser startup, custom nodes and partner nodes are disabled. It reads /object_info and checks the exact filenames in the graph's loader menus. No prompt is submitted.
 4. After stopping the server, the worker writes and syncs rehearsal.json. The runner reads it back and matches the run ID, revision, image and model receipt digest. Confirm the summary and check that Modal shows no remaining worker. A missing or mismatched receipt means the rehearsal has not passed.
 
@@ -89,9 +87,9 @@ On interruption, inspect Modal activity and stop any remaining sandbox before se
 
 ## Private GPU proof
 
-After owner approval for a single attempt, select **Render four FLUX frames on GPU** on main. Use the full reviewed workflow SHA, confirm the limits above and authorize the one L40S. Check the remaining proof budget and confirm the previous app is stopped first. The workflow requires the existing output Volume and shares the issue 39 concurrency group. The job allows 25 minutes including installation, retrieval and verification. The sandbox has a separate 900-second limit that includes shutdown.
+After approval, use **Render with released engine** on reviewed main. Confirm shutdown of prior workers, storage, budget and one L40S. The Actions job allows 25 minutes including retrieval and verification. The sandbox has a separate 900-second limit including shutdown.
 
-The worker checks the same image and storage as the rehearsal. ComfyUI must report CUDA as its primary device. The pinned renderer runs from /opt/proof with the original storyboard and seed 12345. Intermediate checkpoints stay in the sandbox. Four generated PNGs and a nonempty MP4 of at most 24 MiB are required. The worker stops ComfyUI and writes preview.mp4, storyboard.json and finally manifest.json under visualizer-proof-outputs-39/issue-39-<run-id>. The manifest records the workflow and engine separately.
+The worker checks the selected image and storage, requires CUDA and runs the pinned renderer under /opt/proof. Completed previews require four frames and a nonempty MP4 up to 24 MiB. The private output folder `visualizer-proof-outputs-39/issue-39-<run-id>` contains the checkpoint, preview, board and manifest. See [targets and continuations](releases.md#start-or-continue-a-render) for the two-frame pause and Redux report.
 
 After sandbox exit, the runner retrieves those files through authenticated Volume access. It checks the storyboard and reconstructs the manifest against the downloaded bytes. A separate step without Modal credentials verifies H.264, 1024x576, 24 FPS, one second and 24 decoded frames. Compare the summary digest with the private preview before review. No GitHub artifact is uploaded.
 
@@ -99,16 +97,14 @@ If a run fails, check the Actions failure category, Modal activity and usage. St
 
 ## Matched benchmark
 
-Use a fresh ComfyUI process for each run. The pinned engine, model inventory, graph and seed are the same as the four-frame proof. The only storyboard change is duration, now five seconds. Both sides enforce SHA-256 `6b6abb8af3a65f290ce4793d19e8c755145ef056eaabb1add565836cec1490b8` and expect 20 recursive checkpoints and 120 decoded frames. Keep the existing four-frame workflow for the original proof.
+The historical benchmark changed only the baseline duration to five seconds with 20 recursive checkpoints and 120 decoded frames. The remote benchmark workflow was retired after [run 49775510174](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49775510174).
 
-From a Windows checkout with the engine and draft storyboard commits available, Python 3.11+, Pillow, FFmpeg and FFprobe, run the following with a new directory outside the checkout.
+For local comparison use a Windows checkout with the feedc8f engine commit available, Python 3.11+, Pillow, FFmpeg and FFprobe. Choose a new directory outside the checkout.
 
 ```powershell
 python -B tools/local_benchmark.py C:\path\ComfyUI_windows_portable C:\renders\benchmark-20
 ```
 
 Use the portable NVIDIA installation with the four matching model files. The script verifies model hashes before timing, stages the pinned engine, starts a private server with isolated working directories and stops that process afterward. Allow up to 20 minutes for local rendering. Keep local.json and result/preview.mp4 for comparison. If a run fails, inspect server.log and keep the directory until cleanup is approved.
-
-For Modal, review the same limits as the GPU proof above and dispatch **Benchmark 20 recursive FLUX frames on GPU** once on the approved main SHA. The benchmark has its own confirmation and keeps the one-L40S, 900-second sandbox and 600-second render limits. No retries. Read BENCHMARK_SECONDS from the render step after verifying the decode step and check shutdown and app usage in Modal. Keep timing.json with the private preview and manifest.
 
 Compare the first frame separately from the median of frames 2 through 20. Timings include polling, recursive feedback and checkpoint writes. Encoding ends at preview publication. Renderer time includes initialization and process exit. Local total runs from ComfyUI launch through renderer exit. Cloud client_total includes setup, shutdown and authenticated retrieval. Sandbox startup is an estimate across two system clocks. Storage covers writing and syncing the preview, storyboard and manifest. Report GitHub job time separately. Divide reported compute by 20 for average cost per generated frame, or multiply by 12 for a minute made of twelve independent clips. A continuous render amortizes startup differently.
