@@ -441,3 +441,9 @@ A local CPU-only run of the pinned ComfyUI revision discovered all 15 graph node
 The existing resume path required an interruption. A controlled stop after the second durable write lets us exercise that path without racing a cancellation. The runner reads the sealed files back from private storage and compares both frame hashes after resume. A separate default render exercises the new image on the same board.
 
 Offline, the registered engines ran against a simulated ComfyUI endpoint with their pinned source files and storyboard. V1 resumed from two frames and V2 started fresh. Both previews decoded successfully. Registry tests also verified that rolling back preserves V2 bindings. Live GPU continuity and creative Redux validation need separate evidence.
+
+[Live continuation](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/50011355825) retained the V1 image after V2 promotion and preserved both checkpoint hashes. The [fresh default V2 render](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/50011987462) matched all four V1 frames and the complete MP4 byte for byte. V2 stayed live by owner choice. Rollback was tested offline.
+
+## Milestone 13.4 — Measuring luminance correction
+
+Comparing successive recursive frames mixes camera motion, conditioning and feedback. We can isolate the luminance pass by processing the same generated pixels twice on CPU and feeding only the intended result forward. An offline simulation with the registered V2 source, ceramic starter and two JPEGs verified the four submitted graphs and decoded 24 video frames. The correction reduced grayscale distribution distance on all four simulated frames. Live model behavior and artistic quality still need separate evaluation.

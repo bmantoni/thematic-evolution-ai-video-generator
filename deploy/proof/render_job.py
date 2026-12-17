@@ -26,6 +26,8 @@ PROOF = Path("/opt/proof")
 RECEIPT = "32cdd32121cbf2ad6044dcaa935a108cda2d42eacb1a081f65aada520be608fe"
 ENGINE = "feedc8f310f452ec630162f621d18e3c725b5730"
 BOARD = "samples/storyboard_modal_proof.json"
+REDUX_BOARD = "samples/storyboard_redux_proof.json"
+REDUX_DIGEST = "ee5db6a48a1ffef396498f3a4c962ce9e19bdbd21939e3bc72b64cd1901eab74"
 BENCHMARK_SHA = "6b6abb8af3a65f290ce4793d19e8c755145ef056eaabb1add565836cec1490b8"
 MAX_VIDEO = 24 * 1024 * 1024
 STARTUP = 300
@@ -52,7 +54,7 @@ ERRORS = {40: "Image input mismatch", 41: "Model receipt or files differ",
           50: "Recursive renderer failed", 51: "Missing frames or invalid preview size",
           52: "Checkpoint missing, changed or incompatible",
           53: "Redux graph or packaged inventory mismatch",
-          54: "Redux receipt or model files differ"}
+          54: "Redux receipt or model files differ", 55: "Creative proof evidence mismatch"}
 
 
 class Failure(Exception):
@@ -80,9 +82,13 @@ def selected(config):
         yield
         return
     release, pin = config["release"], config["pin"]
+    creative = pin["storyboard"] == REDUX_DIGEST
+    if creative and ("redux" not in release or config["resume"] is not None or "pause" in config):
+        raise ValueError("Redux proof requires a fresh compatible release")
+    board = REDUX_BOARD if creative else BOARD
     if (pin["release"] != identity(release) or pin["inventory"] != RECEIPT
             or release["inventory"] != RECEIPT or release["models"] != MODELS
-            or pin["storyboard"] != INPUTS[BOARD] or release["files"][BOARD] != pin["storyboard"]):
+            or (not creative and pin["storyboard"] != INPUTS[BOARD]) or release["files"][board] != pin["storyboard"]):
         raise ValueError("Invalid render pins")
     if "redux" in release:
         if (release["redux"] != REDUX or pin.get("redux_inventory") != REDUX["inventory"]
@@ -102,6 +108,12 @@ def selected(config):
         yield
     finally:
         ENGINE, IMAGE, INPUTS, SELECTION = previous
+
+
+def storyboard():
+    if SELECTION and SELECTION["pin"]["storyboard"] == REDUX_DIGEST:
+        return REDUX_BOARD
+    return BOARD
 
 
 def checkpoint_names(count):
@@ -333,6 +345,103 @@ raise RuntimeError("Pause point missed")
 """
 
 
+# Observe the pinned engine's submitted graphs and precision pass in its child process.
+REDUX_ENGINE = r"""
+import hashlib, io, json, sys, urllib.request
+from pathlib import Path
+import cv2
+import numpy as np
+from PIL import Image
+import chain_flux
+import precision_feedback
+
+send = urllib.request.urlopen
+stabilize = precision_feedback.stabilize
+uploads, prompts, measurements = {}, [], []
+output = Path(sys.argv[sys.argv.index("--output") + 1])
+
+def pixels(image):
+    return hashlib.sha256(image.convert("RGB").tobytes()).digest()
+
+references = {}
+for name in ("fractal_colors_1.jpg", "iridescent_bubbles.jpg"):
+    source = Path("references") / name
+    with Image.open(source) as image:
+        references[pixels(image)] = hashlib.sha256(source.read_bytes()).hexdigest()
+
+def observe(request, **kwargs):
+    if request.selector == "/upload/image":
+        with send(request, **kwargs) as response:
+            raw = response.read()
+        result = json.loads(raw)
+        filename = "/".join(filter(None, [result.get("subfolder"), result["name"]]))
+        with Image.open(io.BytesIO(request.data.split(b"\r\n\r\n", 1)[1])) as uploaded:
+            uploads[filename] = references.get(pixels(uploaded))
+        return io.BytesIO(raw)
+    if request.selector == "/prompt":
+        graph = json.loads(request.data)["prompt"]
+        sampler = graph["56:52"]["inputs"]
+        active = sampler["positive"] == ["23005", 0]
+        if len(prompts) >= 4 or sampler["seed"] != 12345:
+            raise ValueError("Unexpected sampler")
+        if active:
+            style = graph["23005"]["inputs"]
+            vision = graph["23003"]["inputs"]
+            if (graph["23005"]["class_type"] != "StyleModelApply"
+                    or style["clip_vision_output"] != ["23003", 0]
+                    or vision["image"] != ["23001", 0] or style["strength_type"] != "multiply"):
+                raise ValueError("Broken reference path")
+            reference = uploads[graph["23001"]["inputs"]["image"]]
+            if not reference:
+                raise ValueError("Unknown reference")
+            prompts.append([reference, style["strength"]])
+        else:
+            if sampler["positive"] != ["56:51", 0] or "23005" in graph:
+                raise ValueError("Unexpected conditioning")
+            prompts.append(None)
+    return send(request, **kwargs)
+
+def cdf(image):
+    gray = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2GRAY)
+    return np.bincount(gray.ravel(), minlength=256).cumsum() / gray.size
+
+def measure(generated, transformed, reference, blend, coherence, luminance):
+    args = generated, transformed, reference, blend, coherence
+    corrected = stabilize(*args, luminance)
+    control = stabilize(*args, 0)
+    target = cdf(reference)
+    before, after = (round(float(np.abs(cdf(im) - target).sum()), 6) for im in (control, corrected))
+    changed = int(np.any(np.asarray(corrected) != np.asarray(control), axis=2).sum())
+    measurements.append(dict(strength=luminance, before=before, after=after, changed=changed))
+    return corrected
+
+urllib.request.urlopen = observe
+precision_feedback.stabilize = measure
+chain_flux.main()
+frames = [hashlib.sha256((output / f"frame_{i:06d}.png").read_bytes()).hexdigest() for i in range(4)]
+with (output / "redux.json").open("x") as stream:
+    json.dump(dict(prompts=prompts, luminance=measurements, frames=frames), stream)
+"""
+
+
+def verify_redux(data, files):
+    expected = [None, [files["references/fractal_colors_1.jpg"], 1.5],
+                [files["references/iridescent_bubbles.jpg"], 1.4], None]
+    if (set(data) != {"prompts", "luminance", "frames"} or data["prompts"] != expected
+            or len(data["luminance"]) != 4 or len(data["frames"]) != 4
+            or any(not re.fullmatch("[0-9a-f]{64}", h) for h in data["frames"])):
+        raise Failure(55)
+    for row in data["luminance"]:
+        if (set(row) != {"strength", "before", "after", "changed"}
+                or row["strength"] != 0.15 or type(row["changed"]) is not int
+                or not 0 <= row["changed"] <= 1024 * 576
+                or any(type(row[k]) not in (float, int) or not 0 <= row[k] <= 255 for k in ("before", "after"))):
+            raise Failure(55)
+    if not any(row["changed"] for row in data["luminance"]):
+        raise Failure(55)
+    return data
+
+
 def pausing():
     return bool(SELECTION and SELECTION.get("pause"))
 
@@ -348,7 +457,9 @@ def render_preview(directory=None):
         checkpoint_copy(source / "checkpoint", output, SELECTION["pin"], restore=True)
     try:
         command = ["-c", PAUSE_ENGINE] if pausing() else ["chain_flux.py"]
-        subprocess.run([sys.executable, *command, "--storyboard", BOARD,
+        if storyboard() == REDUX_BOARD:
+            command = ["-c", REDUX_ENGINE]
+        subprocess.run([sys.executable, *command, "--storyboard", storyboard(),
                         "--output", str(output), "--server", f"http://{HOST}:{PORT}",
                         *(["--resume"] if resume else [])],
                        cwd=PROOF, timeout=RENDER, check=True,
@@ -361,6 +472,12 @@ def render_preview(directory=None):
         if SELECTION and (output / "checkpoint.json").is_file():
             checkpoint_copy(output, directory / "checkpoint", SELECTION["pin"], restore=False)
             subprocess.run(["sync", str(OUTPUT_ROOT)], check=True, timeout=30)
+    if storyboard() == REDUX_BOARD:
+        report = output / "redux.json"
+        if report.is_symlink() or not report.is_file() or report.stat().st_size > 4096:
+            raise Failure(55)
+        data = verify_redux(json.loads(report.read_bytes()), INPUTS)
+        write_new(directory, "redux.json", json.dumps(data, sort_keys=True).encode())
     return None if pausing() else collect_preview(output)
 
 
@@ -379,6 +496,8 @@ def manifest(run, revision, video, *, benchmark=False):
     record.update(mode="gpu-proof", engine=ENGINE, inputs=INPUTS, generated=4,
                   device="cuda", seed=12345, video_bytes=len(video),
                   video_sha256=hashlib.sha256(video).hexdigest())
+    if storyboard() == REDUX_BOARD:
+        record.update(mode="gpu-redux", storyboard_sha256=REDUX_DIGEST)
     if benchmark:
         record.update(mode="benchmark", generated=20, storyboard_sha256=BENCHMARK_SHA)
     return json.dumps(record, sort_keys=True).encode()
@@ -473,7 +592,7 @@ def execute(mode, run, revision):
             return  # render_preview already synced the sealed checkpoint.
         if mode != "rehearse":
             write_new(directory, "preview.mp4", video)
-            board = (PROOF / BOARD).read_bytes()
+            board = (PROOF / storyboard()).read_bytes()
             write_new(directory, "storyboard.json", benchmark_board(board) if benchmark else board)
             write_new(directory, "manifest.json", manifest(run, revision, video, benchmark=benchmark))
         else:

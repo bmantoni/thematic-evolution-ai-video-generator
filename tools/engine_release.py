@@ -131,6 +131,10 @@ def main(operation, env):
         import modal
         selection = json.loads(env["SELECTION"])
         key = registry.validate(selection["release"])
+        if target.startswith("redux:") or selection["pin"]["storyboard"] != registry.BOARD:
+            if (target != "redux:" + key or selection["pin"]["root"] != run
+                    or selection["pin"]["storyboard"] != registry.staging.REDUX_ASSETS[job.REDUX_BOARD]):
+                raise ValueError("Redux approval mismatch")
         if target.startswith("pause:") or selection.get("pause"):
             if (target != "pause:" + key or selection.get("pause") is not True
                     or selection["pin"]["root"] != run):

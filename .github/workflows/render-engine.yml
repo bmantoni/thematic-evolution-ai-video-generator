@@ -12,7 +12,7 @@ on:
         required: true
         default: false
       target:
-        description: default, release digest, pause:DIGEST (two frames), retry:RUN or resume:RUN
+        description: default, release digest, redux:DIGEST, pause:DIGEST (two frames), retry:RUN or resume:RUN
         type: string
         required: true
         default: default
