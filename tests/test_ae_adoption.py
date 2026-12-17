@@ -1,0 +1,78 @@
+"""Exercise project policy and the credential-free AE operation without dispatching."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / ".engineering"
+
+
+class Adoption(unittest.TestCase):
+    def test_reviewed_callers(self):
+        record = json.loads((CONFIG / "ae.json").read_bytes())
+        self.assertEqual(set(record["workflows"]), {".github/workflows/engineering.yml",
+                                                   ".github/workflows/plan-review.yml"})
+        for name, sha in record["workflows"].items():
+            data = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
+            self.assertEqual(hashlib.sha256(data).hexdigest(), sha)
+
+    def test_verification_policy(self):
+        policy = json.loads((CONFIG / "verification.json").read_bytes())
+        self.assertFalse(any(path.startswith((".", "deploy/", "tools/")) for path in policy["editable"]))
+        self.assertNotIn("AGENTS.md", policy["editable"])
+        for check in policy["checks"]:
+            code = "import sys\nsys.path.insert(0, '.')\n" + check["python"]
+            result = subprocess.run([sys.executable, "-I", "-B", "-S", "-c", code],
+                                    cwd=ROOT, capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, check["stdout"])
+
+    def test_operation_is_local(self):
+        workflow = (ROOT / ".github/workflows/project-operation.yml").read_text()
+        for value in ("secrets.", "PROVIDER_TOKEN", "environment:", "modal-token", "AUTONOMY_BUDGET"):
+            self.assertNotIn(value, workflow)
+        self.assertIn("OPERATION_MODE: local", workflow)
+        self.assertIn("operations confirm", workflow)
+        self.assertIn("ARTIFACT_SHA256", workflow)
+        self.assertIn("github.actor == github.repository_owner", workflow)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Requires FFmpeg")
+    def test_preview_operation(self):
+        catalog = json.loads((CONFIG / "operations.json").read_bytes())
+        name = "check-recursive-preview"
+        self.assertEqual(list(catalog), [name])
+        spec = catalog[name]
+        self.assertEqual(spec["approval"], "local")
+        self.assertEqual(spec["limits"]["max_cost_cents"], 0)
+        order = dict(gate=spec["approval"], operation=name, revision="a"*40,
+                     checks=spec["checks"], limits=spec["limits"], inputs={})
+        work = dict(order=order, approval="b"*64, run=123)
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact = Path(tmp) / "result.bin"
+            output = Path(tmp) / "output"
+            def run(script):
+                env = {k:v for k,v in os.environ.items() if k.upper() in ("PATH", "TEMP", "TMP", "SYSTEMROOT")}
+                env.update(WORK=json.dumps(work), GITHUB_SHA=order["revision"], GITHUB_RUN_ID="123",
+                           AE_RESULT=str(artifact), GITHUB_OUTPUT=str(output))
+                return subprocess.run([sys.executable, "-I", "-B", CONFIG / script], cwd=ROOT,
+                                      capture_output=True, env=env, timeout=120)
+            order["inputs"] = {"path":"private"}
+            self.assertNotEqual(run("execute.py").returncode, 0)
+            self.assertFalse(artifact.exists())
+            order["inputs"] = {}
+            for script in ("execute.py", "verify.py"):
+                result = run(script)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            receipt = json.loads(output.read_text().removeprefix("evidence="))
+            self.assertEqual(receipt["sha256"], hashlib.sha256(artifact.read_bytes()).hexdigest())
+            self.assertEqual(receipt["checks"], dict.fromkeys(spec["checks"], True))
+            self.assertEqual(receipt["approval"], work["approval"])
+            self.assertEqual(receipt["run"], work["run"])
+            artifact.write_bytes(b"{}")
+            self.assertNotEqual(run("verify.py").returncode, 0)

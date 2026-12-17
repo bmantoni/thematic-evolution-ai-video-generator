@@ -1,5 +1,11 @@
 # Development journal
 
+## December 17, 2026 · Adopting the standard AE workflows
+
+[Increment 8.1](https://github.com/bmantoni/autonomous-engineering/issues/73) prepares the project for #69 without prescribing its milestones. The installer recognized both existing callers at fb7552e, recorded them and upgraded them together to 4d0adda. Trusted checks validate timing and release compatibility without the desktop dependencies. The project also declares a separately approved local rehearsal. It accepts no private files and reserves no provider spend. Live rendering retains its existing owner-only workflow.
+
+The project adapters reproduced the public fixture with four simulated steps and 24 decoded H.264 frames at 1024×576. The verifier rejected a changed report. All 122 local tests passed with a shorter Windows temporary path and permission for the local Git concurrency test. The lightweight checks also passed without site packages. Hosted execution, artifact transfer, model behavior and live GPU results are still unverified for this adoption. No label was applied.
+
 ## December 15, 2026 · From manual approval to optional standing planning
 
 [Draft #40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40) received a 15-milestone proposal after manual authorization. The updated caller can use an expiring allowance for subsequent owner-labeled issues. Cross-issue limits were tested locally in the framework. Live automatic planning remains unverified.
