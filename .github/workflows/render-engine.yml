@@ -12,12 +12,12 @@ on:
         required: true
         default: false
       target:
-        description: default, release digest, retry:RUN or resume:RUN
+        description: default, release digest, pause:DIGEST (two frames), retry:RUN or resume:RUN
         type: string
         required: true
         default: default
       approve_render:
-        description: Approve one private four-frame render on the selected engine without automatic retries
+        description: Approve one private render of up to four frames on the selected engine without automatic retries
         type: boolean
         required: true
         default: false
@@ -82,5 +82,6 @@ jobs:
         run: |
           "$RUNNER_TEMP/client/bin/python" -B tools/engine_release.py render
       - name: Decode and verify the private preview without Modal credentials
+        if: ${{ !startsWith(inputs.target, 'pause:') }}
         timeout-minutes: 1
         run: python3 -B tools/verify_proof_video.py released

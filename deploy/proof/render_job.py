@@ -91,6 +91,8 @@ def selected(config):
     elif "redux_inventory" in pin or REDUX_SOURCE in release["files"]:
         raise ValueError("Missing Redux release")
     job_id(pin["root"])
+    if "pause" in config and (config["pause"] is not True or config["resume"] is not None):
+        raise ValueError("Only a fresh render can pause")
     if config["resume"] is not None:
         job_id(config["resume"])
     previous = ENGINE, IMAGE, INPUTS, SELECTION
@@ -102,12 +104,19 @@ def selected(config):
         ENGINE, IMAGE, INPUTS, SELECTION = previous
 
 
-def checkpoint_copy(source, destination, pin, *, restore):
+def checkpoint_names(count):
     # Only the fixed four-frame proof's data files can cross the sandbox boundary.
-    required = ["checkpoint.json", "workflow.json", "plan.json", "starter.png", "run_config.json"]
-    names = required.copy()
-    for index in range(4):
+    if not 0 <= count <= 4:
+        raise ValueError("Invalid checkpoint length")
+    names = ["checkpoint.json", "workflow.json", "plan.json", "starter.png", "run_config.json"]
+    for index in range(count):
         names.extend([f"frame_{index:06d}.png", f".checkpoint/{index:06d}.json"])
+    return names
+
+
+def checkpoint_copy(source, destination, pin, *, restore):
+    required = checkpoint_names(0)
+    names = checkpoint_names(4)
     if source.is_symlink() or (source / ".checkpoint").is_symlink():
         raise Failure(52)
     hashes = {}
@@ -308,6 +317,26 @@ def timed_render(proof, output, port, *, local=False):
     return stats
 
 
+# Run the packaged engine unchanged and stop only after its second durable write.
+PAUSE_ENGINE = """
+import chain_flux as engine
+write = engine.Checkpoint.write_frame
+
+def frame(self, index, image):
+    write(self, index, image)
+    if index == 1:
+        raise SystemExit(0)
+
+engine.Checkpoint.write_frame = frame
+engine.main()
+raise RuntimeError("Pause point missed")
+"""
+
+
+def pausing():
+    return bool(SELECTION and SELECTION.get("pause"))
+
+
 def render_preview(directory=None):
     # The renderer needs local hard links. Copy only sealed checkpoints to the Volume.
     output = Path("/work/proof")
@@ -318,7 +347,8 @@ def render_preview(directory=None):
             raise Failure(52)
         checkpoint_copy(source / "checkpoint", output, SELECTION["pin"], restore=True)
     try:
-        subprocess.run([sys.executable, "chain_flux.py", "--storyboard", BOARD,
+        command = ["-c", PAUSE_ENGINE] if pausing() else ["chain_flux.py"]
+        subprocess.run([sys.executable, *command, "--storyboard", BOARD,
                         "--output", str(output), "--server", f"http://{HOST}:{PORT}",
                         *(["--resume"] if resume else [])],
                        cwd=PROOF, timeout=RENDER, check=True,
@@ -331,7 +361,7 @@ def render_preview(directory=None):
         if SELECTION and (output / "checkpoint.json").is_file():
             checkpoint_copy(output, directory / "checkpoint", SELECTION["pin"], restore=False)
             subprocess.run(["sync", str(OUTPUT_ROOT)], check=True, timeout=30)
-    return collect_preview(output)
+    return None if pausing() else collect_preview(output)
 
 
 def collect_preview(output, count=4):
@@ -437,6 +467,10 @@ def execute(mode, run, revision):
     video = check_server(graph, gpu=mode != "rehearse", timing=timing, directory=directory)
     storage_start = time.monotonic()
     try:
+        if mode == "render" and pausing():
+            if video is not None:
+                raise Failure(51)
+            return  # render_preview already synced the sealed checkpoint.
         if mode != "rehearse":
             write_new(directory, "preview.mp4", video)
             board = (PROOF / BOARD).read_bytes()

@@ -92,6 +92,31 @@ def retrieve(outputs, run_id, head, *, benchmark=False):
     return video
 
 
+def verify_checkpoint(outputs, run, pin, count=None):
+    prefix = job.job_id(run) + "/checkpoint/"
+    saved = json.loads(read_bounded(outputs, prefix + "binding.json", 4096))
+    if saved["pin"] != pin:
+        raise ValueError("Checkpoint pins changed")
+    if count is None:
+        count = sum(name.startswith("frame_") for name in saved["files"])
+    names = job.checkpoint_names(count)
+    if set(saved["files"]) != set(names):
+        raise ValueError("Unexpected checkpoint contents")
+    remaining = job.MAX_VIDEO
+    frames = []
+    for name in names:
+        data = read_bounded(outputs, prefix + name, remaining)
+        remaining -= len(data)
+        digest = hashlib.sha256(data).hexdigest()
+        if not data or digest != saved["files"][name]:
+            raise ValueError("Checkpoint digest mismatch")
+        if name.startswith("frame_"):
+            frames.append(digest)
+        if name.startswith(".checkpoint/") and json.loads(data)["sha256"] != frames[-1]:
+            raise ValueError("Frame disagrees with checkpoint")
+    return frames
+
+
 def verified_mount(modal, name, source, digest):
     if name == job.OUTPUTS:
         raise ValueError("Output must be separate")
@@ -125,11 +150,9 @@ def run(modal, run_id, head, *, gpu=False, benchmark=False):
     if benchmark:
         mode, app_name = "benchmark", "visualizer-proof-benchmark"
     extra = [json.dumps(job.SELECTION)] if job.SELECTION else []
+    prior = []
     if job.SELECTION and job.SELECTION["resume"]:
-        previous = job.job_id(job.SELECTION["resume"])
-        saved = json.loads(read_bounded(outputs, previous + "/checkpoint/binding.json", 4096))
-        if saved["pin"] != job.SELECTION["pin"]:
-            raise ValueError("Resume pins changed")
+        prior = verify_checkpoint(outputs, job.SELECTION["resume"], job.SELECTION["pin"])
     with modal.App(app_name).run(environment_name=job.ENVIRONMENT) as app:
         requested = time.time()
         box = modal.Sandbox.create(
@@ -145,7 +168,20 @@ def run(modal, run_id, head, *, gpu=False, benchmark=False):
                 box.terminate(wait=True)
     if gpu:
         retrieving = time.monotonic()
+        if job.SELECTION:
+            pin = job.SELECTION["pin"]
+            frames = verify_checkpoint(outputs, run_id, pin, 2 if job.pausing() else 4)
+            if frames[:len(prior)] != prior:
+                raise ValueError("Resumed frames changed")
+            proof = dict(pin=pin, image=job.IMAGE, engine=job.ENGINE, resume=job.SELECTION["resume"],
+                         preserved=len(prior), frames=frames)
+            if job.pausing():
+                print("PAUSED " + json.dumps(proof, sort_keys=True), flush=True)
+                return None
         video = retrieve(outputs, run_id, head, benchmark=benchmark)
+        if job.SELECTION:
+            proof.update(video_sha256=hashlib.sha256(video).hexdigest())
+            print("RENDERED " + json.dumps(proof, sort_keys=True), flush=True)
         if benchmark:
             data = read_timing(outputs, run_id, video, requested)
             data.update(retrieval=round(time.monotonic()-retrieving, 6),

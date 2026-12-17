@@ -435,3 +435,9 @@ We condensed the Miles From Mars reference changes into four frames and held see
 [The Redux transfer](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49928496838) verified 985,568,872 bytes on a dedicated Volume. The previous deployment workflow promoted every successful build. A candidate can now enter the registry independently, leaving existing and new default renders on V1 until an explicit promotion.
 
 A local CPU-only run of the pinned ComfyUI revision discovered all 15 graph nodes and six filenames using temporary placeholder files in two directories. This tested the loader menus and extra search path without loading weights. The remote worker checks receipts, read-only access and sizes against the provisioned Volumes. Only a subsequent GPU render can verify conditioning and visual quality.
+
+## Milestone 13.3 — Testing a release switch mid-render
+
+The existing resume path required an interruption. A controlled stop after the second durable write lets us exercise that path without racing a cancellation. The runner reads the sealed files back from private storage and compares both frame hashes after resume. A separate default render exercises the new image on the same board.
+
+Offline, the registered engines ran against a simulated ComfyUI endpoint with their pinned source files and storyboard. V1 resumed from two frames and V2 started fresh. Both previews decoded successfully. Registry tests also verified that rolling back preserves V2 bindings. Live GPU continuity and creative Redux validation need separate evidence.

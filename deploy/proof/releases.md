@@ -29,12 +29,21 @@ Open **Actions → Render with released engine** on reviewed main. Enter the ful
 | --- | --- |
 | `default` | Select the current release when the pin job runs. A queued request has no reservation. |
 | Full release ID | Select that retained release without changing the default. |
+| `pause:DIGEST` | Supply the full release ID. Stop after two committed frames, verify them from storage and skip video decoding. |
 | `retry:12345` | Start fresh with the exact binding of released render 12345. |
 | `resume:12345` | Restore the sealed checkpoint from released render 12345 with its original binding. |
 
 Before compute, the pin job records the root run, release digest, storyboard digest and model inventory digest. The worker and decoder receive the selected manifest directly. Later milestones must carry the original run ID and reuse its binding. A continuation never selects a replacement default. Keep the same storyboard, graph, starter, model inventory and checkpoint format compatible across workflow changes. A missing or incompatible pin stops execution.
 
 The renderer writes locally. On renderer exit, including handled failures after initialization, the worker copies approved checkpoint files to the private output Volume under `issue-39-<run-id>/checkpoint/`. It writes `binding.json` last with file hashes. A hard stop can leave no usable snapshot. A resume verifies the binding and hashes, restores into a fresh directory and invokes the engine's native resume checks. A partial or corrupted checkpoint can require an explicitly authorized retry. No earlier output is replaced. Pre-registry proof runs do not have bindings.
+
+### Test coexistence and rollback
+
+1. Record the default V1 and candidate V2 digests from `registry.json`. Obtain approval for the sequence and final default. Check usage and shutdown between runs. Stop on failure and report the current default before any further action.
+2. Render `pause:<V1 digest>` and save the run ID and both frame hashes from the `PAUSED` log entry. A paused run has no preview.
+3. Deploy the V2 digest. Confirm that only the default changed. Render `resume:<paused run ID>` and check the `RENDERED` entry for the V1 image, original root, two preserved hashes and four final frames. The runner verifies the checkpoint before compute and compares the restored prefix after rendering.
+4. Render `default` and check for the V2 image, both inventories, a new root and a decoded preview. These runs use the same storyboard. Compare hashes as evidence of output identity. Different engine versions may produce different pixels.
+5. Deploy the V1 digest. Verify V1 resolves as default, both releases remain available and all three pins are unchanged. Restore V2 only if authorized. Each switch uses the existing image and one CPU rehearsal.
 
 Retain the branch history, images, read-only model Volume, pinned draft data and output directories while any render can resume or any release might be restored. A manifest cannot recreate a deleted image. Obtain owner approval before cleanup. If the branch disappears unexpectedly, restore it from a trusted copy before deploying again. No automated deletion, publication or paid retry is configured.
 
