@@ -552,26 +552,21 @@ See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai
 
 ## Optional engineering intake
 
-Before a paid trial, run **Engineering intake** on main with an issue number and **Check planner credential availability only** selected. This checks for the environment key without opening a task or reserving a model call. It does not validate the key with the provider.
+The repository owner opens an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. Applying `autonomous` can immediately spend one planning slot, create a task branch and open a draft PR. Keep private media, credentials and sensitive URLs out of public issues, comments and tracked files.
 
-Open an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. The repository owner can then apply the `autonomous` label. GitHub Actions creates a task branch and draft PR, updates the tracker and posts a progress link. Intake stops before coding, rendering or deployment.
-
-For recovery, select **Engineering intake** in Actions on main and enter the open issue number. See the [setup and recovery guide](https://github.com/bmantoni/autonomous-engineering/blob/400513592999d3d2ed8d211313ac6117a45a239d/REUSABLE.md).
-
-For optional paid planning, set **AUTONOMY_BUDGET** as a repository Actions variable. Follow the [shared allowance and migration guide](https://github.com/bmantoni/autonomous-engineering/blob/e0f712e5ef54754febc1f0afd4a4d718b6b73fc6/BUDGET.md). Label-driven and manual proposals both reserve one slot. Leave the variable unset for free intake only. The credential-only check is free.
-
-The first shared reservation imports prior ledger entries. Keep the old ledger branches. Inspect `.autonomous/autonomy-budget.json` on `autonomy-budget/ledger` for current usage. The draft tracker shows the balance at its last checkpoint. This caller connects planning and review only. Worker execution, reply interpretation and replanning still need hosted integration.
+For a free credential check, manually run **Engineering intake** on main with an issue number and **Check planner credential availability only** selected. This tests secret availability without using the provider. The `engineering-planner` environment must allow only main and hold `OPENAI_API_KEY`. Set [AUTONOMY_BUDGET](https://github.com/bmantoni/autonomous-engineering/blob/4d0adda1e1e11afd77543052e41105e55840e89f/BUDGET.md) at repository scope. Check reservations on the `autonomy-budget/ledger` branch. Removing the variable disables new reservations.
 
 ### Review a proposed plan
 
-Read the proposed milestones in the draft PR. Copy the full commit SHA from the proposal link and verify it is still the draft head. As repository owner, leave one new top-level PR comment using either form below. Replace SHA with the full commit and choose the last milestone you want to approve.
+Review the proposed files, independent checks and limits. Reply on the draft with a new top-level owner comment. For example, “Let's do the first two milestones” can start paid work immediately. “Pause” and “Yes, continue” control approved work. Complex replies can consume interpretation and replanning slots. Each worker reserves one slot. Keep the original issue open, unchanged and labeled. Inspect the tracker and ledger after an interruption. Never blindly retry a paid attempt.
 
-```text
-/approve-plan SHA through 3
-/revise-plan SHA Include a frame count check before rendering.
-```
+[Verification policy](.engineering/verification.json) allows exact paths only. The controller runs [offline checks](.engineering/checks.py) before publishing edits. These cover syntax, baseline timing, input integrity and release regressions. Put dependency-free regression tests in allowed `tests/test_offline_*.py` paths. Run the full suite separately before merge. New paths and changes to workflows, privileged tools or deployment code require independent review. Resolve policy gaps before approving the first worker. A main revision change can stop continuation.
 
-The issue must remain open, unchanged and labeled `autonomous`. Only a consecutive set of review-only milestones starting at one is eligible. Check the updated progress report for the recorded decision. Both choices keep execution paused. Changes are recorded for a future revision. Neither command authorizes spending, deployment or rendering. See the [review guide](https://github.com/bmantoni/autonomous-engineering/blob/e0f712e5ef54754febc1f0afd4a4d718b6b73fc6/README.md#record-a-plan-decision).
+### Project operation for the offline preview
+
+[Project operation](.github/workflows/project-operation.yml) supports only `check-recursive-preview`. It uses the fixed public baseline with simulated generation and FFmpeg, stores a small JSON report for up to seven days and independently repeats the check on a fresh runner. No private inputs, live models, provider credentials or release changes are involved. Normal GitHub usage charges can apply.
+
+After a reviewed task checkpoint is on main, follow the [owner preview and approval procedure](https://github.com/bmantoni/autonomous-engineering/blob/4d0adda1e1e11afd77543052e41105e55840e89f/OPERATIONS.md#preview-and-authorize). Use parameters `{}` and a Unix expiry within 24 hours. Confirm the revision, one runner unit, 120-second execution bound and zero provider cost before approving the digest. Inspect the receipt before any recovery. One claim per issue and operation is allowed. The [Modal workflows](deploy/proof/releases.md) retain their separate approvals. This check does not establish live GPU behavior or creative acceptance.
 
 ## Offline recursive preview check
 
@@ -581,12 +576,9 @@ Run `python -B tools/check_proof.py` to verify the [baseline storyboard](samples
 
 ## Updating autonomous-engineering
 
-This repository adopts both [standard caller files](https://github.com/bmantoni/autonomous-engineering/tree/fb7552eb3070a573efaa9b660deb84661232d39a/examples) from the same reviewed AE revision. They match the upstream Git blobs exactly. The files host the triggers and permissions. They invoke reusable workflows at specific full commit IDs, which may differ between components. Upstream changes take effect here only after a reviewed caller update.
+The [installation record](.engineering/ae.json) tracks the two [standard callers](https://github.com/bmantoni/autonomous-engineering/blob/4d0adda1e1e11afd77543052e41105e55840e89f/REUSABLE.md). From the trusted AE checkout, run `python -B -m autonomous.adopt check ../project --revision FULL_SHA` with this checkout as the target. Review changes to permissions, pins, budget handling and dependencies. Use `upgrade` with the same arguments, check again and submit both callers and the installation record together. Keep task-specific policy in project files. Use the previous reviewed SHA to roll back.
 
-1. Compare both installed files with the previously adopted revision above. If either has local changes, reconcile those first. Keep project configuration in repository settings, environments and separate project files.
-2. Review both examples at the proposed AE revision, including changes in called workflows, controller checkouts, permissions, budget rules and required Actions allowlists. Copy both examples into `.github/workflows/` in one PR and update the adoption link above. Preserve the pins from the examples.
-3. Compare `git hash-object .github/workflows/engineering.yml .github/workflows/plan-review.yml` with the corresponding blobs in `git ls-tree <reviewed-AE-commit> examples/` in the AE checkout. Review any required settings separately.
-4. After merge, test owner intake and duplicate recovery on a disposable issue before enabling budgeted planning. Use manual intake with planning approval unchecked for a free test. Check review commands on an authorized plan. Revert the caller PR to roll back future calls. Preserve trackers and the budget ledger.
+Review the project operation workflow separately. It uses the local runner path only. Allow the pinned checkout, Codex and setup-node actions and both artifact actions listed in the workflow. Keep Actions PR creation enabled. Preserve the ledger and task branches.
 
 ## Provision model weights
 

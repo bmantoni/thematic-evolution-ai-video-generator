@@ -1,0 +1,52 @@
+{
+  "editable": [
+    "README.md",
+    "docs/project-context.md",
+    "docs/development-journal.md",
+    "docs/storyboards.md",
+    "docs/rendering.md",
+    "chain_flux.py",
+    "checkpoint_store.py",
+    "storyboard_timing.py",
+    "precision_feedback.py",
+    "redux_reference.py",
+    "storyboard.py",
+    "storyboard_validation.py",
+    "render_inputs.py",
+    "render_settings.py",
+    "render_validation.py",
+    "resolution.py",
+    "storyboard_resolution.py",
+    "tests/test_storyboard_timing.py",
+    "tests/test_checkpoint_resume.py",
+    "tests/test_redux_references.py",
+    "tests/test_recursive_preview.py",
+    "tests/test_offline_storyboard.py",
+    "tests/test_offline_render.py",
+    "tests/test_offline_inputs.py",
+    "tests/test_offline_resolution.py",
+    "tests/test_resolution.py",
+    "tests/test_render_inputs.py",
+    "tests/test_storyboard_validation.py",
+    "tests/test_render_settings.py",
+    "tests/test_render_validation.py",
+    "tests/test_storyboard_resolution.py"
+  ],
+  "checks": [
+    {
+      "name": "sources",
+      "python": "import runpy\nrunpy.run_path('.engineering/checks.py')['sources']()",
+      "stdout": "sources-ok\n"
+    },
+    {
+      "name": "timing",
+      "python": "import runpy\nrunpy.run_path('.engineering/checks.py')['timing']()",
+      "stdout": "timing-ok\n"
+    },
+    {
+      "name": "regression",
+      "python": "import runpy\nrunpy.run_path('.engineering/checks.py')['regression']()",
+      "stdout": "regression-ok\n"
+    }
+  ]
+}
