@@ -130,10 +130,19 @@ def main(operation, env):
     elif operation == "render":
         import modal
         selection = json.loads(env["SELECTION"])
-        registry.validate(selection["release"])
+        key = registry.validate(selection["release"])
+        if target.startswith("pause:") or selection.get("pause"):
+            if (target != "pause:" + key or selection.get("pause") is not True
+                    or selection["pin"]["root"] != run):
+                raise ValueError("Pause approval mismatch")
         with job.selected(selection):
             video = client.run(modal, run, head, gpu=True)
-            job.write_new(temp, "preview.mp4", video)
+            if job.pausing():
+                with Path(env["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as out:
+                    print(f"### Two checkpoints verified on `{key}`\n\n"
+                          f"After approval, select `resume:{run}` to complete the private preview.", file=out)
+            else:
+                job.write_new(temp, "preview.mp4", video)
     else:
         raise ValueError("Unknown release operation")
 

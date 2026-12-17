@@ -44,6 +44,22 @@ class Releases(unittest.TestCase):
         with self.assertRaises(ValueError):
             reg.bind(state, "11", "default")
 
+    def test_pause_is_explicit_and_does_not_propagate(self):
+        for target in ("pause:default", "pause:", "pause:resume:1", "pause:" + "0"*64):
+            with self.assertRaises(ValueError):
+                reg.bind(reg.initial(), "1", target)
+        state, first = reg.bind(reg.promote(reg.initial(), candidate()), "1", "pause:" + OLD)
+        with job.selected(first):
+            self.assertTrue(job.pausing())
+            self.assertEqual(job.IMAGE, reg.BASELINE["image"])
+        for verb in ("retry", "resume"):
+            _, next_step = reg.bind(state, "2", verb + ":1")
+            with job.selected(next_step):
+                self.assertFalse(job.pausing())
+                self.assertEqual(next_step["pin"], first["pin"])
+        with self.assertRaises(ValueError), job.selected(dict(first, resume="1")):
+            self.fail("Cannot pause a continuation")
+
     def test_reject_mixed_or_missing_inputs(self):
         state, binding = reg.bind(reg.initial(), "1", "default")
         with self.assertRaises(ValueError):
@@ -208,9 +224,16 @@ class Releases(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Needs FFmpeg")
     def test_interrupted_generation_resumes_with_old_binding_after_promotion(self):
+        self.exercise_resume(False)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Needs FFmpeg")
+    def test_controlled_pause_preserves_both_frames_across_promotion(self):
+        self.exercise_resume(True)
+
+    def exercise_resume(self, controlled):
         import chain_flux
         from tools.verify_recursive_preview import ROOT, Fixture, inspect_video
-        state, original = reg.bind(reg.initial(), "101", "default")
+        state, original = reg.bind(reg.initial(), "101", "pause:" + OLD if controlled else "default")
         fixture = Fixture(12345)
         board = json.loads((ROOT / ".engineering/fixture.json").read_bytes())
         board["timeline"][0]["seed"] = 12345
@@ -227,9 +250,26 @@ class Releases(unittest.TestCase):
             path.write_text(json.dumps(board), encoding="utf8")
             args = ["chain_flux.py", "--storyboard", str(path), "--output"]
             with (patch("urllib.request.urlopen", interrupt), patch.object(sys, "argv", args + [str(source)]),
-                  self.assertRaises(InterruptedError)):
-                chain_flux.main()
+                  self.assertRaises(SystemExit if controlled else InterruptedError) as stopped):
+                if controlled:
+                    with patch.object(chain_flux.Checkpoint, "write_frame", chain_flux.Checkpoint.write_frame):
+                        exec(job.PAUSE_ENGINE, {})
+                else:
+                    chain_flux.main()
+            if controlled:
+                self.assertEqual(stopped.exception.code, 0)
+            self.assertEqual(len(fixture.sequence), 8)
+            self.assertFalse((source / "preview.mp4").exists())
             job.checkpoint_copy(source, saved, original["pin"], restore=False)
+
+            def verify(folder, count):
+                volume = MagicMock()
+                volume.read_file.side_effect = lambda name: [(folder / name.split("/", 2)[2]).read_bytes()]
+                return cli.client.verify_checkpoint(volume, "101", original["pin"], count)
+
+            prior = verify(saved, 2)
+            with self.assertRaises(ValueError):
+                verify(saved, 4)
             state = reg.promote(state, candidate())
             state, next_step = reg.bind(state, "102", "resume:101")
             self.assertEqual(next_step["release"], reg.BASELINE)
@@ -238,6 +278,12 @@ class Releases(unittest.TestCase):
                 chain_flux.main()
             self.assertEqual(len(fixture.sequence), 16)
             inspect_video(resumed / "preview.mp4")
+            final = root / "final"
+            job.checkpoint_copy(resumed, final, next_step["pin"], restore=False)
+            self.assertEqual(verify(final, 4)[:2], prior)
+            (saved / "frame_000001.png").write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                verify(saved, 2)
 
     def test_checkpoint_copy_and_tamper(self):
         pin = reg.binding(reg.BASELINE, "7")

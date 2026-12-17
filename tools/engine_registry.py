@@ -70,7 +70,12 @@ def bind(state, run, selection):
     if run in state["pins"]:
         raise ValueError("Run already bound")
     action, sep, source = selection.partition(":")
-    if sep:
+    if sep and action == "pause":
+        release = resolve(state, source)
+        if source != validate(release):
+            raise ValueError("Pause requires an explicit release ID")
+        root = run
+    elif sep:
         if action not in ("resume", "retry"):
             raise ValueError("Unknown continuation")
         job.job_id(source)
@@ -84,7 +89,10 @@ def bind(state, run, selection):
         root = run
     pin = binding(release, root)
     updated = dict(state, pins={**state["pins"], run: pin})
-    return updated, dict(release=release, pin=pin, resume=source if action == "resume" and sep else None)
+    config = dict(release=release, pin=pin, resume=source if action == "resume" and sep else None)
+    if action == "pause":
+        config["pause"] = True
+    return updated, config
 
 
 def binding(release, root):
