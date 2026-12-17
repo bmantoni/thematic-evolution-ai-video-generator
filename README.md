@@ -4,7 +4,7 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through a local ComfyUI server. Each processed frame becomes the input to the next iteration.
 
-**Status:** V1.1.0. The current renderer (`chain_flux.py`) supports controlled thematic transitions, zoom, rotation, pan, adaptive denoise, palette control and RIFE interpolation. Checkpoint/resume is implemented. The independent musical modulation stage was user-validated on a five-minute render at 134 BPM.
+**[v1.2.0](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.2.0)** includes Redux visual references and luminance coherence. The two reference productions demonstrate checkpointed generation, camera movement, interpolation and musical modulation.
 
 ## Setup
 
@@ -27,7 +27,7 @@ Dotted arrows mark optional steps. You can modulate the preview MP4 if you skip 
 - A working local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) installation with FLUX support and a compatible GPU. Development has used an NVIDIA RTX 5070 Ti Laptop GPU with 12 GB VRAM; performance depends on memory, resolution and offloading.
 - [FFmpeg](https://ffmpeg.org/download.html) on PATH for MP4 previews (optional for PNG-only rendering; required for integrated interpolation).
 - [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled (see setup step 3).
-- The repository files `chain_flux.py`, `checkpoint_store.py`, `storyboard_timing.py`, `flux-fp16-image-to-image.json`, `requirements.txt` and a storyboard JSON. Keep `interpolate_frames.py` alongside the renderer when using interpolation.
+- A complete checkout or extracted release ZIP. Keep the renderer, helper modules, API workflow and sample directories together.
 
 Install the Python dependencies from the repository directory (PowerShell):
 
@@ -38,37 +38,37 @@ ffmpeg -version
 
 ComfyUI has its own Python/PyTorch environment; these requirements are for the standalone renderer and modulation script. No separate PyTorch installation is required by the renderer.
 
-### 2. Install ComfyUI and the required FLUX.1-dev models
+### 2. Install ComfyUI and the six model files
 
-If you are new to ComfyUI, start with the [official installation guide](https://docs.comfy.org/installation). The Windows portable NVIDIA installation was used during development. Launch ComfyUI and open http://127.0.0.1:8188.
+[Install ComfyUI](https://docs.comfy.org/installation) and choose one route below. Install all six files once for the full engine and every bundled storyboard, including Miles From Mars. The weights take about **35.2 GB**. Both routes use the same files.
 
-**You do not need to build, modify or export a workflow.** This repository already includes the API-format workflow (`flux-fp16-image-to-image.json`) consumed by the Python renderer. The following installation steps only acquire the model weights.
+For direct downloads, sign in to Hugging Face and request access or accept the terms on both [FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) and [FLUX.1-Redux-dev](https://huggingface.co/black-forest-labs/FLUX.1-Redux-dev). Review the model licenses before use. The release ZIP contains no weights.
 
-#### Option A â€” Use the ComfyUI template interface
+#### Option A — Work with templates manually in ComfyUI
 
-1. Open Templates in the sidebar (or Workflow â†’ Browse Workflow Templates).
-2. Search for FLUX.1 Dev. Choose the original FLUX.1-dev template using separate diffusion model, text encoder and VAE files, not FLUX.2, Schnell or an all-in-one FP8 checkpoint. A text-to-image template is sufficient for installing weights.
-3. Open the template. ComfyUI checks for missing models. Depending on the frontend version, look for a missing-model dialog or the Issues/Errors panel and its missing-model list.
-4. Download the required files listed in the table below. Verify the names: some templates use prequantized diffusion weights or a different T5 variant, which will not match our supplied workflow.
-5. ComfyUI Desktop can place downloads in their model folders automatically. With the portable/browser installation, downloads may arrive in your browser's download folder; move them to the corresponding model directories if necessary.
-6. Refresh the model list or restart ComfyUI. Optionally run the template once to confirm inference works. You do not need to save/export it.
+1. Start ComfyUI and open [Templates](https://docs.comfy.org/interface/features/template) in the sidebar, or choose **Workflow → Browse Workflow Templates**.
+2. Search for **`Redux`** and open **Flux.1 Redux Model** (`flux_redux_model_example`). This template lists all six files in the table below. Use the missing-model prompt to download any you need. If a file is unavailable or requires access, use its direct link below.
+3. To create a starter image manually, search for **`Flux.1 Dev`** and open **Flux.1 Dev: Text to Image** (`flux_dev_full_text_to_image`). It shares the four base files. Enter a prompt, run the template and save the image for your storyboard. You can also supply an existing image.
+4. Check the filenames and destinations below. If the browser saved files to Downloads, move them into the matching folders. If the templates are missing in your installed version, use Option B.
 
-See [ComfyUI's official template instructions](https://github.com/Comfy-Org/docs/blob/main/interface/features/template.mdx). Template availability and exact UI labels vary by release; use Option B if the template does not offer the exact files.
+#### Option B — Run the Python engine with direct downloads
 
-#### Option B â€” Download models directly (no template needed)
+Choose this route if you mainly want to run storyboards. Download each linked file to the indicated folder under **`ComfyUI/models/`**. For Windows portable installations, start at `ComfyUI_windows_portable/ComfyUI/models/`. Create missing folders and keep the filenames unchanged. The links point to the model revisions used by this project.
 
-Download the following four files and place them under your ComfyUI installation's model directory. For Windows portable, this normally means `ComfyUI_windows_portable/ComfyUI/models/`.
+| Direct Hugging Face download | Folder under `ComfyUI/models/` |
+| --- | --- |
+| [`flux1-dev.safetensors`](https://huggingface.co/black-forest-labs/FLUX.1-dev/resolve/45d95c497444bbaebe766e1528792fc9158c0c3a/flux1-dev.safetensors?download=true) | `diffusion_models/` |
+| [`clip_l.safetensors`](https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5/clip_l.safetensors?download=true) | `text_encoders/` |
+| [`t5xxl_fp16.safetensors`](https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5/t5xxl_fp16.safetensors?download=true) | `text_encoders/` |
+| [`ae.safetensors`](https://huggingface.co/black-forest-labs/FLUX.1-dev/resolve/45d95c497444bbaebe766e1528792fc9158c0c3a/ae.safetensors?download=true) | `vae/` |
+| [`flux1-redux-dev.safetensors`](https://huggingface.co/black-forest-labs/FLUX.1-Redux-dev/resolve/11deb8ffd0f117b9901605b34e2afaf33deb431f/flux1-redux-dev.safetensors?download=true) | `style_models/` |
+| [`sigclip_vision_patch14_384.safetensors`](https://huggingface.co/Comfy-Org/sigclip_vision_384/resolve/5421dab31229df19801c8e3af446b5a8bc71a3bc/sigclip_vision_patch14_384.safetensors?download=true) | `clip_vision/` |
 
-| Required filename | Destination under ComfyUI | Source |
-| --- | --- | --- |
-| `flux1-dev.safetensors` | `models/diffusion_models/` (or legacy `models/unet/`) | [FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) |
-| `clip_l.safetensors` | `models/text_encoders/` (or legacy `models/clip/`) | [FLUX text encoders](https://huggingface.co/comfyanonymous/flux_text_encoders) |
-| `t5xxl_fp16.safetensors` | `models/text_encoders/` (or legacy `models/clip/`) | [FLUX text encoders](https://huggingface.co/comfyanonymous/flux_text_encoders) |
-| `ae.safetensors` | `models/vae/` | [FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) |
+Already have models installed? ComfyUI also searches `models/clip/` for the two text encoders and `models/unet/` for the diffusion model. Keep matching files there to avoid duplicate downloads.
 
-Open Files and versions on the linked model repositories and download the exact filenames. Hugging Face may require sign-in and acceptance of the FLUX.1-dev license. Allow several tens of GB of disk space. Review model licenses before use or distribution. Model weights are not included here.
+The [bundled API workflow](flux-fp16-image-to-image.json) loads the full `flux1-dev.safetensors` with runtime `weight_dtype: fp8_e4m3fn` and the FP16 T5 encoder. An all-in-one FP8 checkpoint or an FP8 T5 file will not match these loader settings.
 
-The supplied workflow uses full FLUX.1-dev weights with runtime `weight_dtype: fp8_e4m3fn` and the FP16 T5 encoder. Do not substitute a prequantized checkpoint merely because the runtime uses FP8. Restart ComfyUI or refresh its model list after copying files. The Python renderer uses the supplied API graph directly; no template or workflow needs to remain open in the UI.
+**After either option**, start or restart ComfyUI and confirm that [the local server](http://127.0.0.1:8188) opens. Keep it running while generating frames. The engine submits its own workflow, so you can close the template without saving or exporting it.
 
 ### 3. Install RIFE for neural frame interpolation (optional)
 
@@ -144,7 +144,7 @@ The result is `unified_music_demo/modulated_take2_upscaled_2x.mp4`. Use `--outpu
 | [Luminous Seed](samples/storyboard_unified_134bpm.json) | The original 134 BPM production uses timed changes in denoise, blending and color coherence. |
 | [Miles From Mars](samples/storyboard_miles_from_mars.json) | This two-minute, 130 BPM example starts with ceramic panels, introduces fractal and iridescent forms, then moves into a desert scene. |
 
-For Miles From Mars, install the [Redux models](#optional-redux-visual-references) and put RIFE on PATH. The ceramic starter and both Redux images are included. To try different references, change the two `reference_image` paths relative to the storyboard.
+For Miles From Mars, complete [model setup](#2-install-comfyui-and-the-six-model-files) and put RIFE on PATH. The ceramic starter and both Redux images are included. To try different references, change the two `reference_image` paths relative to the storyboard.
 
 Run from the repository root with your own audio. The original soundtrack and rendered video are excluded.
 
@@ -328,7 +328,7 @@ Setting the value to zero switches back to the original Pillow path. Existing st
 
 ### Optional Redux visual references
 
-Redux adds visual conditioning alongside the prompt while the previous camera-transformed frame remains the img2img latent. Standard renders use the original workflow and require no additional models. For Redux, install `sigclip_vision_patch14_384.safetensors` in ComfyUI's `models/clip_vision` and `flux1-redux-dev.safetensors` in `models/style_models`. The renderer uses the same FLUX weights, sampler, and generation controls.
+Redux adds a visual reference alongside the text prompt. The camera-transformed previous frame still supplies the starting image. The engine loads the vision encoder and style model from [setup step 2](#2-install-comfyui-and-the-six-model-files) only while a reference is active. See [how the workflow changes](#how-redux-changes-the-comfyui-workflow).
 
 ```json
 [
@@ -575,6 +575,8 @@ The issue must remain open, unchanged and labeled `autonomous`. Only a consecuti
 
 ## Offline recursive preview check
 
+A **proof** is a short, controlled test that checks whether an engine build can run a known storyboard. The offline check uses simulated frames. The private Modal workflow can run four frames on a GPU to verify model loading, generation and output. These checks validate the pipeline. Artistic review still requires playback. You can skip them when rendering your own video.
+
 With Python 3.11 or newer, Pillow, FFmpeg with libx264 and ffprobe installed, run `python -m unittest discover -s tests -p test_recursive_preview.py -v` from the repository root. Check that the video test ran, as it skips when the executables are missing. The fixture supplies four synthetic generation results, validates feedback and decodes a temporary one-second preview. No ComfyUI server or GPU is needed.
 
 Run `python -B tools/check_proof.py` to verify the [baseline storyboard](samples/storyboard_modal_proof.json) from HEAD, starter hashes, simulated prompts and decoded video. A normal checkout contains all required inputs.
@@ -588,9 +590,9 @@ This repository adopts both [standard caller files](https://github.com/bmantoni/
 3. Compare `git hash-object .github/workflows/engineering.yml .github/workflows/plan-review.yml` with the corresponding blobs in `git ls-tree <reviewed-AE-commit> examples/` in the AE checkout. Review any required settings separately.
 4. After merge, test owner intake and duplicate recovery on a disposable issue before enabling budgeted planning. Use manual intake with planning approval unchecked for a free test. Check review commands on an authorized plan. Revert the caller PR to roll back future calls. Preserve trackers and the budget ledger.
 
-## Provision model weights
+## Provision model weights on Modal (maintainers only)
 
-Use [Provision model weights](.github/workflows/provision-models.yml) once for the [four base weights](.engineering/model-sources.json) and [two Redux weights](.engineering/redux-model-sources.json). Existing verified inventories are checked in place. No repeat download is needed for matching files. The Modal workers read from Hugging Face directly. Review [access, storage, time limits and recovery](deploy/proof/README.md#model-transfer-review) first.
+For the private cloud environment, use [Provision model weights](.github/workflows/provision-models.yml) once for the [four base weights](.engineering/model-sources.json) and [two Redux weights](.engineering/redux-model-sources.json). Existing verified inventories are checked in place. No repeat download is needed for matching files. The Modal workers read from Hugging Face directly. Review [access, storage, time limits and recovery](deploy/proof/README.md#model-transfer-review) first.
 
 ## Preparing the private ComfyUI image
 
