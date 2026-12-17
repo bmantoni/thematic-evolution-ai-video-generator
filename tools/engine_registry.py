@@ -25,7 +25,13 @@ def digest(value):
 
 def validate(release):
     files = release["files"]
-    if (set(release) != {"engine", "image", "files", "context", "models", "inventory"}
+    keys = {"engine", "image", "files", "context", "models", "inventory"}
+    if set(files) == FILES:
+        keys.add("redux")
+        if (release.get("redux") != job.REDUX
+                or any(files[k] != v for k, v in staging.REDUX_ASSETS.items())):
+            raise ValueError("Incompatible Redux inventory or assets")
+    if (set(release) != keys
             or not re.fullmatch("[0-9a-f]{40}", release["engine"])
             or not re.fullmatch("im-[a-zA-Z0-9_-]+", release["image"])
             or release["models"] != job.MODELS or release["inventory"] != job.RECEIPT
@@ -46,9 +52,13 @@ def resolve(state, selector):
     return release
 
 
-def promote(state, release):
+def register(state, release):
     key = validate(release)
-    return dict(state, default=key, releases={**state["releases"], key: release})
+    return dict(state, releases={**state["releases"], key: release})
+
+
+def promote(state, release):
+    return dict(register(state, release), default=digest(release))
 
 
 def initial():
@@ -79,7 +89,10 @@ def bind(state, run, selection):
 
 def binding(release, root):
     job.job_id(root)
-    return dict(root=root, release=validate(release), storyboard=BOARD, inventory=job.RECEIPT)
+    pin = dict(root=root, release=validate(release), storyboard=BOARD, inventory=job.RECEIPT)
+    if "redux" in release:
+        pin["redux_inventory"] = release["redux"]["inventory"]
+    return pin
 
 
 def git(*args, data=None):

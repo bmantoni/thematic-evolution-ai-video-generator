@@ -17,6 +17,10 @@ IMAGE = "im-EouecHAZtLWCcWvbNoapQX"
 MODELS = "visualizer-proof-models-39"
 OUTPUTS = "visualizer-proof-outputs-39"
 MODEL_ROOT = Path("/work/models")
+REDUX_ROOT = Path("/work/redux")
+REDUX_SOURCE = ".engineering/redux-model-sources.json"
+REDUX = dict(models="visualizer-redux-c45861b95a200afa",
+             inventory="c45861b95a200afafbaf3201c802e86c11e7e3ffbead4ee1be1288921fe0c600")
 OUTPUT_ROOT = Path("/results")
 PROOF = Path("/opt/proof")
 RECEIPT = "32cdd32121cbf2ad6044dcaa935a108cda2d42eacb1a081f65aada520be608fe"
@@ -46,7 +50,9 @@ ERRORS = {40: "Image input mismatch", 41: "Model receipt or files differ",
           46: "Output reservation or sync failed", 47: "Sandbox setup failed",
           48: "CUDA primary device not confirmed", 49: "Render exceeded ten minutes",
           50: "Recursive renderer failed", 51: "Missing frames or invalid preview size",
-          52: "Checkpoint missing, changed or incompatible"}
+          52: "Checkpoint missing, changed or incompatible",
+          53: "Redux graph or packaged inventory mismatch",
+          54: "Redux receipt or model files differ"}
 
 
 class Failure(Exception):
@@ -78,6 +84,12 @@ def selected(config):
             or release["inventory"] != RECEIPT or release["models"] != MODELS
             or pin["storyboard"] != INPUTS[BOARD] or release["files"][BOARD] != pin["storyboard"]):
         raise ValueError("Invalid render pins")
+    if "redux" in release:
+        if (release["redux"] != REDUX or pin.get("redux_inventory") != REDUX["inventory"]
+                or REDUX_SOURCE not in release["files"]):
+            raise ValueError("Invalid Redux pins")
+    elif "redux_inventory" in pin or REDUX_SOURCE in release["files"]:
+        raise ValueError("Missing Redux release")
     job_id(pin["root"])
     if config["resume"] is not None:
         job_id(config["resume"])
@@ -129,15 +141,21 @@ def check_inputs(proof, models):
         candidate = proof / name
         if not candidate.is_file() or hashlib.sha256(candidate.read_bytes()).hexdigest() != digest:
             raise Failure(40)
+    check_inventory(models, RECEIPT)
+    if has_redux():
+        check_inventory(REDUX_ROOT, REDUX["inventory"], mismatch=54)
+
+
+def check_inventory(models, expected, mismatch=41):
     if not models.is_dir():
-        raise Failure(41)
+        raise Failure(mismatch)
     root = models.resolve(strict=True)
     receipt = root / "verified.json"
     if receipt.is_symlink() or not receipt.is_file() or receipt.stat().st_size > 4096:
-        raise Failure(41)
+        raise Failure(mismatch)
     data = receipt.read_bytes()
-    if hashlib.sha256(data).hexdigest() != RECEIPT:
-        raise Failure(41)
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise Failure(mismatch)
     # No create, truncate or write. Require the mount to reject write access.
     try:
         fd = os.open(receipt, os.O_WRONLY | os.O_NOFOLLOW)
@@ -151,7 +169,52 @@ def check_inputs(proof, models):
         path = root / item["folder"] / item["filename"]
         if (path.parent.is_symlink() or path.is_symlink() or not path.is_file()
                 or path.stat().st_size != item["bytes"]):
-            raise Failure(41)
+            raise Failure(mismatch)
+
+
+def has_redux():
+    return SELECTION is not None and "redux" in SELECTION["release"]
+
+
+def redux_paths(root):
+    # Only add the two loader folders. Never replace the existing model search root.
+    return {"redux": {"base_path": root.as_posix(), "is_default": True,
+                      "clip_vision": "clip_vision", "style_models": "style_models"}}
+
+
+def discovery_graph(proof):
+    graph = json.loads((proof / "flux-fp16-image-to-image.json").read_bytes())
+    if not has_redux():
+        return graph
+    # Use the exact image's branch builder. This graph is inspected, never submitted.
+    program = """
+import json, sys
+import precision_feedback
+from redux_reference import add_branch
+graph = json.load(sys.stdin)
+add_branch(graph, "discovery.png", 1.5)
+print(json.dumps(graph))
+"""
+    try:
+        data = subprocess.check_output([sys.executable, "-B", "-c", program], cwd=proof,
+                                       input=json.dumps(graph).encode(), timeout=30,
+                                       stderr=subprocess.DEVNULL)
+        graph = json.loads(data)
+        inventory = json.loads((proof / REDUX_SOURCE).read_bytes())
+        loaders = {"clip_vision": ("CLIPVisionLoader", "clip_name"),
+                   "style_models": ("StyleModelLoader", "style_model_name")}
+        nodes = {n["class_type"]: n["inputs"] for n in graph.values()}
+        if identity(inventory) != REDUX["inventory"]:
+            raise Failure(53)
+        for item in inventory["files"]:
+            kind, field = loaders[item["folder"]]
+            if nodes[kind][field] != item["filename"]:
+                raise Failure(53)
+        if not {"CLIPVisionEncode", "StyleModelApply"} <= nodes.keys():
+            raise Failure(53)
+    except (KeyError, ValueError, subprocess.SubprocessError) as error:
+        raise Failure(53) from error
+    return graph
 
 
 def check_nodes(graph, info):
@@ -159,7 +222,13 @@ def check_nodes(graph, info):
         kind = node["class_type"]
         if kind not in info:
             raise Failure(45)
-        for key in ("unet_name", "vae_name", "clip_name1", "clip_name2"):
+        if kind in ("CLIPVisionLoader", "CLIPVisionEncode", "StyleModelLoader", "StyleModelApply"):
+            schema = info[kind].get("input", {})
+            required = set(schema.get("required", {}))
+            allowed = required | set(schema.get("optional", {}))
+            if not required <= node["inputs"].keys() <= allowed:
+                raise Failure(45)
+        for key in ("unet_name", "vae_name", "clip_name1", "clip_name2", "clip_name", "style_model_name"):
             if key in node["inputs"]:
                 try:
                     spec = info[kind]["input"]["required"][key]
@@ -296,6 +365,10 @@ def check_server(graph, *, gpu=False, timing=None, directory=None):
     command = [sys.executable, "main.py", *([] if gpu else ["--cpu"]), "--listen", HOST, "--port", str(PORT),
                "--base-directory", "/work", "--disable-auto-launch", "--disable-all-custom-nodes",
                "--offline"]
+    if has_redux():
+        config = Path("/work/redux-paths.yaml")
+        write_new(config.parent, config.name, json.dumps(redux_paths(REDUX_ROOT)).encode())
+        command.extend(["--extra-model-paths-config", str(config)])
     server = subprocess.Popen(command, cwd="/opt/ComfyUI", stdout=subprocess.DEVNULL,
                               stderr=subprocess.STDOUT)
     try:
@@ -343,6 +416,8 @@ def evidence(run, revision):
                   mode="cpu-rehearsal", endpoint="loopback", discovery="passed")
     if SELECTION:
         record.update(pin=SELECTION["pin"], resume=SELECTION["resume"])
+    if has_redux():
+        record["redux"] = dict(inventory=REDUX["inventory"], discovery="passed", read_only=True)
     return json.dumps(record, sort_keys=True).encode()
 
 
@@ -358,7 +433,7 @@ def execute(mode, run, revision):
         directory.mkdir(exist_ok=False)
     except OSError as error:
         raise Failure(46) from error
-    graph = json.loads((PROOF / "flux-fp16-image-to-image.json").read_text())
+    graph = discovery_graph(PROOF)
     video = check_server(graph, gpu=mode != "rehearse", timing=timing, directory=directory)
     storage_start = time.monotonic()
     try:

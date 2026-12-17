@@ -92,6 +92,18 @@ def retrieve(outputs, run_id, head, *, benchmark=False):
     return video
 
 
+def verified_mount(modal, name, source, digest):
+    if name == job.OUTPUTS:
+        raise ValueError("Output must be separate")
+    pinned = json.dumps(json.loads((ROOT / source).read_bytes()), sort_keys=True).encode()
+    if hashlib.sha256(pinned).hexdigest() != digest:
+        raise ValueError("Inventory changed")
+    volume = modal.Volume.from_name(name, environment_name=job.ENVIRONMENT,
+                                    version=2, create_if_missing=False)
+    verify_remote(volume, "verified.json", pinned)
+    return volume.with_mount_options(read_only=True)
+
+
 def run(modal, run_id, head, *, gpu=False, benchmark=False):
     if benchmark and not gpu:
         raise ValueError("Benchmark needs GPU approval")
@@ -100,17 +112,14 @@ def run(modal, run_id, head, *, gpu=False, benchmark=False):
     if job.OUTPUTS == job.MODELS:
         raise ValueError("Output must be separate")
     image = modal.Image.from_id(job.IMAGE)
-    models = modal.Volume.from_name(job.MODELS, environment_name=job.ENVIRONMENT,
-                                    version=2, create_if_missing=False)
-    manifest = json.loads((ROOT / ".engineering/model-sources.json").read_text())
-    pinned = json.dumps(manifest, sort_keys=True).encode()
-    if hashlib.sha256(pinned).hexdigest() != job.RECEIPT:
-        raise ValueError("Inventory changed")
-    verify_remote(models, "verified.json", pinned)
+    mounts = {job.MODEL_ROOT.as_posix(): verified_mount(
+        modal, job.MODELS, ".engineering/model-sources.json", job.RECEIPT)}
+    if job.has_redux():
+        mounts[job.REDUX_ROOT.as_posix()] = verified_mount(
+            modal, job.REDUX["models"], job.REDUX_SOURCE, job.REDUX["inventory"])
     outputs = modal.Volume.from_name(job.OUTPUTS, environment_name=job.ENVIRONMENT,
                                      version=2, create_if_missing=not gpu)
-    mounts = {job.MODEL_ROOT.as_posix(): models.with_mount_options(read_only=True),
-              job.OUTPUT_ROOT.as_posix(): outputs}
+    mounts[job.OUTPUT_ROOT.as_posix()] = outputs
     mode = "render" if gpu else "rehearse"
     app_name = "visualizer-proof-gpu" if gpu else "visualizer-proof-rehearsal"
     if benchmark:
