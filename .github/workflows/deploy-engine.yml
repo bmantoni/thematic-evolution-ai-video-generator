@@ -12,12 +12,12 @@ on:
         required: true
         default: false
       target:
-        description: build, baseline or full release digest for rollback
+        description: candidate keeps the default, build promotes, baseline or release ID restores
         type: string
         required: true
-        default: build
+        default: candidate
       approve_deploy:
-        description: Approve promotion after one CPU rehearsal and one CPU image build if requested
+        description: Approve the selected action with one CPU rehearsal and at most one CPU build
         type: boolean
         required: true
         default: false
@@ -45,7 +45,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Read the pinned draft storyboard as data only
-        if: inputs.target == 'build'
+        if: inputs.target == 'build' || inputs.target == 'candidate'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,7 +63,7 @@ jobs:
           "$RUNNER_TEMP/client/bin/python" -m pip install --only-binary=:all: --require-hashes -r deploy/proof/builder.lock
       - name: Build the candidate
         id: build
-        if: inputs.target == 'build'
+        if: inputs.target == 'build' || inputs.target == 'candidate'
         timeout-minutes: 19
         env:
           PREPARED: ${{ steps.prepare.outputs.prepared }}
@@ -71,7 +71,7 @@ jobs:
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
           MODAL_ENVIRONMENT: visualizer-dev
         run: '"$RUNNER_TEMP/client/bin/python" -B tools/engine_release.py build'
-      - name: Check the image, model mount, graph and private receipt
+      - name: Check image, read-only inventories, graph and receipt
         id: rehearse
         timeout-minutes: 9
         env:
@@ -81,7 +81,7 @@ jobs:
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
           MODAL_ENVIRONMENT: visualizer-dev
         run: '"$RUNNER_TEMP/client/bin/python" -B tools/engine_release.py rehearse'
-  promote:
+  publish:
     needs: verify
     if: >-
       github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&

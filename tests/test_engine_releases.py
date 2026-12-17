@@ -19,7 +19,8 @@ def candidate():
     files = dict(reg.BASELINE["files"])
     for name in reg.FILES - set(files):
         files[name] = "1" * 64
-    return dict(reg.BASELINE, engine=HEAD, image="im-candidate", files=files, context=reg.digest(files))
+    files.update(reg.staging.REDUX_ASSETS)
+    return dict(reg.BASELINE, redux=job.REDUX, engine=HEAD, image="im-candidate", files=files, context=reg.digest(files))
 
 
 class Releases(unittest.TestCase):
@@ -72,8 +73,9 @@ class Releases(unittest.TestCase):
         self.assertEqual(job.IMAGE, reg.BASELINE["image"])
 
     def test_rehearsal_checks_exact_candidate(self):
-        sdk, models, outputs = MagicMock(), MagicMock(), MagicMock()
-        sdk.Volume.from_name.side_effect = [models, outputs]
+        sdk, models, redux, outputs = MagicMock(), MagicMock(), MagicMock(), MagicMock()
+        sdk.Volume.from_name.side_effect = [models, redux, outputs]
+        redux.read_file.return_value = [reg.encode(json.loads((cli.ROOT / job.REDUX_SOURCE).read_bytes()))]
         sdk.Sandbox.create.return_value.returncode = 0
         models.read_file.return_value = [reg.encode(json.loads(
             (cli.ROOT / ".engineering/model-sources.json").read_bytes()))]
@@ -90,7 +92,85 @@ class Releases(unittest.TestCase):
         self.assertEqual(json.loads(call.args[-1]), config)
         self.assertEqual(call.args[-4:-1], ("rehearse", "2", HEAD))
         models.with_mount_options.assert_called_once_with(read_only=True)
+        redux.with_mount_options.assert_called_once_with(read_only=True)
+        self.assertEqual(call.kwargs["volumes"], {
+            "/work/models": models.with_mount_options.return_value,
+            "/work/redux": redux.with_mount_options.return_value, "/results": outputs})
+        self.assertEqual(config["pin"]["redux_inventory"], job.REDUX["inventory"])
         self.assertIsNone(job.SELECTION)
+
+    def test_baseline_keeps_one_inventory_and_original_identity(self):
+        sdk, base, outputs = MagicMock(), MagicMock(), MagicMock()
+        sdk.Volume.from_name.side_effect = [base, outputs]
+        sdk.Sandbox.create.return_value.returncode = 0
+        base.read_file.return_value = [reg.encode(json.loads(
+            (cli.ROOT / ".engineering/model-sources.json").read_bytes()))]
+        state, config = reg.bind(reg.initial(), "123", "default")
+        self.assertEqual(state["default"], "52786646175ad7cf19cb7754d67e8ebc51e5a7955cb7e537ae2372f52e087e23")
+        with job.selected(config):
+            self.assertFalse(job.has_redux())
+            outputs.read_file.return_value = [job.evidence("123", HEAD)]
+        cli.rehearse(sdk, reg.BASELINE, HEAD, "123")
+        self.assertEqual(set(sdk.Sandbox.create.call_args.kwargs["volumes"]), {"/results", "/work/models"})
+
+    def test_changed_redux_receipt_stops_before_compute(self):
+        sdk, base, redux = MagicMock(), MagicMock(), MagicMock()
+        sdk.Volume.from_name.side_effect = [base, redux]
+        base.read_file.return_value = [reg.encode(json.loads(
+            (cli.ROOT / ".engineering/model-sources.json").read_bytes()))]
+        redux.read_file.return_value = [b"changed"]
+        with self.assertRaises(ValueError):
+            cli.rehearse(sdk, candidate(), HEAD, "22")
+        sdk.Sandbox.create.assert_not_called()
+        self.assertFalse(sdk.Volume.from_name.call_args.kwargs["create_if_missing"])
+        self.assertIsNone(job.SELECTION)
+
+    def test_redux_mount_identity_and_binding(self):
+        from tools import provision_models
+        release = candidate()
+        self.assertEqual(job.REDUX["models"], provision_models.REDUX_VOLUME)
+        self.assertEqual(job.REDUX["inventory"], provision_models.worker.REDUX_MANIFEST)
+        for change in (dict(inventory="b"*64), dict(models=job.MODELS)):
+            with self.assertRaises(ValueError):
+                reg.validate(dict(release, redux=dict(job.REDUX, **change)))
+        with self.assertRaises(ValueError):
+            reg.validate({k: v for k, v in release.items() if k != "redux"})
+        state, config = reg.bind(reg.promote(reg.initial(), release), "21", "default")
+        state = reg.promote(state, reg.BASELINE)
+        self.assertEqual(reg.bind(state, "22", "resume:21")[1]["pin"], config["pin"])
+        config["pin"]["redux_inventory"] = "0"*64
+        with self.assertRaises(ValueError), job.selected(config):
+            self.fail("Wrong inventory accepted")
+
+    def test_redux_discovery_requires_actual_loader_options(self):
+        release = candidate()
+        config = dict(release=release, pin=reg.binding(release, "1"), resume=None)
+        with job.selected(config):
+            graph = job.discovery_graph(cli.ROOT)
+            receipt = json.loads(job.evidence("1", HEAD))
+        self.assertEqual(receipt["redux"]["inventory"], job.REDUX["inventory"])
+        self.assertEqual(len(graph), 15)
+        info = {node["class_type"]: {"input": {"required": {
+            key: [[value], {}] for key, value in node["inputs"].items()}}} for node in graph.values()}
+        job.check_nodes(graph, info)
+        for kind, key in (("CLIPVisionLoader", "clip_name"), ("StyleModelLoader", "style_model_name")):
+            with patch.dict(info[kind]["input"]["required"], {key: [[], {}]}), self.assertRaises(job.Failure):
+                job.check_nodes(graph, info)
+        del info["StyleModelApply"]["input"]["required"]["strength"]
+        with self.assertRaises(job.Failure):
+            job.check_nodes(graph, info)
+
+    def test_candidate_dispatch_requires_registered_default(self):
+        with patch.object(reg, "read", side_effect=ValueError("missing")) as read, self.assertRaises(ValueError):
+            cli.prepare(Path("unused"), HEAD, "candidate")
+        read.assert_called_once_with(bootstrap=False)
+        with patch.object(reg, "read", return_value=("empty", reg.initial())), patch.object(
+                reg, "publish") as write, self.assertRaises(ValueError):
+            cli.publish(dict(base="empty", release=candidate()), "candidate", HEAD)
+        write.assert_not_called()
+        text = (cli.ROOT / ".github/workflows/deploy-engine.yml").read_text()
+        self.assertIn("default: candidate", text)
+        self.assertEqual(text.count("if: inputs.target == 'build' || inputs.target == 'candidate'"), 2)
 
     def test_real_git_concurrent_publish_and_stale_candidate(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
@@ -113,7 +193,14 @@ class Releases(unittest.TestCase):
                 tip, current = reg.read()
                 self.assertEqual(current, other)
                 self.assertEqual(reg.git("ls-tree", "--name-only", tip), "registry.json")
-                release = cli.publish(dict(stale, base=tip), "build", HEAD)
+                registered = cli.publish(dict(stale, base=tip), "candidate", HEAD)
+                tip, staged = reg.read()
+                self.assertEqual(staged["default"], OLD)
+                self.assertEqual(staged["pins"], other["pins"])
+                self.assertEqual(reg.resolve(staged, registered), candidate())
+                self.assertEqual(reg.bind(staged, "8", "default")[1]["release"], reg.BASELINE)
+                self.assertEqual(reg.bind(staged, "9", registered)[1]["release"], candidate())
+                release = cli.publish(dict(stale, base=tip), registered, HEAD)
                 self.assertEqual(release, reg.validate(candidate()))
                 self.assertEqual(reg.read()[1]["pins"], other["pins"])
                 self.assertEqual(cli.publish(dict(base=reg.read()[0], release=reg.BASELINE),

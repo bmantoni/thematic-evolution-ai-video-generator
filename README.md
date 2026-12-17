@@ -635,6 +635,6 @@ For a matched local and Modal performance comparison, see the [20-frame benchmar
 
 ### Versioned engine releases
 
-After pushing to main, use [Deploy Engine](.github/workflows/deploy-engine.yml) to build and rehearse a reviewed revision. [Render with released engine](.github/workflows/render-engine.yml) pins the default or an explicit release before the four-frame proof starts. A retry or checkpoint resume uses the original release. Follow the [deployment and rollback guide](deploy/proof/releases.md) for authorization, limits and retention.
+After pushing to main, use [Deploy Engine](.github/workflows/deploy-engine.yml) to build and rehearse a reviewed revision. The preselected `candidate` target registers the verified release while keeping the current default. Use its release ID in a separate deployment to promote it. [Render with released engine](.github/workflows/render-engine.yml) pins the default or an explicit release before the four-frame proof starts. A retry or checkpoint resume uses the original release. Follow the [deployment and rollback guide](deploy/proof/releases.md) for authorization, limits and retention.
 
 The [Redux preparation guide](deploy/proof/releases.md#prepare-the-optional-redux-inventory) covers the two optional weights and a short Miles From Mars test. Preview its four-frame plan locally with `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run`. This command requires no model transfer or GPU.

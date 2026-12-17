@@ -2,21 +2,24 @@
 
 A push to main makes a revision available to review. It starts no build or render. These workflows are for the private four-frame proof in `visualizer-dev`. The original rehearsal, GPU proof and benchmark keep their historical image. The release workflow packages the new Redux and precision modules. Rendering a Redux storyboard with additional weights is a separate validation task in #60.
 
-## Promote an engine
+## Register or promote an engine
 
 1. Copy the full SHA of reviewed main. Confirm the protected `modal-dev` environment, remaining budget, and existing private model and output Volumes. See the [cost and authorization controls](README.md#manual-build-review). Keep the limits confirmation unchecked if the controls are insufficient.
-2. Open **Actions → Deploy Engine → Run workflow** on main. Enter that SHA and choose a target from the table below. Confirm the CPU work and promotion only when authorized.
+2. Open **Actions → Deploy Engine → Run workflow** on main. Enter that SHA and choose a target from the table below. Use `candidate` for review before promotion. Confirm only the selected action and authorized CPU work.
 3. Read the summary and save the 64-character release ID. Check Modal for a stopped sandbox and review usage. A passing rehearsal confirms the files, loopback server, nodes, model menus, read-only mount and receipt. GPU compatibility and creative behavior require a separate render.
 
 | Target | Effect |
 | --- | --- |
+| `candidate` (preselected) | Build or reuse the image, rehearse it and register its release ID. Requires an existing default and leaves it unchanged. |
 | `build` | Stage committed files from the exact reviewed SHA, build or reuse the CPU image, rehearse it and promote on success. |
 | `baseline` | Rehearse and select the original `feedc8f` image without rebuilding. This can initialize the registry. |
-| Full release ID | Rehearse a retained image and restore it as default. No source change or rebuild is required. |
+| Full release ID | Rehearse and promote a registered candidate or restore a retained release as default. No source change or rebuild is required. |
 
-A build has a 19-minute step limit. The single CPU sandbox has a six-minute limit. The first successful promotion creates the data-only `engine-releases` branch, including the [baseline manifest](baseline.json) reconstructed from [the original build](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49689641364). The release ID hashes the manifest, which records the engine commit, image, context digest, file digests including the dependency lock, and the compatible model Volume and receipt. The four weights are reused read-only.
+A build has a 19-minute step limit. The single CPU sandbox has a six-minute limit. The first successful promotion creates the data-only `engine-releases` branch, including the [baseline manifest](baseline.json) reconstructed from [the original build](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49689641364). The release ID hashes the manifest, which records the engine commit, image, context digest, file digests including the dependency lock, and the compatible model Volume and receipt. V1 uses the original four weights. The updated image pins the additional Redux inventory in its release and render bindings. The runner compares both remote receipts with their reviewed manifests before requesting a sandbox. Inside the sandbox, the worker checks the read-only mounts, receipts, file sizes and packaged assets. ComfyUI sees the original models at /work/models and discovers the two extra loader folders via an explicit search path under /work/redux.
 
-The branch contains only `registry.json`. Restrict writes to trusted automation and protect it against deletion and force pushes. The metadata jobs require permission to fast-forward that branch. They receive no Modal secrets. Compute jobs use read-only repository access. A single Git commit adds the verified release and changes the default. A failed build, missing receipt or competing update stops promotion. Review the current branch and any candidate image before a new dispatch. Never force the pointer forward to resolve a conflict.
+The CPU check uses the image's Redux branch builder to inspect all 15 graph nodes and six model choices over loopback. It submits no prompts. A successful candidate summary records the release ID, image ID, commit and extension receipt. Confirm that registry.json still names the previous default. Later, use the full candidate ID after separate approval to promote without rebuilding. The usual render still uses the original four-frame storyboard until the creative test is enabled.
+
+The branch contains only `registry.json`. Restrict writes to trusted automation and protect it against deletion and force pushes. The metadata jobs require permission to fast-forward that branch. They receive no Modal secrets. Compute jobs use read-only repository access. Registration and promotion each use a single Git commit. Only promotion changes the default. A failed build, missing receipt or competing update stops promotion. Review the current branch and any candidate image before a new dispatch. Never force the pointer forward to resolve a conflict.
 
 ## Start or continue a render
 
@@ -37,7 +40,7 @@ Retain the branch history, images, read-only model Volume, pinned draft data and
 
 ## Prepare the optional Redux inventory
 
-Milestone 13.1 packages inputs and prepares an independent transfer. The deployed baseline and the four-file model Volume stay unchanged. The current live render workflow still uses the original proof. Mounting the extension and running Redux on Modal are separate follow-up steps.
+Milestone 13.1 packages inputs and prepares an independent transfer. The deployed baseline and the four-file model Volume stay unchanged. The updated rehearsal mounts the provisioned extension. Live Redux inference is a separate step.
 
 | Destination | Bytes | Source and access |
 | --- | ---: | --- |

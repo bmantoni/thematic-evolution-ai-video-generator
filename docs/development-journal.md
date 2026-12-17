@@ -429,3 +429,9 @@ The reconstructed baseline context matched the original build digest. A temporar
 The first registry entry reused the rehearsed image. When preparing the next engine, we found that both local optional model files matched the public Hugging Face file metadata byte for byte by size and SHA-256. Together they add 985,568,872 bytes. A separate digest-named Volume lets us retain the existing 34,172,222,116 verified bytes and avoids changing the base receipt. The gated Redux file comes first so a denied request stops before the larger vision encoder download.
 
 We condensed the Miles From Mars reference changes into four frames and held seed and luminance coherence constant. An offline test used simulated ComfyUI responses to check the two reference activations, their strengths, deactivation and the 24-frame video. Model access, real conditioning and visual fidelity still require live verification.
+
+### Issue 60 - Test a candidate without changing the default
+
+[The Redux transfer](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49928496838) verified 985,568,872 bytes on a dedicated Volume. The previous deployment workflow promoted every successful build. A candidate can now enter the registry independently, leaving existing and new default renders on V1 until an explicit promotion.
+
+A local CPU-only run of the pinned ComfyUI revision discovered all 15 graph nodes and six filenames using temporary placeholder files in two directories. This tested the loader menus and extra search path without loading weights. The remote worker checks receipts, read-only access and sizes against the provisioned Volumes. Only a subsequent GPU render can verify conditioning and visual quality.

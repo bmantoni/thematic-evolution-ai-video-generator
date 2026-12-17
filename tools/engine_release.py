@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT))
 from tools import build_proof as build, engine_registry as registry, private_render as client
 
 job = client.job
+BUILD_TARGETS = ("candidate", "build")
 
 
 def authorize(env, inputs, operation):
@@ -42,7 +43,10 @@ def prepare(temp, head, target):
     if registry.digest(inventory) != job.RECEIPT:
         raise ValueError("Incompatible model inventory")
     base, state = registry.read(bootstrap=target in ("build", "baseline"))
-    if target == "build":
+    if target in BUILD_TARGETS:
+        extension = json.loads((ROOT / job.REDUX_SOURCE).read_bytes())
+        if registry.digest(extension) != job.REDUX["inventory"]:
+            raise ValueError("Incompatible Redux inventory")
         root = temp / "proof-context"
         if build.staging.stage(root, storyboard=temp / "storyboard.json") != head:
             raise ValueError("Unexpected checkout")
@@ -59,7 +63,7 @@ def candidate(env, temp, head, prepared):
     root = temp / "proof-context"
     image = build.build(root, dict(env, CONTEXT_SHA256=prepared["context"]))
     release = dict(engine=head, image=image, files=build.file_hashes(root),
-                   context=prepared["context"], inventory=job.RECEIPT, models=job.MODELS)
+                   context=prepared["context"], inventory=job.RECEIPT, models=job.MODELS, redux=job.REDUX)
     registry.validate(release)
     return release
 
@@ -76,11 +80,18 @@ def publish(verified, target, head):
     if base != verified["base"]:
         raise ValueError("Registry advanced during verification")
     release = verified["release"]
-    if target == "build":
-        if release["engine"] != head:
+    if target in BUILD_TARGETS:
+        if release["engine"] != head or release.get("redux") != job.REDUX:
             raise ValueError("Candidate revision mismatch")
     elif release != (registry.BASELINE if target == "baseline" else registry.resolve(state, target)):
         raise ValueError("Rollback target changed")
+    if target == "candidate":
+        if base == "empty":
+            raise ValueError("A candidate requires an existing default")
+        updated = registry.register(state, release)
+        key = registry.validate(release)
+        registry.publish(base, updated, "Register engine candidate " + key)
+        return key
     updated = registry.promote(state, release)
     registry.publish(base, updated, "Promote engine " + updated["default"])
     return updated["default"]
@@ -97,15 +108,19 @@ def main(operation, env):
     elif operation == "rehearse":
         import modal
         prepared = json.loads(env["PREPARED"])
-        release = json.loads(env["BUILT"]) if target == "build" else prepared["release"]
+        release = json.loads(env["BUILT"]) if target in BUILD_TARGETS else prepared["release"]
         checked = rehearse(modal, release, head, run)
         emit(env, "verified", dict(base=prepared["base"], release=checked))
     elif operation == "publish":
         verified = json.loads(env["VERIFIED"])
         key = publish(verified, target, head)
         with Path(env["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as out:
-            print(f"### Default engine\n\nRelease `{key}`\n\nEngine `{verified['release']['engine']}` "
+            title = "Verified candidate (default unchanged)" if target == "candidate" else "Default engine"
+            print(f"### {title}\n\nRelease `{key}`\n\nEngine `{verified['release']['engine']}` "
                   f"in `{verified['release']['image']}`", file=out)
+            if "redux" in verified["release"]:
+                print(f"\nRead-only base and Redux inventories verified. "
+                      f"Redux receipt `{job.REDUX['inventory']}`. CPU graph discovery passed.", file=out)
     elif operation == "bind":
         base, state = registry.read()
         updated, selection = registry.bind(state, run, target)
