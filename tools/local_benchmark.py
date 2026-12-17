@@ -13,13 +13,12 @@ from urllib.request import build_opener, ProxyHandler
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from deploy.proof import render_job as job
-from tools.check_proof import DRAFT
 from tools.verify_proof_video import decode
 
 
 def stage(proof, models):
     for name, digest in job.INPUTS.items():
-        ref = DRAFT if name == job.BOARD else job.ENGINE
+        ref = "HEAD" if name == job.BOARD else job.ENGINE
         source = "deploy/proof/" + name if name == "launch_comfy.py" else name
         raw = subprocess.check_output(["git", "show", ref + ":" + source], cwd=ROOT)
         if hashlib.sha256(raw).hexdigest() != digest:

@@ -30,8 +30,7 @@ class BuildProof(unittest.TestCase):
         self.addCleanup(fake.stop)
 
     def prepare(self):
-        def stage(root, *, storyboard):
-            self.assertEqual(storyboard, self.temp / "storyboard.json")
+        def stage(root):
             for name in (*proof.staging.DEFINITION, *proof.staging.RENDERER, proof.staging.STORYBOARD):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -105,17 +104,17 @@ class BuildProof(unittest.TestCase):
 
     def test_workflow_boundaries(self):
         root = proof.staging.ROOT
-        workflow = (root / ".github/workflows/build-proof.yml").read_text()
+        workflow = (root / ".github/workflows/deploy-engine.yml").read_text()
         self.assertIn("on:\n  workflow_dispatch:", workflow)
         self.assertEqual(workflow.count("default: false"), 2)
-        for clause in ("github.run_attempt == 1", "inputs.approve_build && inputs.bounds_confirmed",
-                       "github.sha == inputs.reviewed_sha", "timeout-minutes: 20",
+        for clause in ("github.run_attempt == 1", "inputs.approve_deploy && inputs.bounds_confirmed",
+                       "github.sha == inputs.reviewed_sha", "timeout-minutes: 19",
                        "environment: modal-dev", "contents: read", "persist-credentials: false",
-                       "group: engineering-issue-39", proof.staging.DRAFT):
+                       "group: engineering-issue-39", "tools/engine_release.py build"):
             self.assertIn(clause, workflow)
-        setup, final = workflow.split("- name: Build the CPU image only")
+        setup, final = workflow.split("- name: Build the candidate")
         self.assertNotIn("secrets.", setup)
-        self.assertEqual(final.count("secrets."), 2)
+        self.assertEqual(final.count("secrets."), 4)
         self.assertNotIn("HF_TOKEN", workflow)
         self.assertIn("modal==1.7.0", (root / "deploy/proof/builder.lock").read_text())
         commands = (root / "deploy/proof/Dockerfile").read_text().splitlines()

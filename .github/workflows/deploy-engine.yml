@@ -44,14 +44,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Read the pinned draft storyboard as data only
-        if: inputs.target == 'build' || inputs.target == 'candidate'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$GITHUB_REPOSITORY/contents/samples/storyboard_modal_proof.json?ref=0795e0a31520e5b4615867ee2566aa26f4e391c2" \
-            > "$RUNNER_TEMP/storyboard.json"
       - name: Snapshot registry and stage committed inputs
         id: prepare
         env:

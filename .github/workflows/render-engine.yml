@@ -73,7 +73,7 @@ jobs:
           sudo apt-get install --no-install-recommends -y ffmpeg
           python3 -m venv "$RUNNER_TEMP/client"
           "$RUNNER_TEMP/client/bin/python" -m pip install --only-binary=:all: --require-hashes -r deploy/proof/builder.lock
-      - name: Render once and retrieve the private proof
+      - name: Render once and retrieve the preview
         timeout-minutes: 19
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}

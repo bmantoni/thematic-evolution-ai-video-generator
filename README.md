@@ -577,64 +577,32 @@ The issue must remain open, unchanged and labeled `autonomous`. Only a consecuti
 
 With Python 3.11 or newer, Pillow, FFmpeg with libx264 and ffprobe installed, run `python -m unittest discover -s tests -p test_recursive_preview.py -v` from the repository root. Check that the video test ran, as it skips when the executables are missing. The fixture supplies four synthetic generation results, validates feedback and decodes a temporary one-second preview. No ComfyUI server or GPU is needed.
 
-For issue 39 only, the owner can select **Actions â†’ Visualizer local milestones â†’ Run workflow** on main. Leave **preflight** selected for read-only checks without a model request. **Execute** authorizes up to three paid Codex calls from AUTONOMY_BUDGET after those checks. Use it only after spending approval. Check draft 40 for verification receipts. Do not retry a partial run. The workflow stops before remote work.
+Run `python -B tools/check_proof.py` to verify the [baseline storyboard](samples/storyboard_modal_proof.json) from HEAD, starter hashes, simulated prompts and decoded video. A normal checkout contains all required inputs.
 
-The [project policy](.engineering/policy.json) defines the authorized draft, readable inputs, permitted output and acceptance checks. The project also owns the offline Dockerfile and check scripts. The reference fixture is for preflight only. A worker chooses its own fixed seed and derives the storyboard from the approved milestone and repository inputs.
+## Updating autonomous-engineering
 
-## Offline storyboard proof for issue 39
+This repository adopts both [standard caller files](https://github.com/bmantoni/autonomous-engineering/tree/fb7552eb3070a573efaa9b660deb84661232d39a/examples) from the same reviewed AE revision. They match the upstream Git blobs exactly. The files host the triggers and permissions. They invoke reusable workflows at specific full commit IDs, which may differ between components. Upstream changes take effect here only after a reviewed caller update.
 
-[Draft 40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40#issuecomment-7754387882) records the owner's answers. The Modal token covers the account. The owner accepted that exception for planning and approved local preparation. The [execution plan](docs/project-context.md#owner-decisions-on-draft-40) keeps remote operations gated.
+1. Compare both installed files with the previously adopted revision above. If either has local changes, reconcile those first. Keep project configuration in repository settings, environments and separate project files.
+2. Review both examples at the proposed AE revision, including changes in called workflows, controller checkouts, permissions, budget rules and required Actions allowlists. Copy both examples into `.github/workflows/` in one PR and update the adoption link above. Preserve the pins from the examples.
+3. Compare `git hash-object .github/workflows/engineering.yml .github/workflows/plan-review.yml` with the corresponding blobs in `git ls-tree <reviewed-AE-commit> examples/` in the AE checkout. Review any required settings separately.
+4. After merge, test owner intake and duplicate recovery on a disposable issue before enabling budgeted planning. Use manual intake with planning approval unchecked for a free test. Check review commands on an authorized plan. Revert the caller PR to roll back future calls. Preserve trackers and the budget ledger.
 
-With Python 3.12, Pillow, FFmpeg and ffprobe installed, run these commands from the repository root. The first command fetches the draft history without checking it out. Python preserves the exact storyboard bytes on Windows.
+## Provision model weights
 
-```sh
-git fetch origin refs/pull/40/head
-python -B tools/check_proof.py
-```
-
-The check verifies the storyboard and starter hashes before simulating four ComfyUI responses. It decodes the temporary one-second H.264 preview and prints a JSON summary. It does not evaluate FLUX image quality.
-
-After a separate runner approval, the owner can select **Verify offline storyboard proof** on main, enter the full reviewed main SHA and check **Authorize this GitHub runner check only**. Review the log for four recursive inputs, 24 frames at 24 FPS, 1024x576 and both hashes. A skipped job is not a pass. The runner installs dependencies and reads the same pinned JSON with read-only repository access. It has no Modal credentials or publication step.
-
-## Private model provisioning for issue 39
-
-[Provision private proof models](.github/workflows/provision-models.yml) is a manual, separately authorized transfer. A single CPU sandbox in visualizer-dev reads the [four pinned files](.engineering/model-sources.json) directly from Hugging Face. Before downloading it verifies a temporary 32-byte file on the existing private Volume. It checks sizes and hashes while downloading and again from the private Volume. The local installation stays untouched. GitHub receives a small verification receipt. HF_TOKEN stays in Modal.
-
-Review the [transfer limits and recovery procedure](deploy/proof/README.md#model-transfer-review) first. The proposed sandbox limit is 30 minutes. Persistent storage of 34,172,222,116 bytes can incur charges after the sandbox exits. Provisioning does not authorize rendering. If provisioning fails, review the reported failure category and inspect the private Volume before approving another attempt.
+Use [Provision model weights](.github/workflows/provision-models.yml) once for the [four base weights](.engineering/model-sources.json) and [two Redux weights](.engineering/redux-model-sources.json). Existing verified inventories are checked in place. No repeat download is needed for matching files. The Modal workers read from Hugging Face directly. Review [access, storage, time limits and recovery](deploy/proof/README.md#model-transfer-review) first.
 
 ## Preparing the private ComfyUI image
 
-The [Linux image definition](deploy/proof/Dockerfile) supports the one-second proof in issue 39. It is separate from the simulated preview. To inspect the build inputs with Git and Python 3.12, start at the reviewed checkout root and choose a new directory.
+Stage the [Linux image](deploy/proof/Dockerfile) offline from a committed checkout into a new directory outside the repository.
 
 ```sh
-git fetch origin refs/pull/40/head
 python -B tools/stage_proof_image.py ../proof-context
 ```
 
-Compare the printed commit with the revision under review. The script takes committed files from HEAD and the hash-checked storyboard from draft 40. It refuses an existing destination. Use only that new directory as the build context. Never send the checkout, your ComfyUI installation or model files to a builder.
-
-Staging does not build the image or contact Modal. See the [image review notes](deploy/proof/README.md) for dependency pins, launch boundaries and outstanding checks.
-
-### Reviewing the CPU-only build
-
-[Build private proof image](.github/workflows/build-proof.yml) is manual. Merging the workflow does not run it. The owner must separately authorize a build after reviewing the [cost and timeout limits](deploy/proof/README.md#manual-build-review). The workflow uses the main-only modal-dev environment and targets visualizer-dev. No model credentials are passed. A successful summary records the image ID, source revision and context hash. It gives no evidence of GPU readiness.
-
-### Reviewing the private render job
-
-[Model provisioning succeeded](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49758938366) for the four pinned FLUX files. To inspect the proposed job locally, run this from the repository root with Python 3.12. The command needs no credentials and makes no network requests.
-
-```sh
-python -B tools/private_render.py plan
-```
-
-The [manual rehearsal](.github/workflows/rehearse-render.yml) requires separate approval. It starts ComfyUI on CPU in the verified image, checks that the graph nodes and models are discoverable over loopback, and writes a small receipt to separate output storage. The workflow has no GPU mode. See the [private render runbook](deploy/proof/README.md#private-render-rehearsal) for the time limits and evidence to review.
-
-The [GPU proof](.github/workflows/render-proof.yml) requires separate authorization for one L40S. It uses the rehearsed engine at `feedc8f` even if main has moved. See the [dispatch and verification instructions](deploy/proof/README.md#private-gpu-proof). The one-second preview stays on private Modal storage pending review.
-
-For a matched local and Modal performance comparison, see the [20-frame benchmark](deploy/proof/README.md#matched-benchmark). It uses the same pinned engine and storyboard on both systems and reports startup, first frame, subsequent frames and encoding separately.
-
+Compare the printed commit with the revision under review. The allowlist includes both packaged storyboards and their assets. Staging contacts no external service. See the [build and GPU controls](deploy/proof/README.md) and [historical performance comparison](deploy/proof/README.md#matched-benchmark).
 ### Versioned engine releases
 
 After pushing to main, use [Deploy Engine](.github/workflows/deploy-engine.yml) to build and rehearse a reviewed revision. The preselected `candidate` target registers the verified release while keeping the current default. Use its release ID in a separate deployment to promote it. [Render with released engine](.github/workflows/render-engine.yml) pins the default or an explicit release before the four-frame proof starts. For the [four-frame Redux test](deploy/proof/releases.md#test-redux-and-luminance-coherence), use `redux:DIGEST` with the full V2 release ID. Use `pause:DIGEST` with a full release ID to save two verified frames. A retry or checkpoint resume uses the original release. Follow the [deployment and rollback guide](deploy/proof/releases.md) for authorization, limits and retention.
 
-The [Redux preparation guide](deploy/proof/releases.md#prepare-the-optional-redux-inventory) covers the two optional weights and a short Miles From Mars test. Preview its four-frame plan locally with `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run`. This command requires no model transfer or GPU.
+The [Redux inventory guide](deploy/proof/releases.md#redux-inventory) covers the two additional weights. Preview the four-frame plan offline with `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run`. User-supplied storyboard and resolution support is tracked in [#69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69).

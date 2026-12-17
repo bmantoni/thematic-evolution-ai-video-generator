@@ -1,6 +1,6 @@
 # Deploy and select a visualizer engine
 
-A push to main makes a revision available to review. It starts no build or render. These workflows are for the private four-frame proof in `visualizer-dev`. The original rehearsal, GPU proof and benchmark keep their historical image. The release workflow packages the new Redux and precision modules. The optional Redux test exercises both references and measures luminance correction.
+A push to main makes a revision available to review. It starts no build or render. These workflows are for the four-frame render tests in `visualizer-dev`. The original rehearsal, GPU proof and benchmark keep their historical image. The release workflow packages the new Redux and precision modules. The optional Redux test exercises both references and measures luminance correction.
 
 ## Register or promote an engine
 
@@ -46,11 +46,11 @@ The renderer writes locally. On renderer exit, including handled failures after 
 4. Render `default` and check for the V2 image, both inventories, a new root and a decoded preview. These runs use the same storyboard. Compare hashes as evidence of output identity. Different engine versions may produce different pixels.
 5. Deploy the V1 digest. Verify V1 resolves as default, both releases remain available and all three pins are unchanged. Restore V2 only if authorized. Each switch uses the existing image and one CPU rehearsal.
 
-Retain the branch history, images, read-only model Volume, pinned draft data and output directories while any render can resume or any release might be restored. A manifest cannot recreate a deleted image. Obtain owner approval before cleanup. If the branch disappears unexpectedly, restore it from a trusted copy before deploying again. No automated deletion, publication or paid retry is configured.
+Retain the branch history, images, read-only model Volume, pinned inputs and output directories while any render can resume or any release might be restored. A manifest cannot recreate a deleted image. Obtain owner approval before cleanup. If the branch disappears unexpectedly, restore it from a trusted copy before deploying again. No automated deletion, publication or paid retry is configured.
 
-## Prepare the optional Redux inventory
+## Redux inventory
 
-Milestone 13.1 packages inputs and prepares an independent transfer. The deployed baseline and the four-file model Volume stay unchanged. The updated rehearsal mounts the provisioned extension. The Redux proof below exercises both weights.
+[Provision model weights](README.md#model-transfer-review) verifies the four base weights first and then these two weights in their own Volume. V1 continues to use only the original four. V2 mounts both inventories read-only.
 
 | Destination | Bytes | Source and access |
 | --- | ---: | --- |
@@ -59,7 +59,7 @@ Milestone 13.1 packages inputs and prepares an independent transfer. The deploye
 
 1. Check that the account behind the existing Modal `huggingface` secret has accepted the Redux terms and that its token can read that repository. The FLUX.1 base model has a separate gate. Keep the token in Modal.
 2. Review the [inventory](../../.engineering/redux-model-sources.json) and remaining budget. At [Modal's published rates](https://modal.com/pricing), two fully active CPU cores and 2 GiB for 600 seconds cost about $0.055. Keeping 985,568,872 bytes costs about $0.083 per month at $0.09/GiB-month. Estimates exclude runner charges and other usage. The workspace limit is monthly.
-3. After explicit approval, select **Provision private Redux models** on main. Enter the full reviewed SHA and confirm access, bounds and a single transfer. The first-attempt owner dispatch uses one CPU sandbox for up to ten minutes. It can create or reuse only `visualizer-redux-c45861b95a200afa` in `visualizer-dev`. It does not attach the base Volume.
+3. Use **Provision model weights** on reviewed main after approval for both inventories. The Redux stage has a ten-minute CPU limit and mounts only `visualizer-redux-c45861b95a200afa` in `visualizer-dev`.
 4. Check for a stopped sandbox and compare the Actions summary with the expected receipt SHA-256 `c45861b95a200afafbaf3201c802e86c11e7e3ffbead4ee1be1288921fe0c600`. The Volume name uses the first 16 characters. The worker verifies the complete digest, streams from the pinned revisions, verifies both files again from disk and writes verified.json last. A complete Volume can be verified without another download. If interrupted, inspect the Volume before requesting a retry. Never overwrite partial data.
 
 V2 includes the inventory metadata, ceramic starter, two specific JPEGs and [one-second storyboard](../../samples/storyboard_redux_proof.json). Their file digests enter the image context. The weights remain outside the image. Run `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run` from the repository root. Expect four frames with luminance coherence 0.15, fixed seed 12345 and the sequence off, fractal colors at 1.5, iridescent bubbles at 1.4, off. The short fixture compresses reference transitions and omits the full sample's music effects and interpolation.

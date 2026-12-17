@@ -115,10 +115,10 @@ class PrivateRender(unittest.TestCase):
         with self.assertRaises(ValueError):
             client.authorize(env, dict(reviewed_sha=HEAD, bounds_confirmed="true",
                                        approve_rehearsal="true"), HEAD, gpu=True)
-        workflow = (client.ROOT / ".github/workflows/render-proof.yml").read_text()
-        for guard in ("github.run_attempt == 1", "inputs.approve_gpu && inputs.bounds_confirmed",
+        workflow = (client.ROOT / ".github/workflows/render-engine.yml").read_text()
+        for guard in ("github.run_attempt == 1", "inputs.approve_render && inputs.bounds_confirmed",
                       "github.sha == inputs.reviewed_sha", "group: engineering-issue-39",
-                      "environment: modal-dev", "tools/private_render.py render",
+                      "environment: modal-dev", "tools/engine_release.py render",
                       "tools/verify_proof_video.py"):
             self.assertIn(guard, workflow)
         self.assertEqual(workflow.count("default: false"), 2)
@@ -203,11 +203,6 @@ class PrivateRender(unittest.TestCase):
                              HEAD, gpu=True, benchmark=True)
         with self.assertRaises(ValueError):
             client.authorize(dict(env, GITHUB_RUN_ATTEMPT="2"), inputs, HEAD, gpu=True, benchmark=True)
-        text = (client.ROOT / ".github/workflows/benchmark-proof.yml").read_text()
-        for token in ("inputs.approve_benchmark && inputs.bounds_confirmed", "github.run_attempt == 1",
-                      "github.sha == inputs.reviewed_sha", "tools/private_render.py benchmark",
-                      "tools/verify_proof_video.py benchmark", "group: engineering-issue-39"):
-            self.assertIn(token, text)
 
     def test_benchmark_round_trip(self):
         board, video = b"board", b"video"
@@ -241,14 +236,14 @@ class PrivateRender(unittest.TestCase):
             decode("video", benchmark=True)
 
     def test_dispatch(self):
-        text = (client.ROOT / ".github/workflows/rehearse-render.yml").read_text()
+        text = (client.ROOT / ".github/workflows/deploy-engine.yml").read_text()
         for guard in ("on:\n  workflow_dispatch:", "github.run_attempt == 1", "contents: read",
-                      "inputs.approve_rehearsal && inputs.bounds_confirmed",
+                      "inputs.approve_deploy && inputs.bounds_confirmed",
                       "github.sha == inputs.reviewed_sha", "group: engineering-issue-39",
-                      "environment: modal-dev", "tools/private_render.py rehearse"):
+                      "environment: modal-dev", "tools/engine_release.py rehearse"):
             self.assertIn(guard, text)
         self.assertEqual(text.count("default: false"), 2)
-        self.assertEqual(text.count("secrets."), 2)
+        self.assertEqual(text.count("secrets."), 4)
         self.assertNotIn("HF_TOKEN", text)
 
 

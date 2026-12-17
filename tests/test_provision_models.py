@@ -174,7 +174,7 @@ class TransferWorkflow(unittest.TestCase):
                    GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
                    GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=sha, MODAL_ENVIRONMENT="visualizer-dev",
                    MODAL_TOKEN_ID="id", MODAL_TOKEN_SECRET="secret")
-        inputs = dict(reviewed_sha=sha, bounds_confirmed="true", approve_transfer="true")
+        inputs = dict(reviewed_sha=sha, bounds_confirmed="true", approve_transfer="true", access_confirmed="true")
         client.authorize(env, inputs, sha)
         for fields in (env, inputs):
             for key in fields:
@@ -250,9 +250,9 @@ class TransferWorkflow(unittest.TestCase):
         workflow = (client.ROOT / ".github/workflows/provision-models.yml").read_text()
         for check in ("on:\n  workflow_dispatch:", "github.run_attempt == 1", "contents: read",
                       "persist-credentials: false", "group: engineering-issue-39",
-                      "inputs.approve_transfer && inputs.bounds_confirmed", "environment: modal-dev",
-                      "github.sha == inputs.reviewed_sha", "timeout-minutes: 40"):
+                      "inputs.approve_transfer && inputs.access_confirmed && inputs.bounds_confirmed", "environment: modal-dev",
+                      "github.sha == inputs.reviewed_sha", "timeout-minutes: 55"):
             self.assertIn(check, workflow)
         self.assertNotIn("HF_TOKEN", workflow)
-        self.assertEqual(workflow.count("default: false"), 2)
+        self.assertEqual(workflow.count("default: false"), 3)
         self.assertEqual(workflow.count("secrets."), 2)

@@ -1,4 +1,4 @@
-name: Provision private proof models
+name: Provision model weights
 on:
   workflow_dispatch:
     inputs:
@@ -11,8 +11,13 @@ on:
         type: boolean
         required: true
         default: false
+      access_confirmed:
+        description: I accepted the FLUX.1 dev and Redux terms and verified Hugging Face access for both
+        type: boolean
+        required: true
+        default: false
       approve_transfer:
-        description: Authorize one CPU sandbox and up to 34.18 GB of private model files in visualizer-dev
+        description: Authorize two sequential CPU sandboxes (30 and 10 minutes) for six files up to 35.16 GB in visualizer-dev
         type: boolean
         required: true
         default: false
@@ -26,10 +31,10 @@ jobs:
       github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       github.actor == 'bmantoni' && github.triggering_actor == 'bmantoni' &&
-      inputs.approve_transfer && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
+      inputs.approve_transfer && inputs.access_confirmed && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
     environment: modal-dev
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     permissions:
       contents: read
     steps:
@@ -41,8 +46,8 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/client"
           "$RUNNER_TEMP/client/bin/python" -m pip install --only-binary=:all: --require-hashes -r deploy/proof/builder.lock
-      - name: Verify or download the four pinned files
-        timeout-minutes: 35
+      - name: Verify or provision the base and Redux weights
+        timeout-minutes: 49
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}

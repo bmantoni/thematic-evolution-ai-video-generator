@@ -18,21 +18,10 @@ class ProofRunner(unittest.TestCase):
                     proof.check_proof(b"{}", image)
             render.assert_not_called()
 
-    def test_manual_guard(self):
-        path = proof.IMAGE.parents[1] / ".github/workflows/preview-proof.yml"
-        workflow = path.read_text()
-        self.assertEqual(workflow.split("on:\n", 1)[1].split("    inputs:")[0],
-                         "  workflow_dispatch:\n")
-        guard = workflow.split("    if: >-", 1)[1].split("    runs-on:", 1)[0]
-        self.assertEqual({part.strip() for part in guard.split("&&")}, {
-            "github.repository == 'bmantoni/thematic-evolution-ai-video-generator'",
-            "github.ref == 'refs/heads/main'", "github.run_attempt == 1",
-            "github.actor == 'bmantoni'", "github.triggering_actor == 'bmantoni'",
-            "inputs.approve_runner", "github.sha == inputs.reviewed_sha",
-        })
-        self.assertIn("default: false", workflow)
-        self.assertIn("ref: ${{ github.sha }}", workflow)
-        self.assertIn("persist-credentials: false", workflow)
-        self.assertIn("contents: read", workflow)
-        for forbidden in ("write", "secrets.", "environment:", "pull_request", "modal-dev"):
-            self.assertNotIn(forbidden, workflow)
+    def test_committed_baseline_matches_reviewed_input(self):
+        board = proof.IMAGE.with_name("storyboard_modal_proof.json")
+        self.assertEqual(hashlib.sha256(board.read_bytes()).hexdigest(), proof.BOARD)
+        self.assertEqual(hashlib.sha256(proof.IMAGE.read_bytes()).hexdigest(), proof.STARTER)
+        workflow = (proof.IMAGE.parents[1] / ".github/workflows/deploy-engine.yml").read_text()
+        self.assertNotIn("gh api", workflow)
+        self.assertNotIn("storyboard.json", workflow)
