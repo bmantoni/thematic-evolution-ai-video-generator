@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -24,6 +25,83 @@ def candidate():
 
 
 class Releases(unittest.TestCase):
+    def test_redux_requires_explicit_compatible_release_and_fresh_run(self):
+        state = reg.register(reg.initial(), candidate())
+        key = reg.validate(candidate())
+        for target in ("redux:default", "redux:" + OLD, "redux:"):
+            with self.assertRaises(ValueError):
+                reg.bind(state, "51", target)
+        updated, selection = reg.bind(state, "51", "redux:" + key)
+        self.assertEqual(updated["default"], OLD)
+        self.assertEqual(updated["pins"]["51"]["storyboard"], job.REDUX_DIGEST)
+        with job.selected(selection):
+            self.assertEqual(job.storyboard(), job.REDUX_BOARD)
+        self.assertEqual(job.storyboard(), job.BOARD)
+        for target in ("resume:51", "retry:51"):
+            with self.assertRaises(ValueError):
+                reg.bind(updated, "52", target)
+        for extra in (dict(pause=True), dict(resume="51")):
+            with self.assertRaises(ValueError), job.selected(dict(selection, **extra)):
+                self.fail("Incompatible mode accepted")
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Needs FFmpeg")
+    def test_redux_observes_actual_uploads_prompts_and_corrected_frames(self):
+        import io
+        import urllib.request
+        from PIL import Image
+        import precision_feedback
+        from tools.verify_proof_video import decode
+
+        requests = []
+        def send(request, timeout):
+            path = request.selector
+            requests.append(path)
+            if path == "/upload/image":
+                response = {"name": f"input-{len(requests)}.png"}
+            elif path == "/prompt":
+                response = {"prompt_id": "test"}
+            elif path == "/history/test":
+                response = {"test": {"outputs": {"9": {"images": [{"filename": "result.png"}]}}}}
+            else:
+                self.assertTrue(path.startswith("/view?filename=result.png"))
+                data = io.BytesIO()
+                Image.new("RGB", (1024, 576), (50, 90, 180)).save(data, "PNG")
+                return io.BytesIO(data.getvalue())
+            return io.BytesIO(json.dumps(response).encode())
+
+        release = candidate()
+        state = reg.register(reg.initial(), release)
+        _, selection = reg.bind(state, "71", "redux:" + reg.digest(release))
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(cli.ROOT), job.selected(selection):
+            out = Path(tmp).resolve() / "proof"
+            args = ["-c", "--storyboard", job.storyboard(), "--output", str(out)]
+            with (patch.object(sys, "argv", args), patch.object(urllib.request, "urlopen", send),
+                  patch.object(precision_feedback, "stabilize", precision_feedback.stabilize)):
+                exec(job.REDUX_ENGINE, {})
+            self.assertEqual(requests.count("/prompt"), 4)
+            self.assertEqual(requests.count("/upload/image"), 6)
+            video = job.collect_preview(out)
+            decode(out / "preview.mp4")
+            report = job.verify_redux(json.loads((out / "redux.json").read_bytes()), job.INPUTS)
+            self.assertEqual(report["frames"], [hashlib.sha256(p.read_bytes()).hexdigest()
+                                               for p in sorted(out.glob("frame_*.png"))])
+            self.assertTrue(all(r["after"] < r["before"] for r in report["luminance"]))
+            self.assertEqual(json.loads(job.manifest("71", HEAD, video))["mode"], "gpu-redux")
+            volume = MagicMock()
+            files = {"storyboard.json": Path(job.REDUX_BOARD).read_bytes(), "preview.mp4": video,
+                     "manifest.json": job.manifest("71", HEAD, video)}
+            volume.read_file.side_effect = lambda name: [files[name.split("/")[-1]]]
+            self.assertEqual(cli.client.retrieve(volume, "71", HEAD), video)
+            files["storyboard.json"] = b"wrong"
+            with self.assertRaises(ValueError):
+                cli.client.retrieve(volume, "71", HEAD)
+            rows = report["luminance"]
+            for change in (dict(prompts=list(reversed(report["prompts"]))), dict(luminance=rows[:3]),
+                           dict(luminance=[dict(r, changed=0) for r in rows]),
+                           dict(luminance=[dict(r, strength=0) for r in rows])):
+                with self.assertRaises(job.Failure):
+                    job.verify_redux(dict(report, **change), job.INPUTS)
+
     def test_switch_rollback_and_handoffs(self):
         state, first = reg.bind(reg.initial(), "11", "default")
         release = candidate()

@@ -70,10 +70,10 @@ def bind(state, run, selection):
     if run in state["pins"]:
         raise ValueError("Run already bound")
     action, sep, source = selection.partition(":")
-    if sep and action == "pause":
+    if sep and action in ("pause", "redux"):
         release = resolve(state, source)
         if source != validate(release):
-            raise ValueError("Pause requires an explicit release ID")
+            raise ValueError("Expected an explicit release ID")
         root = run
     elif sep:
         if action not in ("resume", "retry"):
@@ -82,12 +82,18 @@ def bind(state, run, selection):
         previous = state["pins"][source]
         release = resolve(state, previous["release"])
         root = previous["root"]
+        if previous["storyboard"] != BOARD:
+            raise ValueError("Creative proofs require a fresh explicit dispatch")
         if previous != binding(release, root) or state["pins"][root] != previous:
             raise ValueError("Inconsistent prior binding")
     else:
         release = resolve(state, selection)
         root = run
     pin = binding(release, root)
+    if action == "redux" and sep:
+        if "redux" not in release:
+            raise ValueError("Release lacks Redux inputs")
+        pin["storyboard"] = release["files"][job.REDUX_BOARD]
     updated = dict(state, pins={**state["pins"], run: pin})
     config = dict(release=release, pin=pin, resume=source if action == "resume" and sep else None)
     if action == "pause":

@@ -45,5 +45,8 @@ if __name__ == "__main__":
 
 Check Modal shutdown and usage before review. No artifact was published.
 """)
+        if job.storyboard() == job.REDUX_BOARD:
+            print("\nRedux proof with both references and luminance coherence 0.15. "
+                  "See the render log for per-frame measurements.", file=summary)
         if selection:
             print(f"\nRelease `{selection['pin']['release']}` for run `{selection['pin']['root']}`", file=summary)

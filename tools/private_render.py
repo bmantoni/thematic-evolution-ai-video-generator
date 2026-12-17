@@ -83,7 +83,7 @@ def read_timing(outputs, run_id, video, requested):
 def retrieve(outputs, run_id, head, *, benchmark=False):
     prefix = job.job_id(run_id) + "/"
     board = read_bounded(outputs, prefix + "storyboard.json", 4096)
-    if hashlib.sha256(board).hexdigest() != (job.BENCHMARK_SHA if benchmark else job.INPUTS[job.BOARD]):
+    if hashlib.sha256(board).hexdigest() != (job.BENCHMARK_SHA if benchmark else job.INPUTS[job.storyboard()]):
         raise ValueError("Unexpected storyboard")
     video = read_bounded(outputs, prefix + "preview.mp4", job.MAX_VIDEO)
     if not video:
@@ -180,6 +180,12 @@ def run(modal, run_id, head, *, gpu=False, benchmark=False):
                 return None
         video = retrieve(outputs, run_id, head, benchmark=benchmark)
         if job.SELECTION:
+            if job.storyboard() == job.REDUX_BOARD:
+                report = read_bounded(outputs, job.job_id(run_id) + "/redux.json", 4096)
+                data = job.verify_redux(json.loads(report), job.INPUTS)
+                if data.pop("frames") != frames:
+                    raise job.Failure(55)
+                proof["redux"] = data
             proof.update(video_sha256=hashlib.sha256(video).hexdigest())
             print("RENDERED " + json.dumps(proof, sort_keys=True), flush=True)
         if benchmark:

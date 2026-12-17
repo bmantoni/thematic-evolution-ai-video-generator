@@ -1,6 +1,6 @@
 # Deploy and select a visualizer engine
 
-A push to main makes a revision available to review. It starts no build or render. These workflows are for the private four-frame proof in `visualizer-dev`. The original rehearsal, GPU proof and benchmark keep their historical image. The release workflow packages the new Redux and precision modules. Rendering a Redux storyboard with additional weights is a separate validation task in #60.
+A push to main makes a revision available to review. It starts no build or render. These workflows are for the private four-frame proof in `visualizer-dev`. The original rehearsal, GPU proof and benchmark keep their historical image. The release workflow packages the new Redux and precision modules. The optional Redux test exercises both references and measures luminance correction.
 
 ## Register or promote an engine
 
@@ -17,7 +17,7 @@ A push to main makes a revision available to review. It starts no build or rende
 
 A build has a 19-minute step limit. The single CPU sandbox has a six-minute limit. The first successful promotion creates the data-only `engine-releases` branch, including the [baseline manifest](baseline.json) reconstructed from [the original build](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49689641364). The release ID hashes the manifest, which records the engine commit, image, context digest, file digests including the dependency lock, and the compatible model Volume and receipt. V1 uses the original four weights. The updated image pins the additional Redux inventory in its release and render bindings. The runner compares both remote receipts with their reviewed manifests before requesting a sandbox. Inside the sandbox, the worker checks the read-only mounts, receipts, file sizes and packaged assets. ComfyUI sees the original models at /work/models and discovers the two extra loader folders via an explicit search path under /work/redux.
 
-The CPU check uses the image's Redux branch builder to inspect all 15 graph nodes and six model choices over loopback. It submits no prompts. A successful candidate summary records the release ID, image ID, commit and extension receipt. Confirm that registry.json still names the previous default. Later, use the full candidate ID after separate approval to promote without rebuilding. The usual render still uses the original four-frame storyboard until the creative test is enabled.
+The CPU check uses the image's Redux branch builder to inspect all 15 graph nodes and six model choices over loopback. It submits no prompts. A successful candidate summary records the release ID, image ID, commit and extension receipt. Confirm that registry.json still names the previous default. Later, use the full candidate ID after separate approval to promote without rebuilding. The default render continues to use the original four-frame storyboard.
 
 The branch contains only `registry.json`. Restrict writes to trusted automation and protect it against deletion and force pushes. The metadata jobs require permission to fast-forward that branch. They receive no Modal secrets. Compute jobs use read-only repository access. Registration and promotion each use a single Git commit. Only promotion changes the default. A failed build, missing receipt or competing update stops promotion. Review the current branch and any candidate image before a new dispatch. Never force the pointer forward to resolve a conflict.
 
@@ -29,6 +29,7 @@ Open **Actions → Render with released engine** on reviewed main. Enter the ful
 | --- | --- |
 | `default` | Select the current release when the pin job runs. A queued request has no reservation. |
 | Full release ID | Select that retained release without changing the default. |
+| `redux:DIGEST` | Run the packaged ceramic storyboard on a compatible release. Requires a full release ID and a fresh run. |
 | `pause:DIGEST` | Supply the full release ID. Stop after two committed frames, verify them from storage and skip video decoding. |
 | `retry:12345` | Start fresh with the exact binding of released render 12345. |
 | `resume:12345` | Restore the sealed checkpoint from released render 12345 with its original binding. |
@@ -49,7 +50,7 @@ Retain the branch history, images, read-only model Volume, pinned draft data and
 
 ## Prepare the optional Redux inventory
 
-Milestone 13.1 packages inputs and prepares an independent transfer. The deployed baseline and the four-file model Volume stay unchanged. The updated rehearsal mounts the provisioned extension. Live Redux inference is a separate step.
+Milestone 13.1 packages inputs and prepares an independent transfer. The deployed baseline and the four-file model Volume stay unchanged. The updated rehearsal mounts the provisioned extension. The Redux proof below exercises both weights.
 
 | Destination | Bytes | Source and access |
 | --- | ---: | --- |
@@ -61,4 +62,27 @@ Milestone 13.1 packages inputs and prepares an independent transfer. The deploye
 3. After explicit approval, select **Provision private Redux models** on main. Enter the full reviewed SHA and confirm access, bounds and a single transfer. The first-attempt owner dispatch uses one CPU sandbox for up to ten minutes. It can create or reuse only `visualizer-redux-c45861b95a200afa` in `visualizer-dev`. It does not attach the base Volume.
 4. Check for a stopped sandbox and compare the Actions summary with the expected receipt SHA-256 `c45861b95a200afafbaf3201c802e86c11e7e3ffbead4ee1be1288921fe0c600`. The Volume name uses the first 16 characters. The worker verifies the complete digest, streams from the pinned revisions, verifies both files again from disk and writes verified.json last. A complete Volume can be verified without another download. If interrupted, inspect the Volume before requesting a retry. Never overwrite partial data.
 
-The next image build includes the inventory metadata, ceramic starter, two specific JPEGs and [one-second storyboard](../../samples/storyboard_redux_proof.json). Their file digests enter the image context. The weights remain outside the image. Run `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run` from the repository root. Expect four frames with luminance coherence 0.15, fixed seed 12345 and the sequence off, fractal colors at 1.5, iridescent bubbles at 1.4, off. The short fixture compresses reference transitions and omits the full sample's music effects and interpolation.
+V2 includes the inventory metadata, ceramic starter, two specific JPEGs and [one-second storyboard](../../samples/storyboard_redux_proof.json). Their file digests enter the image context. The weights remain outside the image. Run `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run` from the repository root. Expect four frames with luminance coherence 0.15, fixed seed 12345 and the sequence off, fractal colors at 1.5, iridescent bubbles at 1.4, off. The short fixture compresses reference transitions and omits the full sample's music effects and interpolation.
+
+## Test Redux and luminance coherence
+
+After owner approval, dispatch **Render with released engine** on reviewed main with the target below. This selects the registered V2 image without changing the default.
+
+```text
+redux:73d0df78abdc273eac37ab8c1f7f732741bf76d219761f6e8fcbc970569f0720
+```
+
+One private L40S runs up to four prompts within 300 seconds for startup, 600 seconds for rendering and 900 seconds overall. The ceramic starter and both JPEGs are inside the existing image. The base and extension inventories stay read-only. This test needs a fresh run because the standard checkpoint export excludes the reference archive. No automatic retry or artifact upload occurs.
+
+Check the render log's RENDERED record against the following sequence. The probe compares uploaded RGB pixels with the packaged references and follows the sampler's positive conditioning path. It checks the measured frame hashes against the private checkpoints.
+
+| Frame | Time | Reference | Strength |
+| --- | --- | --- | --- |
+| 1 | 0 s | Off | — |
+| 2 | 0.25 s | Fractal colors | 1.5 |
+| 3 | 0.50 s | Iridescent bubbles | 1.4 |
+| 4 | 0.75 s | Off | — |
+
+For each generated image the CPU also computes a control with luminance strength zero using identical camera, blend and chroma inputs. Only the 0.15 result feeds the next frame. The before and after values are the sum of absolute differences between cumulative grayscale distributions and the starter's distribution, in 8-bit gray levels. Smaller is closer. The changed count measures pixels with any RGB difference. This comparison isolates the luminance pass. The reference sequence demonstrates conditioning changes during recursive generation without an independent unconditioned render.
+
+Review preview.mp4 and redux.json under `visualizer-proof-outputs-39/issue-39-<run-id>/` in Modal. Check texture and color transitions at quarter-second boundaries and look for flicker or lost detail. Earlier references can influence the final frame through feedback. Keep #60 open until owner review.
