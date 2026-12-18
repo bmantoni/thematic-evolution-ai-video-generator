@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "9007328275e33a6e6151109283718b10e6eae0b5bb35d80dc51151c76463ffd5",
+  "checksum": "c375f677d849ead1776a2415ca784283f6c8121cd9d1e5c02ba721e55ea6196b",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -508,6 +508,30 @@
         "reply": null
       },
       "next": "Recheck authorization before continuing."
+    },
+    {
+      "at": "2026-12-18T11:07:42.933562+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 4,
+        "run": 50281580673,
+        "parent": "71acd554f741370cfa239534e64249e3c778c880",
+        "outcome": "PASSED",
+        "receipt": "223d5949d5dd6aa9ef7e4512bb9c3f6879aeb9eeb12232c9b6a0c698bc025a01",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 14,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 9
+          }
+        },
+        "stage": 4
+      },
+      "next": "Check authorization and budget for milestone 5."
     }
   ],
   "state": {
@@ -567,11 +591,15 @@
       {
         "title": "Cover legacy and larger render timing with offline regression tests — Depends on 3. Check: Use synthetic images and simulated inference for unchanged legacy boards and both experiment sizes. Check invalid settings, changed files, generated dimensions and 30 seconds at 4 to 24 FPS. Decode H.264 fixtures and verify dimensions, frame count, cadence and duration where FFmpeg is available. Risk: Standard AE checks are dependency-free. Compilation and timing checks alone cannot establish successful Pillow processing or H.264 decoding. Review: review Scope: tests/test_offline_render.py, tests/test_recursive_preview.py, tests/test_storyboard_timing.py, tests/test_offline_inputs.py, tests/test_offline_resolution.py Evidence: .engineering/checks.py, tests/test_recursive_preview.py, tests/test_storyboard_timing.py, tools/verify_proof_video.py Questions: none Capabilities: edit, test",
         "criterion": 5,
-        "status": "PLANNED",
+        "status": "VERIFIED",
         "evidence": [
           {
             "action": "fail",
             "detail": "FAILED · verification/4-50276319348.json"
+          },
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/4-50281580673.json"
           }
         ]
       },
@@ -690,19 +718,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 30,
-    "activity": "dialogue",
-    "updated": "2026-12-18T11:02:42.617092+00:00",
-    "next": "Recheck authorization before continuing.",
+    "revision": 31,
+    "activity": "verify",
+    "updated": "2026-12-18T11:07:42.933562+00:00",
+    "next": "Check authorization and budget for milestone 5.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 15,
+      "remaining": 14,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 8
+        "execution": 9
       }
     },
     "dialogue": [
@@ -788,6 +816,14 @@
         "outcome": "PASSED",
         "receipt": "9bb498decc22aaccb097777230a26c115e1ec617b1b0ba3b73b588d5b38998d5",
         "stage": 3
+      },
+      {
+        "milestone": 4,
+        "run": 50281580673,
+        "parent": "71acd554f741370cfa239534e64249e3c778c880",
+        "outcome": "PASSED",
+        "receipt": "223d5949d5dd6aa9ef7e4512bb9c3f6879aeb9eeb12232c9b6a0c698bc025a01",
+        "stage": 4
       }
     ],
     "failures": [
