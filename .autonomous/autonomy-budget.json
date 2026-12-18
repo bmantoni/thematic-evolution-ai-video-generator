@@ -115,6 +115,19 @@
       "attempt": 1,
       "limit": 30,
       "expires": 1797958800
+    },
+    {
+      "pr": 72,
+      "question": 7836812466,
+      "comment": 7836571810,
+      "digest": "41c2b2257e7d074955eecc1762ef6974a29decf44d2385e612f3b5cb09e2fed9",
+      "issue": 69,
+      "head": "5e7e19dc211324f6327b6bf8621da447658c25d6",
+      "purpose": "replanning",
+      "run": 50271710070,
+      "attempt": 1,
+      "limit": 30,
+      "expires": 1797958800
     }
   ]
 }
