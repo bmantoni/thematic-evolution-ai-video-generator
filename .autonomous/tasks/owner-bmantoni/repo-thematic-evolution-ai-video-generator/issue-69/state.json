@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "ba13f6b5b34ece0de26d28aca7c326c861c46934f05ac6615aea40f2127f8bce",
+  "checksum": "ee81b06de678637aefa6e8c55a8d526d36b0bf94ea3c4cc6a4ba40b9345e7b2c",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -447,6 +447,30 @@
         "stage": 2
       },
       "next": "Check authorization and budget for milestone 3."
+    },
+    {
+      "at": "2026-12-18T10:38:25.362122+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 3,
+        "run": 50276319348,
+        "parent": "83de4bd88650c8c070b273934c0c9d3e67d67a6e",
+        "outcome": "PASSED",
+        "receipt": "9bb498decc22aaccb097777230a26c115e1ec617b1b0ba3b73b588d5b38998d5",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 16,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 7
+          }
+        },
+        "stage": 3
+      },
+      "next": "Check authorization and budget for milestone 4."
     }
   ],
   "state": {
@@ -495,8 +519,13 @@
       {
         "title": "Keep effective dimensions consistent throughout recursion and recovery — Depends on 1, 2. Check: Exercise both resolutions through simulated generation, interruption and recovery. Validate every generated image and restored checkpoint against effective dimensions and input identity before reuse. Preserve historical checkpoint reads and reject incompatible recovery without writes. Risk: Mixed dimensions or changed source images could silently corrupt recursive feedback. AGENTS.md requires protecting existing experimental results. Review: review Scope: chain_flux.py, checkpoint_store.py, tests/test_checkpoint_resume.py, tests/test_resolution.py Evidence: checkpoint_store.py, chain_flux.py, tests/test_checkpoint_resume.py, AGENTS.md Questions: none Capabilities: edit, test",
         "criterion": 4,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/3-50276319348.json"
+          }
+        ]
       },
       {
         "title": "Cover legacy and larger render timing with offline regression tests — Depends on 3. Check: Use synthetic images and simulated inference for unchanged legacy boards and both experiment sizes. Check invalid settings, changed files, generated dimensions and 30 seconds at 4 to 24 FPS. Decode H.264 fixtures and verify dimensions, frame count, cadence and duration where FFmpeg is available. Risk: Standard AE checks are dependency-free. Compilation and timing checks alone cannot establish successful Pillow processing or H.264 decoding. Review: review Scope: tests/test_offline_render.py, tests/test_recursive_preview.py, tests/test_storyboard_timing.py, tests/test_offline_inputs.py, tests/test_offline_resolution.py Evidence: .engineering/checks.py, tests/test_recursive_preview.py, tests/test_storyboard_timing.py, tools/verify_proof_video.py Questions: none Capabilities: edit, test",
@@ -613,19 +642,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 27,
+    "revision": 28,
     "activity": "verify",
-    "updated": "2026-12-18T10:34:30.640413+00:00",
-    "next": "Check authorization and budget for milestone 3.",
+    "updated": "2026-12-18T10:38:25.362122+00:00",
+    "next": "Check authorization and budget for milestone 4.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 17,
+      "remaining": 16,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 6
+        "execution": 7
       }
     },
     "dialogue": [
@@ -695,6 +724,14 @@
         "outcome": "PASSED",
         "receipt": "b5bfbcc42bc6ab08331ace946d926d9b296c651d6df3b01370d35a244dcdc809",
         "stage": 2
+      },
+      {
+        "milestone": 3,
+        "run": 50276319348,
+        "parent": "83de4bd88650c8c070b273934c0c9d3e67d67a6e",
+        "outcome": "PASSED",
+        "receipt": "9bb498decc22aaccb097777230a26c115e1ec617b1b0ba3b73b588d5b38998d5",
+        "stage": 3
       }
     ],
     "failures": [

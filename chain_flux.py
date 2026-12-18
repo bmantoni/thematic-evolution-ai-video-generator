@@ -1,5 +1,5 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
-import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
+import argparse, copy, hashlib, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
 from PIL import Image, ImageOps
 from storyboard_resolution import fit_starter, parse_resolution
 from storyboard_timing import (FEEDBACK_COLOR_EFFECTS, MusicalClock, generation_due, is_unified,
@@ -78,6 +78,17 @@ def camera_value(key, ramp, time, duration):
         return math.exp((1 - weight) * math.log(start) + weight * math.log(target))
     return start + (target - start) * weight
 
+
+
+def generated_image(raw, size):
+    """Reject unexpected engine dimensions before decoding or blending feedback."""
+    with Image.open(io.BytesIO(raw)) as image:
+        if image.size != size:
+            raise ValueError(
+                f'Generated image size {image.width}x{image.height} does not match '
+                f'effective resolution {size[0]}x{size[1]}'
+            )
+        return image.convert('RGB')
 
 
 def checkpoint_image(checkpoint, index, original):
@@ -257,10 +268,25 @@ def main():
                 raise ValueError('Archived plan checksum mismatch')
             if signature(json.loads((out / 'workflow.json').read_text(encoding='utf-8'))) != compatibility['workflow']:
                 raise ValueError('Archived workflow checksum mismatch')
+            archived_board = json.loads((out / 'storyboard.json').read_text(encoding='utf-8-sig'))
+            if parse_resolution(archived_board) != resolution:
+                raise ValueError('Incompatible resume configuration: resolution changed')
+            if resolution is not None and original.size != resolution[:2]:
+                raise ValueError('Incompatible resume configuration: effective resolution mismatch')
+            if checkpoint.inputs is not None:
+                requested = list(resolution) if resolution is not None else None
+                if checkpoint.inputs['resolution'] != requested:
+                    raise ValueError('Incompatible resume configuration: resolution changed')
             if path.is_file():
-                current_starter = fit_starter(path, resolution)
+                starter_bytes = path.read_bytes()
+                if (checkpoint.inputs is not None and
+                        hashlib.sha256(starter_bytes).hexdigest() != checkpoint.inputs['source_sha256']):
+                    raise ValueError('Incompatible resume configuration: local starter bytes changed')
+                current_starter = fit_starter(io.BytesIO(starter_bytes), resolution)
                 if current_starter.size != original.size or current_starter.tobytes() != original.tobytes():
                     raise ValueError('Incompatible resume configuration: local starter pixels changed')
+            elif checkpoint.inputs is not None and checkpoint.inputs['local']:
+                raise ValueError('Incompatible resume configuration: local starter is missing')
             start = checkpoint.validate(n, recover=True)
             print(f'Resuming with {start}/{n} verified generated frames', flush=True)
         else:
@@ -268,12 +294,20 @@ def main():
             write_json(out / 'run_config.json', dict(storyboard=s, image_override=a.image, workflow=a.workflow, output=str(out)))
             write_json(out / 'plan.json', plan)
             write_json(out / 'workflow.json', w)
-            original = fit_starter(path if path.is_file() else io.BytesIO(view(
+            local = path.is_file()
+            starter_bytes = path.read_bytes() if local else view(
                 path.name, path.parent.as_posix() if path.parent != pathlib.Path('.') else ''
-            )), resolution)
+            )
+            original = fit_starter(io.BytesIO(starter_bytes), resolution)
+            inputs = {
+                'source_sha256': hashlib.sha256(starter_bytes).hexdigest(),
+                'local': local,
+                'resolution': list(resolution) if resolution is not None else None,
+                'effective_size': list(original.size),
+            }
             if visual_references is not None:
                 visual_references.save(write_json)
-            checkpoint.initialize(compatibility, original)
+            checkpoint.initialize(compatibility, original, inputs=inputs)
             start = 0
         size = original.size
         im = checkpoint_image(checkpoint, start - 1, original)
@@ -295,7 +329,7 @@ def main():
                     reference.save(staged)
                     publish(staged, snapshot)
                 print(f'Color reference: {v["color_reference"]} at {i/fps:.2f}s',flush=True)
-            z=v['zoom']; width,height=im.size
+            z=v['zoom']; width,height=size
             # Inverse affine transform: pan is camera displacement in source-image axes.
             # Reflected padding covers exposed boundaries for rotation and pan.
             tiled=Image.new('RGB',(width*3,height*3))
@@ -314,6 +348,8 @@ def main():
                 flux_input = transformed
             if 'pre_flux_color' in v:
                 flux_input = feedback_color(flux_input, v['pre_flux_color'])
+            if flux_input.size != size:
+                raise ValueError(f'Feedback image size {flux_input.size} does not match effective resolution {size}')
             g=copy.deepcopy(w); g['56:57']['inputs']['image']=upload(flux_input); g['56:51']['inputs']['text']=v['prompt']; g['56:52']['inputs'].update({k:v[k] for k in ('seed','denoise','steps','cfg','sampler_name','scheduler')}); g['9']['inputs']['filename_prefix']='recursive_flux/frame'
             if 'redux_reference' in v:
                 digest = v['redux_reference']['sha256']
@@ -331,7 +367,8 @@ def main():
                     if h.get('status',{}).get('completed'): raise RuntimeError('No output image')
                 time.sleep(2)
             else: raise TimeoutError(pid)
-            r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output')); generated=Image.open(io.BytesIO(raw)).convert('RGB')
+            r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output'))
+            generated = generated_image(raw, size)
             blend, coherence = v['feedback_blend'], v['color_coherence']
             if luminance:
                 im = precision_feedback.stabilize(generated, transformed, reference,

@@ -30,12 +30,14 @@ class FakeComfy:
         self.samplers = []
         self.prompts = []
         self.input = None
+        self.upload_sizes = []
 
     def request(self, request, timeout):
         path = urlsplit(request.full_url).path
         if path == '/upload/image':
             payload = request.data.split(b'\r\n\r\n', 1)[1]
             self.input = Image.open(io.BytesIO(payload)).convert('RGB')
+            self.upload_sizes.append(self.input.size)
             return io.BytesIO(b'{"name":"input.png"}')
         if path == '/prompt':
             if len(self.samplers) == self.interrupt_at:
@@ -162,6 +164,25 @@ class RenderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid frame 2'):
             self.render(output, resume=True)
         self.assertFalse(path.exists())
+
+    def test_historical_checkpoint_without_source_hash_can_resume(self):
+        output = self.root / 'historical'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(output, interrupt_at=2)
+        manifest = output / 'checkpoint.json'
+        data = json.loads(manifest.read_text())
+        data['version'] = 1
+        del data['inputs']
+        manifest.write_text(json.dumps(data))
+        for record in (output / '.checkpoint').glob('*.json'):
+            entry = json.loads(record.read_text())
+            del entry['identity']
+            record.write_text(json.dumps(entry))
+        self.assertEqual(len(self.render(output, resume=True).samplers), 6)
+        restored = checkpoint_store.Checkpoint(output)
+        image, _ = restored.load()
+        self.assertEqual(image.size, (32, 32))
+        self.assertEqual(restored.validate(8), 8)
 
     def test_interpolation_can_retry_after_rife_or_ffmpeg_failure(self):
         for failed_stage in ('rife', 'ffmpeg'):

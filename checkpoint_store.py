@@ -8,7 +8,11 @@ from uuid import uuid4
 
 from PIL import Image
 
-VERSION = 1
+VERSION = 2
+
+
+class IncompatibleFrame(ValueError):
+    """A frame belongs to different inputs or dimensions and must be preserved."""
 
 
 def digest(path):
@@ -58,8 +62,10 @@ def run_lock(root):
 
 def read_png(path, size):
     with Image.open(path) as image:
-        if image.format != 'PNG' or image.mode != 'RGB' or image.size != size:
-            raise ValueError(f'Unexpected PNG format, mode or size: {path}')
+        if image.size != size:
+            raise IncompatibleFrame(f'Unexpected PNG size {image.size}, expected {size}: {path}')
+        if image.format != 'PNG' or image.mode != 'RGB':
+            raise ValueError(f'Unexpected PNG format or mode: {path}')
         image.verify()
     with Image.open(path) as image:
         return image.copy()
@@ -71,23 +77,44 @@ class Checkpoint:
         self.directory = root / '.checkpoint'
         self.manifest = root / 'checkpoint.json'
 
-    def initialize(self, compatibility, starter):
+    def initialize(self, compatibility, starter, *, inputs=None):
+        self.size = starter.size
+        self.inputs = inputs
+        if inputs is not None and inputs['effective_size'] != list(self.size):
+            raise ValueError('Starter size does not match effective resolution')
         self.directory.mkdir()
         starter.save(self.root / 'starter.png')
-        self.size = starter.size
-        write_json(self.manifest, {
-            'version': VERSION,
+        manifest = {
+            'version': VERSION if inputs is not None else 1,
             'compatibility': compatibility,
             'size': list(self.size),
             'starter_sha256': digest(self.root / 'starter.png'),
-        })
+        }
+        if inputs is not None:
+            manifest['inputs'] = inputs
+        self.identity = signature(manifest) if inputs is not None else None
+        write_json(self.manifest, manifest)
 
     def load(self, compatibility=None):
         if not self.manifest.is_file():
             raise RuntimeError(f'No initialized checkpoint in {self.root}')
         manifest = json.loads(self.manifest.read_text(encoding='utf-8'))
-        if manifest['version'] != VERSION:
+        if manifest['version'] not in (1, VERSION):
             raise ValueError('Unsupported checkpoint version')
+        self.inputs = None
+        self.identity = None
+        if manifest['version'] == VERSION:
+            inputs = manifest.get('inputs')
+            if not isinstance(inputs, dict) or not {'source_sha256', 'local', 'resolution', 'effective_size'} <= inputs.keys():
+                raise ValueError('Missing checkpoint input identity')
+            if inputs['effective_size'] != manifest['size']:
+                raise ValueError('Checkpoint effective resolution mismatch')
+            requested = inputs['resolution']
+            if requested is not None and (not isinstance(requested, list) or len(requested) != 3 or
+                                          requested[:2] != manifest['size']):
+                raise ValueError('Checkpoint requested resolution mismatch')
+            self.inputs = inputs
+            self.identity = signature(manifest)
         saved = manifest['compatibility']
         if compatibility is not None:
             changed = [key for key in saved.keys() | compatibility.keys()
@@ -107,6 +134,10 @@ class Checkpoint:
         return self.directory / f'{index:06d}.json'
 
     def write_frame(self, index, image):
+        if image.size != self.size or image.mode != 'RGB':
+            raise IncompatibleFrame(
+                f'Frame {index} has {image.mode} size {image.size}, expected RGB {self.size}'
+            )
         target = self.frame(index)
         if target.exists() or self.record(index).exists():
             raise FileExistsError(f'Frame or checkpoint already exists: {target}')
@@ -116,7 +147,10 @@ class Checkpoint:
             stream.flush()
             os.fsync(stream.fileno())
         read_png(staged, self.size)
-        write_json(self.record(index), {'sha256': digest(staged), 'staged': staged.name})
+        entry = {'sha256': digest(staged), 'staged': staged.name}
+        if self.identity is not None:
+            entry['identity'] = self.identity
+        write_json(self.record(index), entry)
         publish(staged, target)
 
     def validate(self, count, *, recover=False):
@@ -126,6 +160,33 @@ class Checkpoint:
         extra = {path.name for path in self.root.glob('frame_*.png')} - expected
         if extra:
             raise ValueError(f'Unexpected generated frame: {min(extra)}')
+        # Check all surviving identities and dimensions before publishing a staged
+        # frame or quarantining a damaged tail. A foreign frame is never repairable.
+        for index in sorted(slots):
+            target, record = self.frame(index), self.record(index)
+            if not record.is_file():
+                continue
+            try:
+                entry = json.loads(record.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                continue  # Normal corruption handling below preserves damaged tails.
+            if not isinstance(entry, dict):
+                continue
+            if entry.get('identity') != self.identity:
+                raise IncompatibleFrame(f'Invalid frame {index}: checkpoint input identity mismatch')
+            candidate = target
+            name = entry.get('staged')
+            if (recover and not target.exists() and isinstance(name, str) and
+                    name.startswith(f'{index:06d}-') and Path(name).name == name):
+                candidate = self.directory / name
+            try:
+                with Image.open(candidate) as image:
+                    if image.size != self.size:
+                        raise IncompatibleFrame(
+                            f'Invalid frame {index}: size {image.size} does not match {self.size}'
+                        )
+            except (OSError, SyntaxError):
+                continue
         for index in range(count):
             target, record = self.frame(index), self.record(index)
             try:
@@ -147,7 +208,7 @@ class Checkpoint:
                 if candidate == staged:
                     publish(staged, target)
             except (OSError, ValueError, KeyError, TypeError, SyntaxError) as exc:
-                if not recover or any(slot > index for slot in slots):
+                if isinstance(exc, IncompatibleFrame) or not recover or any(slot > index for slot in slots):
                     raise ValueError(f'Invalid frame {index}: {exc}') from exc
                 if isinstance(exc, FileExistsError):
                     raise
