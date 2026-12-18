@@ -554,9 +554,9 @@ See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai
 
 The repository owner opens an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. Applying `autonomous` can immediately spend one planning slot, create a task branch and open a draft PR. Keep private media, credentials and sensitive URLs out of public issues, comments and tracked files.
 
-For a free steering credential check, run **Review engineering plans** on main with **check** selected. See [owner reply recovery](https://github.com/bmantoni/autonomous-engineering/blob/19d6c0315fd58720eb936637094d5df85f9c394f/REUSABLE.md#retry-an-owner-reply) for an unchanged owner comment recorded as a clarification.
+For a free steering credential check, run **Review engineering plans** on main with **check** selected. See [owner reply recovery](https://github.com/bmantoni/autonomous-engineering/blob/65ae5909c10c62fbf290921d9331a6b43f4d2cb9/REUSABLE.md#retry-an-owner-reply) for an unchanged owner comment rejected before reservation or recorded as a clarification. The review limit is 10,000 characters per comment.
 
-For a free planning credential check, manually run **Engineering intake** on main with an issue number and **Check planner credential availability only** selected. This tests secret availability without using the provider. The `engineering-planner` environment must allow only main and hold `OPENAI_API_KEY`. Set [AUTONOMY_BUDGET](https://github.com/bmantoni/autonomous-engineering/blob/19d6c0315fd58720eb936637094d5df85f9c394f/BUDGET.md) at repository scope. Check reservations on the `autonomy-budget/ledger` branch. Removing the variable disables new reservations.
+For a free planning credential check, manually run **Engineering intake** on main with an issue number and **Check planner credential availability only** selected. This tests secret availability without using the provider. The `engineering-planner` environment must allow only main and hold `OPENAI_API_KEY`. Set [AUTONOMY_BUDGET](https://github.com/bmantoni/autonomous-engineering/blob/65ae5909c10c62fbf290921d9331a6b43f4d2cb9/BUDGET.md) at repository scope. Check reservations on the `autonomy-budget/ledger` branch. Removing the variable disables new reservations.
 
 ### Review a proposed plan
 
