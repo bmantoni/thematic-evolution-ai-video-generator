@@ -1,0 +1,414 @@
+{
+  "milestones": [
+    {
+      "operation": "",
+      "title": "Confirm workflow readiness and autonomous engineering handoffs",
+      "criterion": 7,
+      "depends_on": [],
+      "verification": "Confirm cleanup has landed and the owner has authorized budgeted planning through the autonomous label. Map intake, plan review, implementation and owner responsibilities. The supplied checkout cannot establish remote workflow or issue status.",
+      "risk": "The documented standard integration ends at plan review. Assuming execution authority would bypass the intended human handoff.",
+      "approval": "clarify",
+      "scope": [],
+      "evidence": [
+        "AGENTS.md",
+        "README.md",
+        "docs/project-context.md",
+        "docs/development-journal.md"
+      ],
+      "questions": [
+        "Has workflow cleanup landed and has the owner applied the autonomous label for budgeted planning?",
+        "Who will carry out approved implementation after the standard plan review handoff?"
+      ],
+      "capabilities": [
+        "inspect"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Review private input delivery and release compatibility with the owner",
+      "criterion": 1,
+      "depends_on": [
+        1
+      ],
+      "verification": "Trace dispatch selection, registry binding and worker storyboard lookup. Review a private immutable input bundle identified by an opaque selector, with explicit starter and reference entries, separate from released executable files.",
+      "risk": "Existing worker pins require packaged storyboard hashes. Treating an arbitrary uploaded bundle as a release could expose private data or executable content.",
+      "approval": "clarify",
+      "scope": [],
+      "evidence": [
+        "tools/engine_registry.py",
+        "tools/engine_release.py",
+        "deploy/proof/render_job.py",
+        "deploy/proof/releases.md"
+      ],
+      "questions": [
+        "Which private storage and upload method should supply immutable storyboard, starter and reference bundles?",
+        "What retention and private review access should apply to inputs, outputs and receipts?"
+      ],
+      "capabilities": [
+        "inspect"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Agree on portable resolution semantics and hardware bounds",
+      "criterion": 2,
+      "depends_on": [
+        1
+      ],
+      "verification": "Review optional storyboard width and height against current RGB conversion, independent flooring to multiples of 16 and centered Lanczos fitting. Agree on aspect handling, supported sizes, pixel limits, frame limits and GPU resource bounds.",
+      "risk": "Changing implicit cropping could alter validated compositions. The existing four-frame L40S dispatch limit does not establish safe higher-resolution memory usage.",
+      "approval": "clarify",
+      "scope": [],
+      "evidence": [
+        "chain_flux.py",
+        "tools/verify_recursive_preview.py",
+        ".github/workflows/render-engine.yml",
+        "AGENTS.md"
+      ],
+      "questions": [
+        "Should explicit dimensions use centered cropping and multiples of 16, or should aspect mismatches and unaligned sizes be rejected?",
+        "Which baseline and larger dimensions, GPU class, pixel limits, frame count and timeout should the implementation support?"
+      ],
+      "capabilities": [
+        "inspect"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Implement optional storyboard resolution while preserving legacy fitting",
+      "criterion": 2,
+      "depends_on": [
+        3
+      ],
+      "verification": "Test omitted settings against existing starter dimensions and pixels. Check agreed explicit sizing, rounding, aspect handling and invalid values. Verify recursive frames and checkpoint image reads retain the effective dimensions.",
+      "risk": "Applying sizing inconsistently between starter preparation and subsequent frames could break recursion or silently change existing boards.",
+      "approval": "review",
+      "scope": [
+        "chain_flux.py",
+        "checkpoint_store.py",
+        "tests/test_checkpoint_resume.py",
+        "tests/test_resolution.py",
+        "README.md"
+      ],
+      "evidence": [
+        "chain_flux.py",
+        "checkpoint_store.py",
+        "tools/verify_recursive_preview.py",
+        "AGENTS.md"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Validate private creative bundles before GPU allocation",
+      "criterion": 3,
+      "depends_on": [
+        2,
+        3,
+        4
+      ],
+      "verification": "Exercise bounded CPU validation of declared files, normalized relative paths, hashes, JSON, image decoding, dimensions, timing, frame counts and resource limits. Reject traversal, links, undeclared files, oversized data and unsupported features before worker creation.",
+      "risk": "Untrusted paths, decompression expansion or storyboard-controlled output paths could escape private storage, overwrite artifacts or incur GPU charges.",
+      "approval": "review",
+      "scope": [
+        "tools/render_inputs.py",
+        "tools/private_render.py",
+        "redux_reference.py",
+        "tests/test_render_inputs.py",
+        "tests/test_private_render.py"
+      ],
+      "evidence": [
+        "tools/private_render.py",
+        "redux_reference.py",
+        "deploy/proof/render_job.py",
+        "tests/test_private_render.py"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Bind immutable creative inputs and effective sizing to released engines",
+      "criterion": 4,
+      "depends_on": [
+        5
+      ],
+      "verification": "Test a versioned job binding containing release digest, bundle and individual file hashes, required inventory identities, effective dimensions and root run. Reject incompatible releases and changed bindings. Preserve historical release identities and existing selectors.",
+      "risk": "Extending the existing binding in place could invalidate older releases or allow default changes to redirect continuations.",
+      "approval": "review",
+      "scope": [
+        "tools/engine_registry.py",
+        "tools/engine_release.py",
+        "tools/render_inputs.py",
+        "tests/test_engine_releases.py"
+      ],
+      "evidence": [
+        "tools/engine_registry.py",
+        "tools/engine_release.py",
+        "tests/test_engine_releases.py",
+        "deploy/proof/releases.md"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Render verified private inputs with a compatible immutable engine",
+      "criterion": 1,
+      "depends_on": [
+        6
+      ],
+      "verification": "Use mocked storage and workers to prove two different bundles use the same compatible release without rebuilding. Reverify mounted bytes and inventory identities, isolate data from executable paths, and retain private outputs under unique run identities.",
+      "risk": "The worker currently selects packaged baseline or Redux boards. An unrestricted replacement could weaken release validation or leak private content through logs.",
+      "approval": "review",
+      "scope": [
+        "tools/private_render.py",
+        "deploy/proof/render_job.py",
+        "tools/render_inputs.py",
+        "tests/test_private_render.py",
+        "tests/test_engine_releases.py"
+      ],
+      "evidence": [
+        "deploy/proof/render_job.py",
+        "tools/private_render.py",
+        "tests/test_private_render.py",
+        "AGENTS.md"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Enforce continuation compatibility and protect prior checkpoints",
+      "criterion": 4,
+      "depends_on": [
+        7
+      ],
+      "verification": "Test pause and resume with unchanged bindings, then mutate starter, reference, board, dimensions, release and inventories independently. Require rejection before compute or checkpoint writes. Exercise historical checkpoint and proof target compatibility.",
+      "risk": "Checkpoint copying already records pins and hashes. Partial validation could combine unrelated frames or damage recoverable experimental results.",
+      "approval": "review",
+      "scope": [
+        "checkpoint_store.py",
+        "deploy/proof/render_job.py",
+        "tools/private_render.py",
+        "tools/engine_registry.py",
+        "tests/test_checkpoint_resume.py",
+        "tests/test_engine_releases.py"
+      ],
+      "evidence": [
+        "checkpoint_store.py",
+        "deploy/proof/render_job.py",
+        "tools/private_render.py",
+        "tests/test_engine_releases.py"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Verify resolution and timing through offline generation and decoding",
+      "criterion": 5,
+      "depends_on": [
+        7,
+        8
+      ],
+      "verification": "Exercise legacy and larger boards with simulated inference. Check every generated frame, decoded H.264 dimensions, frame count, FPS and duration. Include changed inputs, invalid settings, truncated streams and wrong dimensions. Preserve the fixed baseline contract.",
+      "risk": "Existing preview checks assume 1024 by 576 and 24 output frames. Generalizing those assertions indiscriminately could hide baseline regressions.",
+      "approval": "review",
+      "scope": [
+        "tools/verify_recursive_preview.py",
+        "tools/verify_proof_video.py",
+        "deploy/proof/render_job.py",
+        "tests/test_recursive_preview.py",
+        "tests/test_private_render.py",
+        "tests/test_resolution.py"
+      ],
+      "evidence": [
+        "tools/verify_recursive_preview.py",
+        "tools/verify_proof_video.py",
+        "tests/test_recursive_preview.py",
+        "tests/test_private_render.py"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "check-recursive-preview",
+      "title": "Independently check the public recursive preview baseline",
+      "criterion": 5,
+      "depends_on": [
+        9
+      ],
+      "verification": "Use no inputs, one unit, at most 120 seconds and zero cents. Require the JSON report to pass inputs, recursion and decoded-preview checks for one second of simulated baseline H.264. Stop progression on failure and investigate offline.",
+      "risk": "This local operation cannot verify private inputs, larger resolutions or GPU behavior. It requires no provider credential, spending or deployment.",
+      "approval": "local",
+      "scope": [],
+      "evidence": [
+        ".engineering/operations.json",
+        "tools/verify_recursive_preview.py",
+        "tests/test_recursive_preview.py"
+      ],
+      "questions": [],
+      "capabilities": [
+        "local"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Add the owner-only private render dispatch contract",
+      "criterion": 1,
+      "depends_on": [
+        9,
+        10
+      ],
+      "verification": "Inspect and test workflow configuration offline. Require reviewed main SHA, owner and triggering actor, first attempt, explicit bounds and render approval. Accept opaque input identity and release selection only. Preserve existing targets and disable automatic paid retries.",
+      "risk": "Workflow edits require deployment approval. Dispatch, publication and release promotion remain unauthorized. Metadata and logs must exclude private media and credentials.",
+      "approval": "deployment",
+      "scope": [
+        ".github/workflows/render-engine.yml",
+        "tools/engine_release.py",
+        "tools/private_render.py",
+        "tests/test_engine_releases.py",
+        "tests/test_private_render.py"
+      ],
+      "evidence": [
+        ".github/workflows/render-engine.yml",
+        "tools/engine_release.py",
+        "tests/test_engine_releases.py",
+        "tests/test_private_render.py"
+      ],
+      "questions": [],
+      "capabilities": [
+        "deployment",
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Document private operation, compatibility and engineering handoffs",
+      "criterion": 7,
+      "depends_on": [
+        11
+      ],
+      "verification": "Review reproducible examples for private staging, release selection, optional sizing, limits, preflight failures, continuation and private retrieval. Update shared context and journal with verified offline evidence and distinguish AE actions from human actions.",
+      "risk": "AGENTS.md requires accurate shared state and protection of generated artifacts. Examples must avoid real private identifiers, credentials and unsupported execution claims.",
+      "approval": "review",
+      "scope": [
+        "README.md",
+        "docs/project-context.md",
+        "docs/development-journal.md",
+        "deploy/proof/releases.md",
+        "deploy/proof/README.md"
+      ],
+      "evidence": [
+        "AGENTS.md",
+        "README.md",
+        "docs/project-context.md",
+        "deploy/proof/releases.md"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Resolve the missing paid comparison operation and owner budget approval",
+      "criterion": 6,
+      "depends_on": [
+        12
+      ],
+      "verification": "Review identical short creative inputs, compatible release, two sizes, GPU capacity, current pricing, estimated total cost, timeout and stopping rules. The catalog contains only a local baseline check. Require a separately authorized comparison mechanism before live work.",
+      "risk": "No catalog operation permits Modal comparison. This issue grants no live dispatch, paid execution, release promotion or publication authority.",
+      "approval": "clarify",
+      "scope": [],
+      "evidence": [
+        ".engineering/operations.json",
+        ".github/workflows/render-engine.yml",
+        "tools/private_render.py",
+        "deploy/proof/releases.md"
+      ],
+      "questions": [
+        "Will the owner provide a separately approved paid comparison operation or perform the two renders manually outside AE?",
+        "What reviewed cost estimate, total spending cap, per-run timeout and stop conditions will the owner explicitly approve before live testing?"
+      ],
+      "capabilities": [
+        "inspect"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Review owner-supplied comparison evidence and obtain visual acceptance",
+      "criterion": 6,
+      "depends_on": [
+        13
+      ],
+      "verification": "Compare matching creative hashes, release and inventories across both sizes. Require runtime, seconds per frame, peak GPU memory when available, actual cost, decoded dimensions, timing, private review links and evidence of bounded execution without automatic retries.",
+      "risk": "Live evidence is unavailable in this checkout. Missing metrics or mismatched creative inputs prevent a reliable comparison. Private links must remain access controlled.",
+      "approval": "clarify",
+      "scope": [],
+      "evidence": [
+        "tools/private_render.py",
+        "tools/verify_proof_video.py",
+        "deploy/proof/render_job.py",
+        "AGENTS.md"
+      ],
+      "questions": [
+        "Can the owner provide the approved comparison receipts and private review links once both bounded renders have been performed?",
+        "Does the owner visually accept the baseline and higher-resolution results, or should the issue remain open for revisions?"
+      ],
+      "capabilities": [
+        "inspect"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Record verified outcomes and the final human closure handoff",
+      "criterion": 7,
+      "depends_on": [
+        14
+      ],
+      "verification": "Check documentation against approved receipts and owner feedback. Record measured limits, unresolved limitations and actual AE versus human steps in the journal. Keep private links in the approved private review location. Leave closure to the authorized handoff after visual acceptance.",
+      "risk": "AGENTS.md requires creative confirmation before closure. Publishing private evidence or describing unperformed actions as successful would violate project guardrails.",
+      "approval": "review",
+      "scope": [
+        "docs/development-journal.md",
+        "docs/project-context.md",
+        "README.md",
+        "deploy/proof/releases.md"
+      ],
+      "evidence": [
+        "AGENTS.md",
+        "docs/development-journal.md",
+        "docs/project-context.md",
+        "README.md"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    }
+  ]
+}
