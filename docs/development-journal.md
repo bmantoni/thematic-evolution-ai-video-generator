@@ -463,3 +463,7 @@ The baseline storyboard was still being fetched from draft #40 even when deployi
 The five remaining workflows include two upstream AE callers and three Modal operations. One model provisioning dispatch runs the existing two bounded CPU transfers in sequence. Separate receipts preserve V1 compatibility and let an operator identify which inventory finished after an interruption.
 
 The AE callers matched the examples at fb7552e. They are copied and pinned, so maintainers must explicitly review and adopt updates. Intake and plan review are reusable. The retired three-stage worker and owner question handler were tied to #39 and PR #40. Issue #69 will expose any missing handoffs for a new task.
+
+## 2026-12-18 | Issue #69 owner review
+
+Engineering intake run 18 turned the owner label into a 15-milestone draft on PR #72. Review run 43 reserved a steering slot but stopped before inference because the credential was unavailable. The controller saved an unanswered clarification. The paired AE upgrade passed drift checks. We replaced an early numbered-list shortcut with a budgeted retry through the normal model. This allows partial answers and prose without imposing a format. Live recovery remains pending. No render or implementation was started.
