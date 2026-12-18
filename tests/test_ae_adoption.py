@@ -33,9 +33,28 @@ class Adoption(unittest.TestCase):
             with tempfile.TemporaryDirectory(dir=ROOT.parent if os.name == "nt" else None) as scratch:
                 result = subprocess.run([sys.executable, "-I", "-B", "-c", code],
                                         env=dict(os.environ, TMP=scratch, TEMP=scratch, TMPDIR=scratch),
-                                        cwd=ROOT, capture_output=True, text=True, timeout=60)
+                                        cwd=ROOT, capture_output=True, text=True, timeout=240 if check.get("profile") else 60)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, check["stdout"])
+
+    def test_diagnostics_hide_failure_text_and_subtest_data(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            tests = Path(scratch) / "tests"
+            tests.mkdir()
+            (tests / "__init__.py").touch()
+            (tests / "test_example.py").write_text(
+                "import unittest\nclass Demo(unittest.TestCase):\n"
+                "    def test_bad(self):\n        with self.subTest(value='private'):\n"
+                "            self.fail('sensitive')\n"
+                "    def test_skipped(self):\n        self.skipTest('sensitive')\n")
+            code = "import sys, shutil\nsys.path.insert(0, '.')\nshutil.which=lambda name:name\n"
+            code += "EDITABLE=['tests/test_example.py']\n" + (CONFIG / "editable_tests.py").read_text()
+            result = subprocess.run([sys.executable, "-I", "-B", "-c", code], cwd=scratch,
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout.splitlines(), [
+                "AE_TEST failure tests.test_example.Demo.test_bad",
+                "AE_TEST skip tests.test_example.Demo.test_skipped"])
 
     def test_operation_is_local(self):
         workflow = (ROOT / ".github/workflows/project-operation.yml").read_text()

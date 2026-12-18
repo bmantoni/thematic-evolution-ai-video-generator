@@ -105,3 +105,7 @@ The other three workflows retain their own triggers for provisioning, deployment
 ### Issue 69 verification upgrade
 
 The standard callers come from AE 4cd77f9. The main-branch verification policy explicitly accepts receipts from 5e3a0bc for the in-flight draft. It runs every present editable unittest module with pinned Pillow, NumPy and headless OpenCV, including newly added tests. Two pre-existing FFmpeg tests may skip in the offline image. Test discovery uses the current trusted policy even when the draft predates the upgrade. Keep the video operation separate.
+
+### Offline video verification
+
+AE 66027ae replaces the previous skip exceptions. The current policy requires FFmpeg and FFprobe, uses a hash-pinned binary wheel in Linux verification and requires zero skipped tests. The editable suite includes all offline test modules and runs once in the extended profile. The separate baseline check runs five fixed regressions. The current main policy accepts both prior main revisions for signed draft history. The test container has no network, credentials or GPU. Local adoption tests require both video tools on PATH or the matching binary wheel.
