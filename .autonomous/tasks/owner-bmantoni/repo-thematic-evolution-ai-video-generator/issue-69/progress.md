@@ -1,16 +1,16 @@
 # bmantoni/thematic-evolution-ai-video-generator #69
 
-**WAITING_FOR_INPUT** · Revision 18 · 2026-12-18T08:47:20.389338+00:00
+**WAITING_FOR_INPUT** · Revision 19 · 2026-12-18T08:53:30.407455+00:00
 
 Branch task/issue-69 · PR 72
 
-Latest activity — ask
+Latest activity — dialogue
 
-Next — Owner review required. No execution or spending authorized.
+Next — Review the latest owner discussion on the draft.
 
-Attention — Review proposed plan from run 50259510633. What should change?
+Attention — Waiting for owner guidance on the draft.
 
-Autonomy budget — 24 of 30 calls remaining · Planning 2 · Steering 1 · Replanning 0 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
+Autonomy budget — 23 of 30 calls remaining · Planning 2 · Steering 2 · Replanning 0 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
 
 ## Original request
 
@@ -47,3 +47,5 @@ Milestone 15 — Render a user storyboard and starter image at configurable reso
 | 15 | Record verified outcomes and the final human closure handoff — Depends on 14. Check: Check documentation against approved receipts and owner feedback. Record measured limits, unresolved limitations and actual AE versus human steps in the journal. Keep private links in the approved private review location. Leave closure to the authorized handoff after visual acceptance. Risk: AGENTS.md requires creative confirmation before closure. Publishing private evidence or describing unperformed actions as successful would violate project guardrails. Review: review Scope: docs/development-journal.md, docs/project-context.md, README.md, deploy/proof/releases.md Evidence: AGENTS.md, docs/development-journal.md, docs/project-context.md, README.md Questions: none Capabilities: edit, test | 7 | PLANNED |  |
 
 ## Decisions
+
+- Comment 7835482592 · Owner feedback — clarify

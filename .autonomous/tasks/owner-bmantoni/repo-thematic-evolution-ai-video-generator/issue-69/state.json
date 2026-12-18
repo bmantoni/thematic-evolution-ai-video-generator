@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "8d7f50e98e8cbba9c7d7efbb325d0d65470ebcb48d67bb7add5444b781a925c7",
+  "checksum": "7b04c59f3f4e03d73fc76c6f3733cbd713e2d4a8d4016bd1b328149a30e4af4f",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -183,6 +183,30 @@
         }
       },
       "next": "Owner review required. No execution or spending authorized."
+    },
+    {
+      "at": "2026-12-18T08:53:30.407455+00:00",
+      "action": "dialogue",
+      "data": {
+        "parent": "aa70cd5b0fcbe8a84cf3130a8d9d3d16ab0adf95",
+        "comment": 7835482592,
+        "digest": "695af1f692dff448425d8b0475577becd6d6fdf7d9dc55186613df81f0f8f567",
+        "intent": "clarify",
+        "answers": [],
+        "reply": null,
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 23,
+          "counts": {
+            "planning": 2,
+            "steering": 2,
+            "replanning": 0,
+            "execution": 3
+          }
+        }
+      },
+      "next": "Review the latest owner discussion on the draft."
     }
   ],
   "state": {
@@ -293,25 +317,43 @@
         "evidence": []
       }
     ],
-    "decisions": [],
-    "processed": [],
-    "pending": "Review proposed plan from run 50259510633. What should change?",
+    "decisions": [
+      {
+        "comment": 7835482592,
+        "question": "Owner feedback",
+        "decision": "clarify"
+      }
+    ],
+    "processed": [
+      7835482592
+    ],
+    "pending": "Waiting for owner guidance on the draft.",
     "suspended": "PLANNING",
     "active": null,
-    "revision": 18,
-    "activity": "ask",
-    "updated": "2026-12-18T08:47:20.389338+00:00",
-    "next": "Owner review required. No execution or spending authorized.",
+    "revision": 19,
+    "activity": "dialogue",
+    "updated": "2026-12-18T08:53:30.407455+00:00",
+    "next": "Review the latest owner discussion on the draft.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 24,
+      "remaining": 23,
       "counts": {
         "planning": 2,
-        "steering": 1,
+        "steering": 2,
         "replanning": 0,
         "execution": 3
       }
-    }
+    },
+    "dialogue": [
+      {
+        "parent": "aa70cd5b0fcbe8a84cf3130a8d9d3d16ab0adf95",
+        "comment": 7835482592,
+        "digest": "695af1f692dff448425d8b0475577becd6d6fdf7d9dc55186613df81f0f8f567",
+        "intent": "clarify",
+        "answers": [],
+        "reply": null
+      }
+    ]
   }
 }
