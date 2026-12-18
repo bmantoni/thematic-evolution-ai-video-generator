@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "c375f677d849ead1776a2415ca784283f6c8121cd9d1e5c02ba721e55ea6196b",
+  "checksum": "6ebbe046f5459a8f3b00f0d7e8014f388557adcb14c317ed3c78f3b5a70c35cd",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -532,6 +532,30 @@
         "stage": 4
       },
       "next": "Check authorization and budget for milestone 5."
+    },
+    {
+      "at": "2026-12-18T11:12:46.473746+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 5,
+        "run": 50281580673,
+        "parent": "297d2c47957bc24f083a762410550f7710cabfe7",
+        "outcome": "PASSED",
+        "receipt": "2b69ae58c4f0736786e322e2a29add01d508f3abe6e47eb55d0d6b422f74da40",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 13,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 10
+          }
+        },
+        "stage": 5
+      },
+      "next": "Owner review required before additional work."
     }
   ],
   "state": {
@@ -549,7 +573,7 @@
       "After explicit owner approval only, compare a baseline and a higher resolution using the same short creative inputs. Record runtime, seconds per frame, peak GPU memory if available, cost, output checks and private review links. Stop at the agreed bounds without automatic paid retries.",
       "Document operation, limits, AE planning and execution handoffs. Obtain visual acceptance before closing."
     ],
-    "status": "IMPLEMENTING",
+    "status": "WAITING_FOR_INPUT",
     "milestones": [
       {
         "title": "Add portable storyboard resolution and preserve legacy starter fitting — Depends on none. Check: Test omitted resolution against existing RGB conversion, flooring and centered Lanczos fitting. Require positive integer dimensions divisible by 16, exact aspect agreement, Lanczos downscaling and explicit warned upscaling. Verify native 1536×864 and downscaled 1024×576 pixels. Risk: Changing implicit fitting could alter validated compositions. Explicit sizing must reject mismatches without silently cropping or rounding. Review: review Scope: chain_flux.py, storyboard_resolution.py, tests/test_storyboard_resolution.py, README.md Evidence: chain_flux.py, tests/test_checkpoint_resume.py, .engineering/verification.json, AGENTS.md Questions: none Capabilities: edit, test",
@@ -606,8 +630,13 @@
       {
         "title": "Document portable sizing, bundle preparation and experiment assumptions — Depends on 4. Check: Check examples against validation fixtures and existing demo behavior. Explain optional resolution, timing, upscaling warnings, private manifest preparation and unsupported features. Record verified offline outcomes and distinguish proposed Modal integration from available behavior. Risk: Documentation could imply live support prematurely. AGENTS.md requires accurate shared state and verified journal entries. Review: review Scope: README.md, docs/storyboards.md, docs/rendering.md, docs/project-context.md, docs/development-journal.md Evidence: AGENTS.md, README.md, docs/project-context.md, .engineering/verification.json Questions: none Capabilities: edit, test",
         "criterion": 7,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/5-50281580673.json"
+          }
+        ]
       },
       {
         "title": "Independently verify the unchanged public recursive preview — Depends on 4. Check: Use no inputs, one unit, at most 120 seconds and zero provider cost. Require the retained JSON report to pass input, recursion and decoded-preview checks for the public one-second fixture. Investigate failures before progressing to release integration. Risk: This separately approved local operation cannot establish private bundle compatibility, larger output support or GPU performance. Review: local Scope: none Evidence: .engineering/operations.json, tools/verify_recursive_preview.py, tests/test_recursive_preview.py Questions: none Capabilities: local Operation: check-recursive-preview",
@@ -715,22 +744,22 @@
       7837691187,
       7838421795
     ],
-    "pending": null,
-    "suspended": null,
+    "pending": "Approved milestones complete. Owner review required.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 31,
+    "revision": 32,
     "activity": "verify",
-    "updated": "2026-12-18T11:07:42.933562+00:00",
-    "next": "Check authorization and budget for milestone 5.",
+    "updated": "2026-12-18T11:12:46.473746+00:00",
+    "next": "Owner review required before additional work.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 14,
+      "remaining": 13,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 9
+        "execution": 10
       }
     },
     "dialogue": [
@@ -824,6 +853,14 @@
         "outcome": "PASSED",
         "receipt": "223d5949d5dd6aa9ef7e4512bb9c3f6879aeb9eeb12232c9b6a0c698bc025a01",
         "stage": 4
+      },
+      {
+        "milestone": 5,
+        "run": 50281580673,
+        "parent": "297d2c47957bc24f083a762410550f7710cabfe7",
+        "outcome": "PASSED",
+        "receipt": "2b69ae58c4f0736786e322e2a29add01d508f3abe6e47eb55d0d6b422f74da40",
+        "stage": 5
       }
     ],
     "failures": [

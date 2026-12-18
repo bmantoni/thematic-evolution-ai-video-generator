@@ -1,5 +1,15 @@
 # Development journal
 
+## December 18, 2026 · Issue #69 offline sizing and private bundles
+
+The accepted milestone receipts record `sources`, `timing` and `regression` for milestones 1–4, with `editable-tests` also recorded for milestones 2–4. The work introduced optional storyboard sizing, bounded private input snapshots, recursive size and checkpoint checks, and matched offline render fixtures.
+
+Milestone 4 receipt `223d5949d5dd6aa9ef7e4512bb9c3f6879aeb9eeb12232c9b6a0c698bc025a01` covers `tests/test_offline_inputs.py` and `tests/test_offline_render.py`. The fixtures use a synthetic native starter, reject changed payloads and a rehashed resolution change under the original manifest pin, and exercise both 1024 × 576 and 1536 × 864. They check 120 generation uploads at the selected size and 720 decoded H.264 frames with matching dimensions and timestamps at 24 FPS over 30 seconds. Inference and interpolation are simulated. The offline environment uses Python 3.12 on Linux with Pillow, NumPy, headless OpenCV, FFmpeg/libx264 and FFprobe.
+
+This entry summarizes earlier accepted evidence. The documentation milestone adds no new test run or GPU measurement. The [experiment estimates](rendering.md#proposed-l40s-comparison) extrapolate from the earlier 20-frame L40S benchmark. Native-resolution throughput, memory fit, interpolation cost and creative quality remain unmeasured.
+
+The owner reported workflow cleanup complete and applied the autonomous label. AE planning hands off for owner review before implementation. The private Volume design and paid experiment bounds still require review and explicit live authorization. No dispatch, promotion or publication is recorded here. Visual acceptance remains pending.
+
 ## December 17, 2026 · Adopting the standard AE workflows
 
 [Increment 8.1](https://github.com/bmantoni/autonomous-engineering/issues/73) prepares the project for #69 without prescribing its milestones. The installer recognized both existing callers at fb7552e, recorded them and upgraded them together to 4d0adda. Trusted checks validate timing and release compatibility without the desktop dependencies. The project also declares a separately approved local rehearsal. It accepts no private files and reserves no provider spend. Live rendering retains its existing owner-only workflow.
