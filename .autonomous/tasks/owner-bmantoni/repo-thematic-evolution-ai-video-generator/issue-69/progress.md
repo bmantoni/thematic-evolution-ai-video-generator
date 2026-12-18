@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #69
 
-**WAITING_FOR_INPUT** · Revision 22 · 2026-12-18T10:04:16.073551+00:00
+**WAITING_FOR_INPUT** · Revision 23 · 2026-12-18T10:09:31.401167+00:00
 
 Branch task/issue-69 · PR 72
 
-Latest activity — reproposal
+Latest activity — plan_review
 
-Next — Review the new plan. No execution until fresh owner approval.
+Next — Proceed within the approved scope, verification policy and shared budget.
 
-Attention — Review the revised proposal. Fresh approval required.
+Attention — Approved for verified draft commits within policy and budget.
 
 Autonomy budget — 20 of 30 calls remaining · Planning 2 · Steering 4 · Replanning 1 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
 
@@ -52,3 +52,4 @@ Milestone 15 — Render a user storyboard and starter image at configurable reso
 - Comment 7835482592 · Owner feedback — clarify
 - Comment 7835482592 · Owner feedback — answer [1, 2, 3]
 - Comment 7836571810 · Owner feedback — answer [4, 5, 6]
+- Comment 7837228133 · Review the revised proposal. Fresh approval required. — Approved milestones 1–5 at 9a0940b70eb54daeae06b04a800a7da78df4e0c3
