@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "82c1b7ca043c2318be305c364056d90d0c6aaef54409d9e1173032c4bf00d882",
+  "checksum": "b86b100adc223d9c061bcd9bc5a977779b529ff3eefa31dbf695c5af8968c1d4",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -386,6 +386,30 @@
         "stage": 1
       },
       "next": "Check authorization and budget for milestone 2."
+    },
+    {
+      "at": "2026-12-18T10:17:12.683226+00:00",
+      "action": "fail",
+      "data": {
+        "milestone": 2,
+        "run": 50273044816,
+        "parent": "33d858024c173055134da9781b470ee83e00457d",
+        "outcome": "FAILED",
+        "receipt": "9024b69adc47fe4ba5bd69f49b0d738b630869b9c2f58efa788c0dd5a0d59bd0",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 18,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 5
+          }
+        },
+        "stage": 2
+      },
+      "next": "Inspect the failure receipt. No automatic retry."
     }
   ],
   "state": {
@@ -403,7 +427,7 @@
       "After explicit owner approval only, compare a baseline and a higher resolution using the same short creative inputs. Record runtime, seconds per frame, peak GPU memory if available, cost, output checks and private review links. Stop at the agreed bounds without automatic paid retries.",
       "Document operation, limits, AE planning and execution handoffs. Obtain visual acceptance before closing."
     ],
-    "status": "IMPLEMENTING",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Add portable storyboard resolution and preserve legacy starter fitting — Depends on none. Check: Test omitted resolution against existing RGB conversion, flooring and centered Lanczos fitting. Require positive integer dimensions divisible by 16, exact aspect agreement, Lanczos downscaling and explicit warned upscaling. Verify native 1536×864 and downscaled 1024×576 pixels. Risk: Changing implicit fitting could alter validated compositions. Explicit sizing must reject mismatches without silently cropping or rounding. Review: review Scope: chain_flux.py, storyboard_resolution.py, tests/test_storyboard_resolution.py, README.md Evidence: chain_flux.py, tests/test_checkpoint_resume.py, .engineering/verification.json, AGENTS.md Questions: none Capabilities: edit, test",
@@ -420,7 +444,12 @@
         "title": "Validate private storyboard bundles and configurable resource limits offline — Depends on 1. Check: Test manifest hashes, bounded JSON and image decoding, declared relative paths, references, timing and output isolation. Reject links, traversal, extra files, unsupported features and excessive resources. Set initial limits of 1,327,104 pixels, 120 generated frames and 720 output frames. Risk: Untrusted references, output paths and decompression expansion could expose files or exhaust resources. Limits must remain independent of storyboard-controlled values. Review: review Scope: render_inputs.py, render_validation.py, render_settings.py, redux_reference.py, tests/test_render_inputs.py, tests/test_render_validation.py Evidence: chain_flux.py, redux_reference.py, storyboard_timing.py, .engineering/verification.json Questions: none Capabilities: edit, test",
         "criterion": 3,
         "status": "PLANNED",
-        "evidence": []
+        "evidence": [
+          {
+            "action": "fail",
+            "detail": "FAILED · verification/2-50273044816.json"
+          }
+        ]
       },
       {
         "title": "Keep effective dimensions consistent throughout recursion and recovery — Depends on 1, 2. Check: Exercise both resolutions through simulated generation, interruption and recovery. Validate every generated image and restored checkpoint against effective dimensions and input identity before reuse. Preserve historical checkpoint reads and reject incompatible recovery without writes. Risk: Mixed dimensions or changed source images could silently corrupt recursive feedback. AGENTS.md requires protecting existing experimental results. Review: review Scope: chain_flux.py, checkpoint_store.py, tests/test_checkpoint_resume.py, tests/test_resolution.py Evidence: checkpoint_store.py, chain_flux.py, tests/test_checkpoint_resume.py, AGENTS.md Questions: none Capabilities: edit, test",
@@ -534,22 +563,22 @@
       7836571810,
       7837228133
     ],
-    "pending": null,
-    "suspended": null,
+    "pending": "Inspect verification failure. No retry.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 24,
-    "activity": "verify",
-    "updated": "2026-12-18T10:12:31.715235+00:00",
-    "next": "Check authorization and budget for milestone 2.",
+    "revision": 25,
+    "activity": "fail",
+    "updated": "2026-12-18T10:17:12.683226+00:00",
+    "next": "Inspect the failure receipt. No automatic retry.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 19,
+      "remaining": 18,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 4
+        "execution": 5
       }
     },
     "dialogue": [
@@ -603,6 +632,14 @@
         "outcome": "PASSED",
         "receipt": "c4f7f52fe079619d79fbe07994a26f0a510ad04be2d0261bd34507d5bb45b79b",
         "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 50273044816,
+        "parent": "33d858024c173055134da9781b470ee83e00457d",
+        "outcome": "FAILED",
+        "receipt": "9024b69adc47fe4ba5bd69f49b0d738b630869b9c2f58efa788c0dd5a0d59bd0",
+        "stage": 2
       }
     ]
   }
