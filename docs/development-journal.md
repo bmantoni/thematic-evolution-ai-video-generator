@@ -471,3 +471,7 @@ Engineering intake run 18 turned the owner label into a 15-milestone draft on PR
 ## 2026-12-18 | Detailed design feedback on PR #72
 
 Run 44 recovered answers 1 through 3 via the interpreter. Run 45 rejected a 2,264-character reply before spending a slot. The adoption upgrade to AE 65ae590 allows the owner to retry that original reply under the new limit. The implementation and GPU comparison still require separate decisions.
+
+## 2026-12-18 | Planning from recorded answers
+
+Run 46 preserved the complete owner reply and linked it to questions 4 through 6. The old review process immediately asked for cost limits and future receipts. AE 8336ccd can reconsider the project checkout together with both replies, propose estimates and identify human handoffs. The installer upgraded both standard callers. The task draft remains separate from this integration change.
