@@ -479,3 +479,7 @@ Run 46 preserved the complete owner reply and linked it to questions 4 through 6
 ### 2026-12-18 · Recovering the second worker
 
 Run 48 published resolution handling, then stopped when the input-validation worker flagged an implementation choice. All three configured checks passed but the suite missed the new resolution tests. Adoption now includes an additional project check for editable test modules. Recovery must keep milestone 1 and recheck the approved draft before spending another slot.
+
+### 2026-12-18 · Exercise the actual codec in the sandbox
+
+Run 49 published input validation and checkpoint recovery, then stopped at the editable suite. The proposed decode test would skip without FFmpeg. The old receipt could not identify other errors. We now provide both tools and require the tests to run. Diagnostics report categories and test identifiers while excluding assertion text and subtest inputs.
