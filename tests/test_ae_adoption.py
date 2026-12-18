@@ -27,9 +27,13 @@ class Adoption(unittest.TestCase):
         self.assertFalse(any(path.startswith((".", "deploy/", "tools/")) for path in policy["editable"]))
         self.assertNotIn("AGENTS.md", policy["editable"])
         for check in policy["checks"]:
-            code = "import sys\nsys.path.insert(0, '.')\n" + check["python"]
-            result = subprocess.run([sys.executable, "-I", "-B", "-S", "-c", code],
-                                    cwd=ROOT, capture_output=True, text=True, timeout=60)
+            code = "import sys\nsys.path.insert(0, '.')\n" + f"EDITABLE={policy['editable']!r}\n"
+            code += check.get("python") or (CONFIG / check["script"]).read_text()
+            # Keep fake renderer output under a disposable, short Windows path.
+            with tempfile.TemporaryDirectory(dir=ROOT.parent if os.name == "nt" else None) as scratch:
+                result = subprocess.run([sys.executable, "-I", "-B", "-c", code],
+                                        env=dict(os.environ, TMP=scratch, TEMP=scratch, TMPDIR=scratch),
+                                        cwd=ROOT, capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, check["stdout"])
 

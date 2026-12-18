@@ -47,6 +47,19 @@
       "name": "regression",
       "python": "import runpy\nrunpy.run_path('.engineering/checks.py')['regression']()",
       "stdout": "regression-ok\n"
+    },
+    {
+      "name": "editable-tests",
+      "script": "editable_tests.py",
+      "stdout": "editable-tests-ok\n"
     }
+  ],
+  "accept_history": [
+    "5e3a0bc221bdb7d2b2aa782135e9a165e0c10479"
+  ],
+  "wheels": [
+    "pillow==13.0.0 --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca",
+    "numpy==2.5.5 --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+    "opencv-python-headless==5.1.0.95 --hash=sha256:7d387d4a64abe0c737440d38b5a90822f9bbcc10c8ce06a35904d6ecf7a2fb30"
   ]
 }
