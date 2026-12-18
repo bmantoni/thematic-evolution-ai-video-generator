@@ -67,6 +67,15 @@
       "attempt": 1,
       "limit": 30,
       "expires": 1797958800
+    },
+    {
+      "issue": 69,
+      "head": "145f07bec1060363eac510e92cab1aea0ac33623",
+      "purpose": "planning",
+      "run": 50259510633,
+      "attempt": 1,
+      "limit": 30,
+      "expires": 1797958800
     }
   ]
 }
