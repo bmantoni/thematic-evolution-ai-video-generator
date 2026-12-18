@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "source": "bmantoni/autonomous-engineering",
-  "revision": "66027aeab670d5f58305ecbde077deebaa1fd445",
+  "revision": "6fa11e8c2729bca660a57f4ca63ee0dee9620b39",
   "workflows": {
-    ".github/workflows/engineering.yml": "921dacf6c98eb24dea89c5cbdffbc9d6d067517c74081ff1065642431ecb981b",
-    ".github/workflows/plan-review.yml": "8b48c66c0b77a85696f55858ce1e10040937a9623c6b279212dbea11c04ec75f"
+    ".github/workflows/engineering.yml": "e2b938974ae09498e8ec9961602e7a76bf0c9d9768eff06321e1b7852fdf79a9",
+    ".github/workflows/plan-review.yml": "4299cf572feb58e3fafcf8aeb59730118745b68e7fbf12666c880a716045fb4d"
   }
 }
