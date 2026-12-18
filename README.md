@@ -554,7 +554,9 @@ See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai
 
 The repository owner opens an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. Applying `autonomous` can immediately spend one planning slot, create a task branch and open a draft PR. Keep private media, credentials and sensitive URLs out of public issues, comments and tracked files.
 
-For a free credential check, manually run **Engineering intake** on main with an issue number and **Check planner credential availability only** selected. This tests secret availability without using the provider. The `engineering-planner` environment must allow only main and hold `OPENAI_API_KEY`. Set [AUTONOMY_BUDGET](https://github.com/bmantoni/autonomous-engineering/blob/4d0adda1e1e11afd77543052e41105e55840e89f/BUDGET.md) at repository scope. Check reservations on the `autonomy-budget/ledger` branch. Removing the variable disables new reservations.
+For a free steering credential check, run **Review engineering plans** on main with **check** selected. See [numbered answer recovery](https://github.com/bmantoni/autonomous-engineering/blob/0bcbdea43a9591a8884aae79f9e4f7123071f1af/REUSABLE.md#restore-numbered-answers) for an unchanged owner comment recorded as a clarification.
+
+For a free planning credential check, manually run **Engineering intake** on main with an issue number and **Check planner credential availability only** selected. This tests secret availability without using the provider. The `engineering-planner` environment must allow only main and hold `OPENAI_API_KEY`. Set [AUTONOMY_BUDGET](https://github.com/bmantoni/autonomous-engineering/blob/0bcbdea43a9591a8884aae79f9e4f7123071f1af/BUDGET.md) at repository scope. Check reservations on the `autonomy-budget/ledger` branch. Removing the variable disables new reservations.
 
 ### Review a proposed plan
 
