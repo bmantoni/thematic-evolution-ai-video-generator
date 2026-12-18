@@ -483,3 +483,7 @@ Run 48 published resolution handling, then stopped when the input-validation wor
 ### 2026-12-18 · Exercise the actual codec in the sandbox
 
 Run 49 published input validation and checkpoint recovery, then stopped at the editable suite. The proposed decode test would skip without FFmpeg. The old receipt could not identify other errors. We now provide both tools and require the tests to run. Diagnostics report categories and test identifiers while excluding assertion text and subtest inputs.
+
+### 2026-12-18 · Review the public preview separately
+
+Run 50 completed milestones 4 and 5 on draft #72 with offline codec coverage at both sizes. The next decision concerns the public one-second preview. It uses simulated inference, accepts no private files, retains a JSON report and has a zero provider budget. Adoption now lets AE ask that specific question without repeating the workers.
