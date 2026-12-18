@@ -1,0 +1,246 @@
+"""Offline validation of the supported private storyboard profile."""
+from dataclasses import dataclass
+from fractions import Fraction
+import io
+import math
+import warnings
+
+from PIL import Image
+
+from chain_flux import adaptive_config, camera_easing_seconds
+from render_settings import DEFAULT_LIMITS
+from storyboard_resolution import fit_starter, parse_resolution
+from storyboard_timing import is_unified, number, split_storyboard
+
+
+@dataclass(frozen=True)
+class RenderPlan:
+    width: int
+    height: int
+    generation_fps: float
+    output_fps: int
+    generated_frames: int
+    output_frames: int
+    duration_seconds: float
+    interpolation: bool
+
+
+BOARD_KEYS = {
+    'storyboard_version', 'start_image', 'resolution', 'duration', 'duration_bars',
+    'generation_fps', 'output_fps', 'interpolation', 'timeline', 'music',
+    'reference_seed', 'adaptive_denoise', 'camera_easing',
+}
+EVENT_KEYS = {
+    'seconds', 'bar', 'beat', 'prompt', 'denoise', 'zoom', 'rotation', 'pan_x',
+    'pan_y', 'seed', 'seed_mode', 'color_coherence', 'luminance_coherence',
+    'feedback_blend', 'steps', 'cfg', 'sampler_name', 'scheduler',
+    'color_reference', 'reference_image', 'reference_strength',
+}
+
+
+def _object(value, allowed, label):
+    if not isinstance(value, dict) or set(value) - allowed:
+        raise ValueError(f'Invalid or unsupported {label} settings')
+    return value
+
+
+def _range(value, low, high, label, *, integer=False):
+    if integer and type(value) is not int:
+        raise ValueError(f'{label} must be an integer')
+    try:
+        valid = low <= number(value, label) <= high
+    except OverflowError:
+        valid = False
+    if not valid:
+        raise ValueError(f'{label} must be between {low} and {high}')
+    return value
+
+
+def _png_structure(data):
+    # Pillow can inflate compressed ancillary metadata during Image.open.
+    # Reject those chunks before passing untrusted bytes to the decoder.
+    if not data.startswith(b'\x89PNG\r\n\x1a\n'):
+        raise ValueError('Expected PNG image')
+    offset = 8
+    chunks = 0
+    while offset + 12 <= len(data):
+        size = int.from_bytes(data[offset:offset + 4], 'big')
+        kind = data[offset + 4:offset + 8]
+        chunks += 1
+        if chunks > 4096 or kind not in {
+                b'IHDR', b'PLTE', b'IDAT', b'IEND', b'tRNS', b'gAMA', b'cHRM',
+                b'sRGB', b'pHYs', b'bKGD', b'sBIT', b'tEXt', b'tIME'}:
+            raise ValueError('Unsupported PNG metadata or animation')
+        if kind != b'IDAT' and size > 65536:
+            raise ValueError('Excessive PNG metadata')
+        offset += size + 12
+        if kind == b'IEND':
+            if size or offset != len(data):
+                raise ValueError('Invalid PNG ending')
+            return
+    raise ValueError('Incomplete PNG image')
+
+
+def validate_image(data, name, limits=DEFAULT_LIMITS):
+    """Verify a single still image and force a complete bounded decode."""
+    if not isinstance(data, bytes) or not 0 < len(data) <= limits.max_image_bytes:
+        raise ValueError('Image byte limit exceeded or empty image')
+    suffix = name.lower().rsplit('.', 1)[-1]
+    expected = {'png': 'PNG', 'jpg': 'JPEG', 'jpeg': 'JPEG'}.get(suffix)
+    if expected is None:
+        raise ValueError('Private images must be PNG or JPEG')
+    if expected == 'PNG':
+        _png_structure(data)
+    elif not data.endswith(b'\xff\xd9'):
+        raise ValueError('Incomplete JPEG image')
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(data), formats=[expected]) as image:
+                width, height = image.size
+                if image.format != expected or getattr(image, 'n_frames', 1) != 1:
+                    raise ValueError('Expected a single still image matching its extension')
+                if (min(width, height) < 1 or max(width, height) > limits.max_source_dimension
+                        or width * height > limits.max_source_pixels):
+                    raise ValueError('Source image dimensions exceed the resource limit')
+                image.verify()
+            with Image.open(io.BytesIO(data), formats=[expected]) as image:
+                image.load()
+                image.convert('RGB').close()
+    except (OSError, SyntaxError, OverflowError, Image.DecompressionBombError,
+            Image.DecompressionBombWarning) as exc:
+        raise ValueError('Invalid or excessive private image') from exc
+    return width, height
+
+
+def _event(event, references, limits):
+    for key, bounds in {
+            'denoise': (0, 1), 'zoom': (1, 16), 'rotation': (-3600, 3600),
+            'pan_x': (-0.5, 0.5), 'pan_y': (-0.5, 0.5), 'color_coherence': (0, 1),
+            'luminance_coherence': (0, 1), 'feedback_blend': (0, 1),
+            'cfg': (0, 30), 'reference_strength': (0.000001, 10)}.items():
+        if key in event:
+            _range(event[key], *bounds, key)
+    if 'seed' in event:
+        _range(event['seed'], 0, 2**64 - 1, 'seed', integer=True)
+    if 'steps' in event:
+        _range(event['steps'], 1, limits.max_steps, 'steps', integer=True)
+    for key, allowed in {
+            'seed_mode': ('fixed', 'increment', 'random'),
+            'color_reference': ('current', 'original'),
+            'sampler_name': ('euler',), 'scheduler': ('simple',)}.items():
+        if key in event and event[key] not in allowed:
+            raise ValueError(f'Unsupported {key}')
+    if 'prompt' in event:
+        prompt = event['prompt']
+        if (not isinstance(prompt, str) or not prompt.strip() or '\x00' in prompt
+                or len(prompt.encode('utf-8')) > limits.max_prompt_bytes):
+            raise ValueError('Invalid or excessive prompt')
+    reference = event.get('reference_image')
+    if reference is not None and (
+            not isinstance(reference, str) or reference == 'random' or reference not in references):
+        raise ValueError('reference_image must name a declared private reference or be null')
+    return reference
+
+
+def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
+    """Validate bytes from a verified bundle without invoking the renderer or GPU."""
+    _object(board, BOARD_KEYS, 'storyboard')
+    if not isinstance(board.get('start_image'), str):
+        raise ValueError('A declared start_image is required')
+    if len(references) > limits.max_references:
+        raise ValueError('Too many references')
+    unified = is_unified(board)
+    if unified:
+        music = _object(board.get('music'), {
+            'bpm', 'beats_per_bar', 'offset_seconds', 'enabled'}, 'music')
+        _range(music.get('bpm'), 1, 1000, 'bpm')
+        _range(music.get('beats_per_bar', 4), 1, 64, 'beats_per_bar', integer=True)
+        _range(music.get('offset_seconds', 0), -limits.max_duration_seconds,
+               limits.max_duration_seconds, 'offset_seconds')
+        if type(music.get('enabled', True)) is not bool:
+            raise ValueError('music.enabled must be boolean')
+    elif 'music' in board or 'duration_bars' in board:
+        raise ValueError('Musical timing requires storyboard_version 2')
+    if ('duration' in board) == ('duration_bars' in board):
+        raise ValueError('Specify exactly one duration or duration_bars')
+    duration_key = 'duration' if 'duration' in board else 'duration_bars'
+    _range(board[duration_key], 0.000001, 1_000_000, duration_key)
+    timeline = board.get('timeline', [])
+    if not isinstance(timeline, list) or len(timeline) > limits.max_timeline_entries:
+        raise ValueError('Invalid or excessive timeline')
+    used = set()
+    for entry in timeline:
+        _object(entry, EVENT_KEYS, 'timeline entry')
+        if not unified and ('seconds' not in entry or {'bar', 'beat'} & entry.keys()):
+            raise ValueError('Legacy timeline entries require seconds')
+        if 'bar' in entry:
+            _range(entry['bar'], 1, 1_000_000, 'bar', integer=True)
+        if not set(entry) - {'seconds', 'bar', 'beat'}:
+            raise ValueError('Timeline entry requires generation settings')
+        reference = _event(entry, references, limits)
+        if reference is not None:
+            used.add(reference)
+    if used != set(references):
+        raise ValueError('Every declared reference must occur in the timeline')
+    if 'reference_seed' in board:
+        _range(board['reference_seed'], 0, 2**64 - 1, 'reference_seed', integer=True)
+    if 'adaptive_denoise' in board:
+        adaptive = _object(board['adaptive_denoise'], {
+            'enabled', 'baseline', 'threshold', 'decay_rate', 'exponent', 'hold_seconds'},
+            'adaptive_denoise')
+        for key in set(adaptive) - {'enabled'}:
+            _range(adaptive[key], 0, 1000, key)
+        adaptive_config(board)
+    if 'camera_easing' in board:
+        easing = _object(board['camera_easing'], {'duration_seconds', 'duration_beats'},
+                         'camera_easing')
+        for key, value in easing.items():
+            _range(value, 0.000001, 10000, key)
+        camera_easing_seconds(board)
+    duration, events, _ = split_storyboard(board)
+    _range(duration, 0.000001, limits.max_duration_seconds, 'duration')
+    for event in events:
+        seconds = _range(event['seconds'], 0, duration, 'timeline seconds')
+        if seconds >= duration:
+            raise ValueError('Timeline event is outside the render duration')
+    fps = float(_range(board.get('generation_fps', 4), 1, limits.max_generation_fps,
+                       'generation_fps'))
+    output_fps = _range(board.get('output_fps', 24), 1, limits.max_output_fps,
+                        'output_fps', integer=True)
+    generated = math.ceil(fps * duration)
+    if not 1 <= generated <= limits.max_generated_frames:
+        raise ValueError('Generated frame limit exceeded')
+    # RIFE rounds the duration of the actual generated sequence, which can
+    # exceed the requested duration by almost one generation interval.
+    exact_output = Fraction(generated * output_fps, 1) / Fraction(str(fps))
+    output_frames = round(exact_output)
+    preview_frames = math.floor(exact_output + Fraction(1, 2))
+    if min(output_frames, preview_frames) < 1 or max(output_frames, preview_frames) > limits.max_output_frames:
+        raise ValueError('Output frame count outside resource limits')
+    interpolation = _object(board.get('interpolation', {}), {'enabled', 'model', 'crf'},
+                            'interpolation')
+    enabled = interpolation.get('enabled', False)
+    if type(enabled) is not bool or interpolation.get('model', 'rife-v4') != 'rife-v4':
+        raise ValueError('Unsupported interpolation settings')
+    _range(interpolation.get('crf', 17), 0, 51, 'interpolation.crf', integer=True)
+    if enabled and (generated < 2 or output_fps <= fps):
+        raise ValueError('Interpolation requires two frames and a higher output FPS')
+    resolution = parse_resolution(board)
+    source_width, source_height = validate_image(starter, board['start_image'], limits)
+    if resolution is None:
+        width, height = source_width // 16 * 16, source_height // 16 * 16
+    else:
+        width, height, _ = resolution
+    if (min(width, height) < 16 or max(width, height) > limits.max_dimension
+            or width * height > limits.max_pixels):
+        raise ValueError('Effective resolution exceeds resource limits or is too small')
+    # Check policy before allocating any storyboard-selected resize target.
+    with fit_starter(io.BytesIO(starter), resolution) as fitted:
+        if fitted.size != (width, height):
+            raise ValueError('Unexpected effective starter dimensions')
+    for name, data in references.items():
+        validate_image(data, name, limits)
+    count = output_frames if enabled else preview_frames
+    return RenderPlan(width, height, fps, output_fps, generated, count,
+                      count / output_fps, enabled)

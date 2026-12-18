@@ -23,7 +23,10 @@ def read_image(data):
 
 
 class References:
-    def __init__(self, storyboard, directory, output, resume=False):
+    def __init__(self, storyboard, directory, output, resume=False, *, declared_assets=None):
+        # Private callers supply the already validated bytes. Never fall back to
+        # the working directory or the local reference library in this mode.
+        self.declared_assets = declared_assets
         self.directory = directory
         self.archive = output / 'redux_references'
         self.seed = storyboard.get('reference_seed', 0)
@@ -51,13 +54,19 @@ class References:
             return
         if not isinstance(requested, str) or not requested.strip():
             raise ValueError('reference_image must be a path, random, or null')
+        if self.declared_assets is not None and (
+                requested == 'random' or requested not in self.declared_assets):
+            raise ValueError('Expected a declared private reference_image')
         index = len(self.activations)
         if self.saved is not None:
             saved = self.saved['activations']
             if index >= len(saved) or (saved[index]['frame'], saved[index]['request']) != (frame, requested):
                 raise ValueError('Reference activations differ from the archived render')
             identity = saved[index]['reference']
-            data = (self.archive / identity['sha256']).read_bytes()
+            if self.declared_assets is None:
+                data = (self.archive / identity['sha256']).read_bytes()
+            else:
+                data = self.declared_assets[requested]
             if hashlib.sha256(data).hexdigest() != identity['sha256']:
                 raise ValueError('Archived Redux reference checksum mismatch')
         else:
@@ -68,6 +77,10 @@ class References:
         self.activations.append({'frame': frame, 'request': requested, 'reference': identity})
 
     def choose(self, requested, index):
+        if self.declared_assets is not None:
+            if requested == 'random' or requested not in self.declared_assets:
+                raise ValueError('Expected a declared private reference_image')
+            return Path(requested), self.declared_assets[requested]
         if requested != 'random':
             path = self.directory / requested
             if not path.is_file():

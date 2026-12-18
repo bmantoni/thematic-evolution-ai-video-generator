@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "ff7204360bc95fe6ea09e691ee0fbf0d947a14a58497e07e0da2016cc10e20d0",
+  "checksum": "ba13f6b5b34ece0de26d28aca7c326c861c46934f05ac6615aea40f2127f8bce",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -423,6 +423,30 @@
         "reply": null
       },
       "next": "Recheck authorization before continuing."
+    },
+    {
+      "at": "2026-12-18T10:34:30.640413+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 2,
+        "run": 50276319348,
+        "parent": "ebee05f9937a0d139f93f4c9db21342b024127f2",
+        "outcome": "PASSED",
+        "receipt": "b5bfbcc42bc6ab08331ace946d926d9b296c651d6df3b01370d35a244dcdc809",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 17,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 6
+          }
+        },
+        "stage": 2
+      },
+      "next": "Check authorization and budget for milestone 3."
     }
   ],
   "state": {
@@ -456,11 +480,15 @@
       {
         "title": "Validate private storyboard bundles and configurable resource limits offline — Depends on 1. Check: Test manifest hashes, bounded JSON and image decoding, declared relative paths, references, timing and output isolation. Reject links, traversal, extra files, unsupported features and excessive resources. Set initial limits of 1,327,104 pixels, 120 generated frames and 720 output frames. Risk: Untrusted references, output paths and decompression expansion could expose files or exhaust resources. Limits must remain independent of storyboard-controlled values. Review: review Scope: render_inputs.py, render_validation.py, render_settings.py, redux_reference.py, tests/test_render_inputs.py, tests/test_render_validation.py Evidence: chain_flux.py, redux_reference.py, storyboard_timing.py, .engineering/verification.json Questions: none Capabilities: edit, test",
         "criterion": 3,
-        "status": "PLANNED",
+        "status": "VERIFIED",
         "evidence": [
           {
             "action": "fail",
             "detail": "FAILED · verification/2-50273044816.json"
+          },
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/2-50276319348.json"
           }
         ]
       },
@@ -585,19 +613,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 26,
-    "activity": "dialogue",
-    "updated": "2026-12-18T10:29:30.977268+00:00",
-    "next": "Recheck authorization before continuing.",
+    "revision": 27,
+    "activity": "verify",
+    "updated": "2026-12-18T10:34:30.640413+00:00",
+    "next": "Check authorization and budget for milestone 3.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 18,
+      "remaining": 17,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 5
+        "execution": 6
       }
     },
     "dialogue": [
@@ -659,6 +687,14 @@
         "outcome": "PASSED",
         "receipt": "c4f7f52fe079619d79fbe07994a26f0a510ad04be2d0261bd34507d5bb45b79b",
         "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 50276319348,
+        "parent": "ebee05f9937a0d139f93f4c9db21342b024127f2",
+        "outcome": "PASSED",
+        "receipt": "b5bfbcc42bc6ab08331ace946d926d9b296c651d6df3b01370d35a244dcdc809",
+        "stage": 2
       }
     ],
     "failures": [

@@ -1,0 +1,34 @@
+"""Trusted resource policy for private renders, independent of storyboard data."""
+from dataclasses import dataclass, fields
+
+
+@dataclass(frozen=True)
+class RenderLimits:
+    max_pixels: int = 1_327_104
+    max_generated_frames: int = 120
+    max_output_frames: int = 720
+    max_dimension: int = 4096
+    max_source_pixels: int = 16_777_216
+    max_source_dimension: int = 8192
+    max_image_bytes: int = 16 * 1024 * 1024
+    max_bundle_bytes: int = 64 * 1024 * 1024
+    max_manifest_bytes: int = 32 * 1024
+    max_storyboard_bytes: int = 256 * 1024
+    max_references: int = 16
+    max_timeline_entries: int = 512
+    max_prompt_bytes: int = 4096
+    max_steps: int = 50
+    max_generation_fps: int = 30
+    max_output_fps: int = 60
+    max_duration_seconds: int = 120
+    max_json_depth: int = 16
+    max_json_nodes: int = 8192
+
+    def __post_init__(self):
+        for field in fields(self):
+            value = getattr(self, field.name)
+            if type(value) is not int or value <= 0:
+                raise ValueError(f'{field.name} must be a positive integer')
+
+
+DEFAULT_LIMITS = RenderLimits()
