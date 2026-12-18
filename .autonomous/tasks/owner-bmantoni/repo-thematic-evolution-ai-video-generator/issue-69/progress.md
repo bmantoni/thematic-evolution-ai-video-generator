@@ -1,6 +1,6 @@
 # bmantoni/thematic-evolution-ai-video-generator #69
 
-**WAITING_FOR_INPUT** · Revision 20 · 2026-12-18T09:15:12.863551+00:00
+**WAITING_FOR_INPUT** · Revision 21 · 2026-12-18T09:52:10.388348+00:00
 
 Branch task/issue-69 · PR 72
 
@@ -10,7 +10,7 @@ Next — Review recovered answers. No execution authorized.
 
 Attention — Waiting for owner guidance on the draft.
 
-Autonomy budget — 22 of 30 calls remaining · Planning 2 · Steering 3 · Replanning 0 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
+Autonomy budget — 21 of 30 calls remaining · Planning 2 · Steering 4 · Replanning 0 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
 
 ## Original request
 
@@ -50,3 +50,4 @@ Milestone 15 — Render a user storyboard and starter image at configurable reso
 
 - Comment 7835482592 · Owner feedback — clarify
 - Comment 7835482592 · Owner feedback — answer [1, 2, 3]
+- Comment 7836571810 · Owner feedback — answer [4, 5, 6]
