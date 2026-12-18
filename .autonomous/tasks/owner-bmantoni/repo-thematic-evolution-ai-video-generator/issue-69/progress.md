@@ -1,16 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #69
 
-**WAITING_FOR_INPUT** · Revision 23 · 2026-12-18T10:09:31.401167+00:00
+**IMPLEMENTING** · Revision 24 · 2026-12-18T10:12:31.715235+00:00
 
 Branch task/issue-69 · PR 72
 
-Latest activity — plan_review
+Latest activity — verify
 
-Next — Proceed within the approved scope, verification policy and shared budget.
+Next — Check authorization and budget for milestone 2.
 
-Attention — Approved for verified draft commits within policy and budget.
-
-Autonomy budget — 20 of 30 calls remaining · Planning 2 · Steering 4 · Replanning 1 · Execution 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
+Autonomy budget — 19 of 30 calls remaining · Planning 2 · Steering 4 · Replanning 1 · Execution 4 · Expires 2026-12-22 17:00 UTC (at checkpoint)
 
 ## Original request
 
@@ -30,7 +28,7 @@ Milestone 15 — Render a user storyboard and starter image at configurable reso
 
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Add portable storyboard resolution and preserve legacy starter fitting — Depends on none. Check: Test omitted resolution against existing RGB conversion, flooring and centered Lanczos fitting. Require positive integer dimensions divisible by 16, exact aspect agreement, Lanczos downscaling and explicit warned upscaling. Verify native 1536×864 and downscaled 1024×576 pixels. Risk: Changing implicit fitting could alter validated compositions. Explicit sizing must reject mismatches without silently cropping or rounding. Review: review Scope: chain_flux.py, storyboard_resolution.py, tests/test_storyboard_resolution.py, README.md Evidence: chain_flux.py, tests/test_checkpoint_resume.py, .engineering/verification.json, AGENTS.md Questions: none Capabilities: edit, test | 2 | PLANNED |  |
+| 1 | Add portable storyboard resolution and preserve legacy starter fitting — Depends on none. Check: Test omitted resolution against existing RGB conversion, flooring and centered Lanczos fitting. Require positive integer dimensions divisible by 16, exact aspect agreement, Lanczos downscaling and explicit warned upscaling. Verify native 1536×864 and downscaled 1024×576 pixels. Risk: Changing implicit fitting could alter validated compositions. Explicit sizing must reject mismatches without silently cropping or rounding. Review: review Scope: chain_flux.py, storyboard_resolution.py, tests/test_storyboard_resolution.py, README.md Evidence: chain_flux.py, tests/test_checkpoint_resume.py, .engineering/verification.json, AGENTS.md Questions: none Capabilities: edit, test | 2 | VERIFIED | verify — PASSED · verification/1-50273044816.json |
 | 2 | Validate private storyboard bundles and configurable resource limits offline — Depends on 1. Check: Test manifest hashes, bounded JSON and image decoding, declared relative paths, references, timing and output isolation. Reject links, traversal, extra files, unsupported features and excessive resources. Set initial limits of 1,327,104 pixels, 120 generated frames and 720 output frames. Risk: Untrusted references, output paths and decompression expansion could expose files or exhaust resources. Limits must remain independent of storyboard-controlled values. Review: review Scope: render_inputs.py, render_validation.py, render_settings.py, redux_reference.py, tests/test_render_inputs.py, tests/test_render_validation.py Evidence: chain_flux.py, redux_reference.py, storyboard_timing.py, .engineering/verification.json Questions: none Capabilities: edit, test | 3 | PLANNED |  |
 | 3 | Keep effective dimensions consistent throughout recursion and recovery — Depends on 1, 2. Check: Exercise both resolutions through simulated generation, interruption and recovery. Validate every generated image and restored checkpoint against effective dimensions and input identity before reuse. Preserve historical checkpoint reads and reject incompatible recovery without writes. Risk: Mixed dimensions or changed source images could silently corrupt recursive feedback. AGENTS.md requires protecting existing experimental results. Review: review Scope: chain_flux.py, checkpoint_store.py, tests/test_checkpoint_resume.py, tests/test_resolution.py Evidence: checkpoint_store.py, chain_flux.py, tests/test_checkpoint_resume.py, AGENTS.md Questions: none Capabilities: edit, test | 4 | PLANNED |  |
 | 4 | Cover legacy and larger render timing with offline regression tests — Depends on 3. Check: Use synthetic images and simulated inference for unchanged legacy boards and both experiment sizes. Check invalid settings, changed files, generated dimensions and 30 seconds at 4 to 24 FPS. Decode H.264 fixtures and verify dimensions, frame count, cadence and duration where FFmpeg is available. Risk: Standard AE checks are dependency-free. Compilation and timing checks alone cannot establish successful Pillow processing or H.264 decoding. Review: review Scope: tests/test_offline_render.py, tests/test_recursive_preview.py, tests/test_storyboard_timing.py, tests/test_offline_inputs.py, tests/test_offline_resolution.py Evidence: .engineering/checks.py, tests/test_recursive_preview.py, tests/test_storyboard_timing.py, tools/verify_proof_video.py Questions: none Capabilities: edit, test | 5 | PLANNED |  |

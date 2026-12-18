@@ -1,6 +1,7 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
 import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
 from PIL import Image, ImageOps
+from storyboard_resolution import fit_starter, parse_resolution
 from storyboard_timing import (FEEDBACK_COLOR_EFFECTS, MusicalClock, generation_due, is_unified,
                                modulation_for_stage, number, split_storyboard)
 from checkpoint_store import Checkpoint, publish, read_png, run_lock, signature, write_json
@@ -78,12 +79,6 @@ def camera_value(key, ramp, time, duration):
     return start + (target - start) * weight
 
 
-def fit_starter(source):
-    with Image.open(source) as image:
-        rgb = image.convert('RGB')
-    size = (rgb.width // 16 * 16, rgb.height // 16 * 16)
-    return ImageOps.fit(rgb, size, Image.Resampling.LANCZOS)
-
 
 def checkpoint_image(checkpoint, index, original):
     return original if index < 0 else read_png(checkpoint.frame(index), original.size)
@@ -113,6 +108,7 @@ def main():
         data=(f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n').encode()+b.getvalue()+f'\r\n--{boundary}--\r\n'.encode()
         r=json.loads(req('/upload/image',data,{'Content-Type':'multipart/form-data; boundary='+boundary})); return '/'.join(filter(None,[r.get('subfolder'),r['name']]))
     w=json.loads(pathlib.Path(a.workflow).read_text()); s=json.loads(pathlib.Path(a.storyboard).read_text(encoding='utf-8-sig')); sampler=w['56:52']['inputs']; prompt=w['56:51']['inputs']['text']
+    resolution = parse_resolution(s)
     duration, generation_timeline, modulation = split_storyboard(s)
     out = pathlib.Path(a.output or s.get('output', 'recursive_test'))
     visual_references = None
@@ -262,7 +258,7 @@ def main():
             if signature(json.loads((out / 'workflow.json').read_text(encoding='utf-8'))) != compatibility['workflow']:
                 raise ValueError('Archived workflow checksum mismatch')
             if path.is_file():
-                current_starter = fit_starter(path)
+                current_starter = fit_starter(path, resolution)
                 if current_starter.size != original.size or current_starter.tobytes() != original.tobytes():
                     raise ValueError('Incompatible resume configuration: local starter pixels changed')
             start = checkpoint.validate(n, recover=True)
@@ -274,7 +270,7 @@ def main():
             write_json(out / 'workflow.json', w)
             original = fit_starter(path if path.is_file() else io.BytesIO(view(
                 path.name, path.parent.as_posix() if path.parent != pathlib.Path('.') else ''
-            )))
+            )), resolution)
             if visual_references is not None:
                 visual_references.save(write_json)
             checkpoint.initialize(compatibility, original)

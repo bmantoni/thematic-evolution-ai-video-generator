@@ -110,6 +110,28 @@ python chain_flux.py --storyboard storyboard_unified_demo.json
 
 For a fresh checkout without the local demo starter, run `python chain_flux.py --storyboard storyboard_unified_demo.json --image samples/fibnacci-brigher-1.png`.
 
+#### Optional storyboard resolution
+
+Add a top-level `resolution` object alongside `start_image` to choose the starter dimensions in pixels. For example, merge these fields into your existing storyboard.
+
+```json
+{
+  "start_image": "samples/my-starter.png",
+  "resolution": {
+    "width": 1024,
+    "height": 576,
+    "allow_upscale": false
+  }
+}
+```
+
+- **Existing storyboards** can omit `resolution`. The renderer converts the starter to RGB, rounds each dimension down to a multiple of 16 and applies the original centered Lanczos fit. This can crop edges slightly.
+- **Explicit sizing** requires positive JSON integers for both dimensions, each divisible by 16. The requested aspect ratio must match the original image exactly, including when using `--image`. Invalid settings and aspect mismatches raise errors. Explicit sizing never rounds or crops.
+- **Native and smaller sizes** preserve native RGB pixels or use Lanczos downsampling. A 1536 × 864 starter can use `width` 1536 and `height` 864 unchanged, or the 1024 × 576 example above. Both are 16:9.
+- **Larger sizes** require `"allow_upscale": true` inside `resolution`. This optional boolean defaults to `false`. Upscaling uses Lanczos and emits a warning because enlarging the starter cannot recover missing detail.
+
+Use an engine version that supports `resolution`. Larger images can require more GPU memory and render time. These settings describe starter preparation and do not guarantee that a particular GPU or hosted worker supports the requested size. A dry run validates the settings, while aspect ratio and upscaling checks require opening the starter during rendering.
+
 The demo enables adaptive denoise and RIFE interpolation. It writes generated frames and `unified_music_demo/interpolated_24fps.mp4`. Use a new output directory for another render, or pass `--skip-interpolation` to generate without RIFE.
 
 ### 2. Apply musical modulation (optional)

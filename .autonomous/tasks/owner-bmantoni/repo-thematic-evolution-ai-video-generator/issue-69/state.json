@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "d6eb292b9815a5b57e73042f348a288c36d8ea85168e6619e35c98e2e237f6bc",
+  "checksum": "82c1b7ca043c2318be305c364056d90d0c6aaef54409d9e1173032c4bf00d882",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -362,6 +362,30 @@
         "automatic": true
       },
       "next": "Proceed within the approved scope, verification policy and shared budget."
+    },
+    {
+      "at": "2026-12-18T10:12:31.715235+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 1,
+        "run": 50273044816,
+        "parent": "511a8de127fe537bb487033ec6a7e3b33e1185de",
+        "outcome": "PASSED",
+        "receipt": "c4f7f52fe079619d79fbe07994a26f0a510ad04be2d0261bd34507d5bb45b79b",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 19,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 4
+          }
+        },
+        "stage": 1
+      },
+      "next": "Check authorization and budget for milestone 2."
     }
   ],
   "state": {
@@ -379,13 +403,18 @@
       "After explicit owner approval only, compare a baseline and a higher resolution using the same short creative inputs. Record runtime, seconds per frame, peak GPU memory if available, cost, output checks and private review links. Stop at the agreed bounds without automatic paid retries.",
       "Document operation, limits, AE planning and execution handoffs. Obtain visual acceptance before closing."
     ],
-    "status": "WAITING_FOR_INPUT",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Add portable storyboard resolution and preserve legacy starter fitting — Depends on none. Check: Test omitted resolution against existing RGB conversion, flooring and centered Lanczos fitting. Require positive integer dimensions divisible by 16, exact aspect agreement, Lanczos downscaling and explicit warned upscaling. Verify native 1536×864 and downscaled 1024×576 pixels. Risk: Changing implicit fitting could alter validated compositions. Explicit sizing must reject mismatches without silently cropping or rounding. Review: review Scope: chain_flux.py, storyboard_resolution.py, tests/test_storyboard_resolution.py, README.md Evidence: chain_flux.py, tests/test_checkpoint_resume.py, .engineering/verification.json, AGENTS.md Questions: none Capabilities: edit, test",
         "criterion": 2,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/1-50273044816.json"
+          }
+        ]
       },
       {
         "title": "Validate private storyboard bundles and configurable resource limits offline — Depends on 1. Check: Test manifest hashes, bounded JSON and image decoding, declared relative paths, references, timing and output isolation. Reject links, traversal, extra files, unsupported features and excessive resources. Set initial limits of 1,327,104 pixels, 120 generated frames and 720 output frames. Risk: Untrusted references, output paths and decompression expansion could expose files or exhaust resources. Limits must remain independent of storyboard-controlled values. Review: review Scope: render_inputs.py, render_validation.py, render_settings.py, redux_reference.py, tests/test_render_inputs.py, tests/test_render_validation.py Evidence: chain_flux.py, redux_reference.py, storyboard_timing.py, .engineering/verification.json Questions: none Capabilities: edit, test",
@@ -505,22 +534,22 @@
       7836571810,
       7837228133
     ],
-    "pending": "Approved for verified draft commits within policy and budget.",
-    "suspended": "PLANNING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 23,
-    "activity": "plan_review",
-    "updated": "2026-12-18T10:09:31.401167+00:00",
-    "next": "Proceed within the approved scope, verification policy and shared budget.",
+    "revision": 24,
+    "activity": "verify",
+    "updated": "2026-12-18T10:12:31.715235+00:00",
+    "next": "Check authorization and budget for milestone 2.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 20,
+      "remaining": 19,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 3
+        "execution": 4
       }
     },
     "dialogue": [
@@ -565,6 +594,16 @@
       "head": "9a0940b70eb54daeae06b04a800a7da78df4e0c3",
       "through": 5,
       "changes": null
-    }
+    },
+    "handoffs": [
+      {
+        "milestone": 1,
+        "run": 50273044816,
+        "parent": "511a8de127fe537bb487033ec6a7e3b33e1185de",
+        "outcome": "PASSED",
+        "receipt": "c4f7f52fe079619d79fbe07994a26f0a510ad04be2d0261bd34507d5bb45b79b",
+        "stage": 1
+      }
+    ]
   }
 }
