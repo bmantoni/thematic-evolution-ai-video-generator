@@ -475,3 +475,7 @@ Run 44 recovered answers 1 through 3 via the interpreter. Run 45 rejected a 2,26
 ## 2026-12-18 | Planning from recorded answers
 
 Run 46 preserved the complete owner reply and linked it to questions 4 through 6. The old review process immediately asked for cost limits and future receipts. AE 8336ccd can reconsider the project checkout together with both replies, propose estimates and identify human handoffs. The installer upgraded both standard callers. The task draft remains separate from this integration change.
+
+### 2026-12-18 · Recovering the second worker
+
+Run 48 published resolution handling, then stopped when the input-validation worker flagged an implementation choice. All three configured checks passed but the suite missed the new resolution tests. Adoption now includes an additional project check for editable test modules. Recovery must keep milestone 1 and recheck the approved draft before spending another slot.
