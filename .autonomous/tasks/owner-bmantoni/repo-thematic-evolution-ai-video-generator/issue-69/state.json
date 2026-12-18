@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "ee81b06de678637aefa6e8c55a8d526d36b0bf94ea3c4cc6a4ba40b9345e7b2c",
+  "checksum": "d57897f0d25e547a27ee81be3accdfb29c653cdcbb0d4b84b75a8bddb687da72",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -471,6 +471,30 @@
         "stage": 3
       },
       "next": "Check authorization and budget for milestone 4."
+    },
+    {
+      "at": "2026-12-18T10:42:32.568963+00:00",
+      "action": "fail",
+      "data": {
+        "milestone": 4,
+        "run": 50276319348,
+        "parent": "f81b06c7959a33ba418bffb154396183d58328b7",
+        "outcome": "FAILED",
+        "receipt": "f071eb2703a9aaa17c5d2e0a50a30d438b69976c48a4333a05eb3fdb9f2fc0d9",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 15,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 8
+          }
+        },
+        "stage": 4
+      },
+      "next": "Inspect the failure receipt. No automatic retry."
     }
   ],
   "state": {
@@ -488,7 +512,7 @@
       "After explicit owner approval only, compare a baseline and a higher resolution using the same short creative inputs. Record runtime, seconds per frame, peak GPU memory if available, cost, output checks and private review links. Stop at the agreed bounds without automatic paid retries.",
       "Document operation, limits, AE planning and execution handoffs. Obtain visual acceptance before closing."
     ],
-    "status": "IMPLEMENTING",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Add portable storyboard resolution and preserve legacy starter fitting — Depends on none. Check: Test omitted resolution against existing RGB conversion, flooring and centered Lanczos fitting. Require positive integer dimensions divisible by 16, exact aspect agreement, Lanczos downscaling and explicit warned upscaling. Verify native 1536×864 and downscaled 1024×576 pixels. Risk: Changing implicit fitting could alter validated compositions. Explicit sizing must reject mismatches without silently cropping or rounding. Review: review Scope: chain_flux.py, storyboard_resolution.py, tests/test_storyboard_resolution.py, README.md Evidence: chain_flux.py, tests/test_checkpoint_resume.py, .engineering/verification.json, AGENTS.md Questions: none Capabilities: edit, test",
@@ -531,7 +555,12 @@
         "title": "Cover legacy and larger render timing with offline regression tests — Depends on 3. Check: Use synthetic images and simulated inference for unchanged legacy boards and both experiment sizes. Check invalid settings, changed files, generated dimensions and 30 seconds at 4 to 24 FPS. Decode H.264 fixtures and verify dimensions, frame count, cadence and duration where FFmpeg is available. Risk: Standard AE checks are dependency-free. Compilation and timing checks alone cannot establish successful Pillow processing or H.264 decoding. Review: review Scope: tests/test_offline_render.py, tests/test_recursive_preview.py, tests/test_storyboard_timing.py, tests/test_offline_inputs.py, tests/test_offline_resolution.py Evidence: .engineering/checks.py, tests/test_recursive_preview.py, tests/test_storyboard_timing.py, tools/verify_proof_video.py Questions: none Capabilities: edit, test",
         "criterion": 5,
         "status": "PLANNED",
-        "evidence": []
+        "evidence": [
+          {
+            "action": "fail",
+            "detail": "FAILED · verification/4-50276319348.json"
+          }
+        ]
       },
       {
         "title": "Document portable sizing, bundle preparation and experiment assumptions — Depends on 4. Check: Check examples against validation fixtures and existing demo behavior. Explain optional resolution, timing, upscaling warnings, private manifest preparation and unsupported features. Record verified offline outcomes and distinguish proposed Modal integration from available behavior. Risk: Documentation could imply live support prematurely. AGENTS.md requires accurate shared state and verified journal entries. Review: review Scope: README.md, docs/storyboards.md, docs/rendering.md, docs/project-context.md, docs/development-journal.md Evidence: AGENTS.md, README.md, docs/project-context.md, .engineering/verification.json Questions: none Capabilities: edit, test",
@@ -639,22 +668,22 @@
       7837228133,
       7837691187
     ],
-    "pending": null,
-    "suspended": null,
+    "pending": "Inspect verification failure. No retry.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 28,
-    "activity": "verify",
-    "updated": "2026-12-18T10:38:25.362122+00:00",
-    "next": "Check authorization and budget for milestone 4.",
+    "revision": 29,
+    "activity": "fail",
+    "updated": "2026-12-18T10:42:32.568963+00:00",
+    "next": "Inspect the failure receipt. No automatic retry.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 16,
+      "remaining": 15,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 7
+        "execution": 8
       }
     },
     "dialogue": [
@@ -732,6 +761,14 @@
         "outcome": "PASSED",
         "receipt": "9bb498decc22aaccb097777230a26c115e1ec617b1b0ba3b73b588d5b38998d5",
         "stage": 3
+      },
+      {
+        "milestone": 4,
+        "run": 50276319348,
+        "parent": "f81b06c7959a33ba418bffb154396183d58328b7",
+        "outcome": "FAILED",
+        "receipt": "f071eb2703a9aaa17c5d2e0a50a30d438b69976c48a4333a05eb3fdb9f2fc0d9",
+        "stage": 4
       }
     ],
     "failures": [
