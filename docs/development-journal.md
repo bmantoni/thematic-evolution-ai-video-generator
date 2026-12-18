@@ -466,4 +466,4 @@ The AE callers matched the examples at fb7552e. They are copied and pinned, so m
 
 ## 2026-12-18 | Issue #69 owner review
 
-Engineering intake run 18 turned the owner label into a 15-milestone draft on PR #72. Review run 43 reserved a steering slot but stopped before inference because the credential was unavailable. The controller saved an unanswered clarification. The paired AE upgrade passed drift checks. Offline recovery matched the original reply to the signed checkpoint and recorded questions 1 through 3 in memory. Live recovery remains pending. No render or implementation was started.
+Engineering intake run 18 turned the owner label into a 15-milestone draft on PR #72. Review run 43 reserved a steering slot but stopped before inference because the credential was unavailable. The controller saved an unanswered clarification. The paired AE upgrade passed drift checks. We replaced an early numbered-list shortcut with a budgeted retry through the normal model. This allows partial answers and prose without imposing a format. Live recovery remains pending. No render or implementation was started.
