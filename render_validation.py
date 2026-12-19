@@ -188,15 +188,16 @@ def _event(event, references, limits):
     if reference is not None and (
             not isinstance(reference, str) or reference == 'random' or reference not in references):
         raise ValueError('reference_image must name a declared private reference or be null')
-    return reference
 
 
-def _effective_sampling(events, generated, fps, limits, adaptive):
+def _effective_sampling(events, generated, fps, limits, adaptive, references):
     # Resolve the trusted engine workflow independently of the bundle and cwd.
     workflow_path = Path(__file__).resolve().with_name('flux-fp16-image-to-image.json')
     workflow = json.loads(workflow_path.read_text(encoding='utf-8'))
     trigger_frame = 0
-    state = {'denoise': workflow['56:52']['inputs']['denoise'],
+    used = set()
+    state = {'reference_image': None,
+             'denoise': workflow['56:52']['inputs']['denoise'],
              'steps': workflow['56:52']['inputs']['steps'],
              'prompt': workflow['56:51']['inputs']['text']}
     ordered = sorted(events, key=lambda event: event['seconds'])
@@ -210,12 +211,17 @@ def _effective_sampling(events, generated, fps, limits, adaptive):
                 if key in event:
                     state[key] = event[key]
             index += 1
-        _event(state, {}, limits)
+        _event(state, references, limits)
+        # Like the renderer, use the final selection after all events due on this frame.
+        if state['reference_image'] is not None:
+            used.add(state['reference_image'])
         denoise = effective_denoise(state['denoise'], (frame - trigger_frame) / fps, adaptive)
         # KSampler builds a longer schedule before selecting the requested tail.
         # Check before division so even a subnormal value fails safely.
         if denoise <= 0 or state['steps'] > limits.max_schedule_steps * denoise:
             raise ValueError(f'Effective denoise exceeds schedule limit at frame {frame}')
+    if used != set(references):
+        raise ValueError('Every declared reference must be selected on a generated frame')
 
 
 def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
@@ -244,7 +250,6 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     timeline = board.get('timeline', [])
     if not isinstance(timeline, list) or len(timeline) > limits.max_timeline_entries:
         raise ValueError('Invalid or excessive timeline')
-    used = set()
     for entry in timeline:
         _object(entry, EVENT_KEYS, 'timeline entry')
         if not unified and ('seconds' not in entry or {'bar', 'beat'} & entry.keys()):
@@ -253,11 +258,7 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
             _range(entry['bar'], 1, 1_000_000, 'bar', integer=True)
         if not set(entry) - {'seconds', 'bar', 'beat'}:
             raise ValueError('Timeline entry requires generation settings')
-        reference = _event(entry, references, limits)
-        if reference is not None:
-            used.add(reference)
-    if used != set(references):
-        raise ValueError('Every declared reference must occur in the timeline')
+        _event(entry, references, limits)
     if 'reference_seed' in board:
         _range(board['reference_seed'], 0, 2**64 - 1, 'reference_seed', integer=True)
     if 'adaptive_denoise' in board:
@@ -290,7 +291,7 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     generated = generation_count(fps, duration, board)
     if not 1 <= generated <= limits.max_generated_frames:
         raise ValueError('Generated frame limit exceeded')
-    _effective_sampling(events, generated, fps, limits, adaptive_config(board))
+    _effective_sampling(events, generated, fps, limits, adaptive_config(board), references)
     # RIFE rounds the duration of the actual generated sequence, which can
     # exceed the requested duration by almost one generation interval.
     exact_output = Fraction(generated * output_fps, 1) / rate
