@@ -24,6 +24,13 @@ def stabilize(generated, transformed, reference, blend, coherence):
         return channel.point(lut)
     return Image.merge("YCbCr",(y,match(cb,rb),match(cr,rr))).convert("RGB")
 
+def generation_count(fps, duration):
+    """Ceil the decimal product once, without intermediate float rounding."""
+    fps, duration = Fraction(str(fps)), Fraction(str(duration))
+    n = math.ceil(fps * duration)
+    return n
+
+
 def adaptive_config(storyboard):
     raw = storyboard.get('adaptive_denoise', {})
     if not isinstance(raw, dict): raise ValueError('adaptive_denoise must be an object')
@@ -146,9 +153,10 @@ def main():
     if not isinstance(enabled, bool): raise ValueError('interpolation.enabled must be boolean')
     enabled = enabled and not a.skip_interpolation
     interp_script=pathlib.Path(__file__).resolve().with_name('interpolate_frames.py')
+    n = generation_count(fps, duration)
     interp_args=[]
     if enabled:
-        if outfps<=fps or math.ceil(fps*duration)<2: raise ValueError('Interpolation requires at least two frames and output_fps > generation_fps')
+        if outfps<=fps or n<2: raise ValueError('Interpolation requires at least two frames and output_fps > generation_fps')
         crf=interpolation.get('crf',17)
         if type(crf) is not int or not 0<=crf<=51: raise ValueError('interpolation.crf must be an integer from 0 to 51')
         model=interpolation.get('model','rife-v4')
@@ -161,7 +169,7 @@ def main():
             rife=pathlib.Path(rife).resolve()
             if not rife.is_file() or not (rife.parent/model).is_dir() or not shutil.which('ffmpeg'): raise RuntimeError('RIFE executable, model directory or FFmpeg missing')
         if rife: interp_args+=['--rife',str(pathlib.Path(rife).resolve())]
-    n=math.ceil(fps*duration); events=sorted(generation_timeline,key=lambda e:e['seconds']); state=dict(prompt=prompt,denoise=sampler['denoise'],zoom=1.015,rotation=0,pan_x=0.0,pan_y=0.0,seed=sampler['seed'],seed_mode="fixed",color_coherence=0.0,feedback_blend=1.0,steps=sampler["steps"],cfg=sampler["cfg"],sampler_name=sampler["sampler_name"],scheduler=sampler["scheduler"]); idx=0
+    events=sorted(generation_timeline,key=lambda e:e['seconds']); state=dict(prompt=prompt,denoise=sampler['denoise'],zoom=1.015,rotation=0,pan_x=0.0,pan_y=0.0,seed=sampler['seed'],seed_mode="fixed",color_coherence=0.0,feedback_blend=1.0,steps=sampler["steps"],cfg=sampler["cfg"],sampler_name=sampler["sampler_name"],scheduler=sampler["scheduler"]); idx=0
     if a.modulate:
         if modulation is None or not modulation.get('enabled', True):
             p.error('--modulate requires a unified storyboard with enabled music')

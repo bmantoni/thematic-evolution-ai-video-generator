@@ -1,6 +1,7 @@
 """Exercise private input pinning with the experiment's timing and sizes."""
 import io
 import json
+import os
 import unittest
 
 from PIL import Image
@@ -8,6 +9,7 @@ from PIL import Image
 from tests import test_render_inputs as fixtures
 
 
+@unittest.skipUnless(hasattr(os, 'O_NOFOLLOW'), 'Requires Linux-style directory access')
 class OfflineInputTests(unittest.TestCase):
     setUp = fixtures.PrivateBundleTests.setUp
     write_bundle = fixtures.PrivateBundleTests.write_bundle
