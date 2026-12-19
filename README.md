@@ -591,13 +591,20 @@ For a free planning credential check, manually run **Engineering intake** on mai
 
 Review the proposed files, independent checks and limits. Reply on the draft with a new top-level owner comment. For example, “Let's do the first two milestones” can start paid work immediately. “Pause” and “Yes, continue” control approved work. Free-form answers and lists use the same interpreter. A manual retry consumes one steering slot. Even a partial answer can trigger one additional replanning slot before approval. Use **reconsider** on a paused draft with recorded answers to spend one planning slot directly. Check the recommendations and human handoffs before approving any work. Each worker reserves one slot. Keep the original issue open, unchanged and labeled. Inspect the tracker and ledger after an interruption. Never blindly retry a paid attempt.
 
-[Verification policy](.engineering/verification.json) allows exact paths only. The controller runs [offline checks](.engineering/checks.py) before publishing edits. These cover syntax, baseline timing, input integrity and release regressions. Put dependency-free regression tests in allowed `tests/test_offline_*.py` paths. Run the full suite separately before merge. New paths and changes to workflows, privileged tools or deployment code require independent review. Resolve policy gaps before approving the first worker. A main revision change can stop continuation.
+The [verification policy](.engineering/verification.json) sets a repository-wide ceiling on file edits. A worker also needs a separate approved task covering those exact files. [Release and Modal coverage](docs/project-context.md#release-and-modal-verification) includes offline packaging, release, private-input and simulated worker tests. The owner manages GitHub workflows separately. Neither a policy change nor a passing test permits deployment, spending or merge.
+
+Before merging release work, run the full suite on a machine with Git, Pillow, NumPy, OpenCV, FFmpeg and FFprobe. The registry concurrency test uses disposable local repositories. It requires a Git executable and runs separately if the offline image lacks one.
+
+```sh
+python -B -m unittest discover -s tests -t .
+python -B -m unittest tests.test_engine_releases.Releases.test_real_git_concurrent_publish_and_stale_candidate
+```
 
 ### Project operation for the offline preview
 
-[Project operation](.github/workflows/project-operation.yml) supports only `check-recursive-preview`. It uses the fixed public baseline with simulated generation and FFmpeg, stores a small JSON report for up to seven days and independently repeats the check on a fresh runner. No private inputs, live models, provider credentials or release changes are involved. Normal GitHub usage charges can apply.
+[Project operation](.github/workflows/project-operation.yml) supports `check-recursive-preview`. It uses the public baseline with simulated generation and FFmpeg. An independent runner checks the JSON report. The artifact is retained for seven days. No private inputs, provider credentials or GPU are needed.
 
-After a reviewed task checkpoint is on main, follow the [owner preview and approval procedure](https://github.com/bmantoni/autonomous-engineering/blob/4d0adda1e1e11afd77543052e41105e55840e89f/OPERATIONS.md#preview-and-authorize). Use parameters `{}` and a Unix expiry within 24 hours. Confirm the revision, one runner unit, 120-second execution bound and zero provider cost before approving the digest. Inspect the receipt before any recovery. One claim per issue and operation is allowed. The [Modal workflows](deploy/proof/releases.md) retain their separate approvals. This check does not establish live GPU behavior or creative acceptance.
+For a verified draft at the operation boundary, enter the exact draft SHA in **Project operation** on main. Leave the candidate blank only for a task on main. Follow the [owner preview and approval procedure](https://github.com/bmantoni/autonomous-engineering/blob/f5f0c81feb1672b75f0d781d5e9f65f7807aa50b/OPERATIONS.md). Use parameters `{}` and a Unix expiry within 24 hours. Confirm both revisions, one unit, 120 seconds and zero provider cost before approving the digest. One candidate claim is allowed per issue, operation and revision pair. Inspect the receipt before recovery. [Modal workflows](deploy/proof/releases.md) retain separate approvals.
 
 ## Offline recursive preview check
 

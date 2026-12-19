@@ -24,7 +24,15 @@ class Adoption(unittest.TestCase):
 
     def test_verification_policy(self):
         policy = json.loads((CONFIG / "verification.json").read_bytes())
-        self.assertFalse(any(path.startswith((".", "deploy/", "tools/")) for path in policy["editable"]))
+        controlled = {path for path in policy["editable"] if path.startswith((".", "deploy/", "tools/"))}
+        self.assertEqual(controlled, {
+            "deploy/proof/Dockerfile", "deploy/proof/README.md", "deploy/proof/releases.md",
+            "deploy/proof/render_job.py", "tools/engine_registry.py", "tools/engine_release.py",
+            "tools/private_inputs.py", "tools/private_render.py", "tools/stage_proof_image.py",
+            "tools/verify_proof_video.py",
+        })
+        self.assertTrue({"tests/test_engine_releases.py", "tests/test_private_inputs.py",
+                         "tests/test_private_render.py", "tests/test_proof_image.py"} <= set(policy["editable"]))
         self.assertNotIn("AGENTS.md", policy["editable"])
         for check in policy["checks"]:
             with self.subTest(check=check["name"]):
@@ -39,6 +47,44 @@ class Adoption(unittest.TestCase):
                                             cwd=ROOT, capture_output=True, text=True, timeout=240 if check.get("profile") else 60)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, check["stdout"])
+
+    def test_release_checks_require_coverage(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            tests = root / "tests"
+            tests.mkdir()
+            (tests / "__init__.py").touch()
+            release = tests / "test_engine_releases.py"
+            script = (CONFIG / "editable_tests.py").read_text()
+            code = ("import sys, shutil\nsys.path.insert(0, '.')\n"
+                    "shutil.which=lambda name: None if name == 'git' else name\n"
+                    "EDITABLE=['tests/test_engine_releases.py','tests/test_private_inputs.py']\n" + script)
+
+            def run(expected, status=1):
+                result = subprocess.run([sys.executable, "-I", "-B", "-c", code], cwd=root,
+                                        capture_output=True, text=True, timeout=15)
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(result.stdout.strip(), expected)
+
+            run("AE_TEST missing tests.test_engine_releases")
+            release.write_text("import unittest\nclass Releases(unittest.TestCase):\n"
+                               "    def test_workflow_permissions(self): pass\n")
+            run("AE_TEST incomplete tests.test_engine_releases")
+            with release.open("a") as stream:
+                stream.write("    def test_real_git_concurrent_publish_and_stale_candidate(self): self.fail()\n"
+                             "    def test_interrupted_generation_resumes_with_old_binding_after_promotion(self): pass\n"
+                             "    def test_redux_observes_actual_uploads_prompts_and_corrected_frames(self): pass\n")
+            run("editable-tests-ok", 0)
+            (root / "tools").mkdir()
+            (root / "tools/private_inputs.py").touch()
+            run("AE_TEST missing tests.test_private_inputs")
+            (tests / "test_private_inputs.py").touch()
+            run("AE_TEST empty tests.test_private_inputs")
+            with release.open("a") as stream:
+                stream.write("    def test_new_case(self): self.fail()\n")
+            (tests / "test_private_inputs.py").write_text(
+                "import unittest\nclass Inputs(unittest.TestCase):\n    def test_ok(self): pass\n")
+            run("AE_TEST failure tests.test_engine_releases.Releases.test_new_case AssertionError L7")
 
     def test_no_skips_even_when_all_other_tests_pass(self):
         with tempfile.TemporaryDirectory() as scratch:
