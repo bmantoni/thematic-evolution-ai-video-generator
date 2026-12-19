@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "57a856d4fd64ce8fcc76c4850c848a20846cb27eda21ed8ecb401f93771493eb",
+  "checksum": "36793ff7d251d472ce01163f74e753894f27a94b368e63a83278050714183cda",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -609,6 +609,33 @@
         "stage": 5
       },
       "next": "Owner review required before additional work."
+    },
+    {
+      "at": "2026-12-19T11:16:33.244722+00:00",
+      "action": "fail",
+      "data": {
+        "milestone": 5,
+        "run": 50479445187,
+        "parent": "5f74cb31a47d5b2cfe6f12eed0e2b84132bcccc8",
+        "outcome": "FAILED",
+        "receipt": "b3fec6649c3a618a601db3b62c3e2d535bf50a4ecc1e71e2ff92ff9ed6629e69",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 7,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 13,
+            "review": 3
+          }
+        },
+        "cycle": 2,
+        "repair": 7865946263,
+        "stage": 5
+      },
+      "next": "Inspect the failure receipt. No automatic retry."
     }
   ],
   "state": {
@@ -626,7 +653,7 @@
       "After explicit owner approval only, compare a baseline and a higher resolution using the same short creative inputs. Record runtime, seconds per frame, peak GPU memory if available, cost, output checks and private review links. Stop at the agreed bounds without automatic paid retries.",
       "Document operation, limits, AE planning and execution handoffs. Obtain visual acceptance before closing."
     ],
-    "status": "WAITING_FOR_INPUT",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Add portable storyboard resolution and preserve legacy starter fitting — Depends on none. Check: Test omitted resolution against existing RGB conversion, flooring and centered Lanczos fitting. Require positive integer dimensions divisible by 16, exact aspect agreement, Lanczos downscaling and explicit warned upscaling. Verify native 1536×864 and downscaled 1024×576 pixels. Risk: Changing implicit fitting could alter validated compositions. Explicit sizing must reject mismatches without silently cropping or rounding. Review: review Scope: chain_flux.py, storyboard_resolution.py, tests/test_storyboard_resolution.py, README.md Evidence: chain_flux.py, tests/test_checkpoint_resume.py, .engineering/verification.json, AGENTS.md Questions: none Capabilities: edit, test",
@@ -797,23 +824,23 @@
       7837691187,
       7838421795
     ],
-    "pending": "Approved milestones complete. Owner review required.",
+    "pending": "Inspect failed correction. No automatic retry.",
     "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 34,
-    "activity": "verify",
-    "updated": "2026-12-19T11:08:42.033362+00:00",
-    "next": "Owner review required before additional work.",
+    "revision": 35,
+    "activity": "fail",
+    "updated": "2026-12-19T11:16:33.244722+00:00",
+    "next": "Inspect the failure receipt. No automatic retry.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 9,
+      "remaining": 7,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 12,
-        "review": 2
+        "execution": 13,
+        "review": 3
       }
     },
     "dialogue": [
@@ -953,6 +980,16 @@
         "receipt": "0039f9075845e93e5cb172094782dba04740c12bd02a21a9ce2368a790a1045d",
         "cycle": 1,
         "repair": 7865603975,
+        "stage": 5
+      },
+      {
+        "milestone": 5,
+        "run": 50479445187,
+        "parent": "5f74cb31a47d5b2cfe6f12eed0e2b84132bcccc8",
+        "outcome": "FAILED",
+        "receipt": "b3fec6649c3a618a601db3b62c3e2d535bf50a4ecc1e71e2ff92ff9ed6629e69",
+        "cycle": 2,
+        "repair": 7865946263,
         "stage": 5
       }
     ]

@@ -1,20 +1,22 @@
 # bmantoni/thematic-evolution-ai-video-generator #69
 
-**WAITING_FOR_INPUT** · Revision 34 · 2026-12-19T11:08:42.033362+00:00
+**BLOCKED** · Revision 35 · 2026-12-19T11:16:33.244722+00:00
 
 Branch task/issue-69 · PR 72
 
-Latest activity — verify
+Latest activity — fail
 
-Next — Owner review required before additional work.
+Next — Inspect the failure receipt. No automatic retry.
 
-Attention — Approved milestones complete. Owner review required.
+Attention — Inspect failed correction. No automatic retry.
 
 Review correction 7865306576 · PASSED · verification/5-50476844517.json
 
 Review correction 7865603975 · PASSED · verification/5-50479445187-pass1.json
 
-Autonomy budget — 9 of 30 calls remaining · Planning 2 · Steering 4 · Replanning 1 · Execution 12 · Review 2 · Expires 2026-12-22 17:00 UTC (at checkpoint)
+Review correction 7865946263 · FAILED · verification/5-50479445187-pass2.json
+
+Autonomy budget — 7 of 30 calls remaining · Planning 2 · Steering 4 · Replanning 1 · Execution 13 · Review 3 · Expires 2026-12-22 17:00 UTC (at checkpoint)
 
 ## Original request
 

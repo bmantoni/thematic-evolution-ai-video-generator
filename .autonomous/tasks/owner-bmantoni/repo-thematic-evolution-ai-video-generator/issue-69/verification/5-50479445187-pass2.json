@@ -1,0 +1,72 @@
+{
+  "report": {
+    "outcome": "FAILED",
+    "request": "73e517057b37765ada49dfcf47347b21666ce529cf042bb1c1096d031d617a5c",
+    "policy": "592ca59e2ea17ece5cd53ea7734c73db6be27840628b3fba8ef4768025f382d9",
+    "handoff": "4a9a323a035fd12bde80f2c595e8bf8c326de9970bbae11b2c7a6b147a164fe4",
+    "files": {
+      "chain_flux.py": "20049127f8982a5c22459126372a2a82d3fce1c4e0baa0b18b77f62300a28728",
+      "checkpoint_store.py": "cfb5429c3ac799a6054751e89dc949f9470ae7f91578653c87331c70a8b4c10e",
+      "render_validation.py": "0e1903e88e177efae5d24fa285af3c60062522af988d19f62d8ad690d79f30ea",
+      "tests/test_render_validation.py": "822f3aed2a0722def79e7ffae4bf5c4e2357323d16dba9a8045d69d40b4fc70f",
+      "tests/test_checkpoint_resume.py": "c3d02db793e35cd4e2c9245e0b44d132298a64cd934b71a6f684b083678a0b84",
+      "tests/test_offline_render.py": "67f89b14bc4b0b3ac0cfeae2994ad985c51e169c6a06800ed1cb0b7e9400ef90",
+      "README.md": "93a33a60840f91bf72356ed53d7cb14f0823471731595f1843441c5285cf14f4"
+    },
+    "blocked": false,
+    "blockers": [],
+    "image": "python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217",
+    "checks": [
+      {
+        "name": "sources",
+        "status": "passed"
+      },
+      {
+        "name": "timing",
+        "status": "passed"
+      },
+      {
+        "name": "regression",
+        "status": "passed"
+      },
+      {
+        "name": "editable-tests",
+        "status": "nonzero-exit",
+        "diagnostics": [
+          "error tests.test_offline_render.OfflineRenderTests.test_enabled_board_automatically_interpolates_and_decodes"
+        ]
+      }
+    ]
+  },
+  "scope": {
+    "pr": 72,
+    "proposal": "9a0940b70eb54daeae06b04a800a7da78df4e0c3",
+    "comment": 7837228133,
+    "through": 5,
+    "milestone": 5,
+    "stage": 5,
+    "repair": 7865946263,
+    "cycle": 2,
+    "issue": 69,
+    "head": "5f74cb31a47d5b2cfe6f12eed0e2b84132bcccc8",
+    "purpose": "execution",
+    "run": 50479445187,
+    "attempt": 1,
+    "limit": 30,
+    "expires": 1797958800
+  },
+  "ledger": "cc31e6334a5aec211649f5aea3fe94c86a7eac1b",
+  "policy_revision": "bf0c71e7f5cc9c79142162908f8900271ada5af4",
+  "usage": {
+    "expires": 1797958800,
+    "limit": 30,
+    "remaining": 7,
+    "counts": {
+      "planning": 2,
+      "steering": 4,
+      "replanning": 1,
+      "execution": 13,
+      "review": 3
+    }
+  }
+}
