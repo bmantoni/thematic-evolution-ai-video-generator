@@ -24,11 +24,30 @@ def stabilize(generated, transformed, reference, blend, coherence):
         return channel.point(lut)
     return Image.merge("YCbCr",(y,match(cb,rb),match(cr,rr))).convert("RGB")
 
-def generation_count(fps, duration):
-    """Ceil the decimal product once, without intermediate float rounding."""
-    fps, duration = Fraction(str(fps)), Fraction(str(duration))
+def generation_count(fps, duration, board):
+    """Count from the validated board before the clock rounds musical seconds."""
+    fps = Fraction(str(fps))
+    if is_unified(board) and 'duration_bars' in board:
+        music = board['music']
+        beats = Fraction(str(board['duration_bars'])) * music.get('beats_per_bar', 4)
+        duration = beats * 60 / Fraction(str(music['bpm']))
+    else:
+        duration = Fraction(str(duration))
     n = math.ceil(fps * duration)
     return n
+
+
+def resume_count(out, fps, duration, current):
+    # Past releases used either float multiplication or decimalized clock seconds.
+    # The archived length only selects a calculation. Rebuild the full plan and
+    # check both its signature and the archived bytes under the normal run lock.
+    historical = {math.ceil(fps * duration),
+                  math.ceil(Fraction(str(fps)) * Fraction(str(duration)))}
+    if historical != {current} and (out / 'plan.json').is_file():
+        archived = json.loads((out / 'plan.json').read_text(encoding='utf-8'))
+        if isinstance(archived, list) and len(archived) in historical:
+            return len(archived)
+    return current
 
 
 def adaptive_config(storyboard):
@@ -153,7 +172,9 @@ def main():
     if not isinstance(enabled, bool): raise ValueError('interpolation.enabled must be boolean')
     enabled = enabled and not a.skip_interpolation
     interp_script=pathlib.Path(__file__).resolve().with_name('interpolate_frames.py')
-    n = generation_count(fps, duration)
+    n = generation_count(fps, duration, s)
+    if a.resume:
+        n = resume_count(out, fps, duration, n)
     interp_args=[]
     if enabled:
         if outfps<=fps or n<2: raise ValueError('Interpolation requires at least two frames and output_fps > generation_fps')
