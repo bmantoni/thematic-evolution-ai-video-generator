@@ -9,7 +9,7 @@ import warnings
 
 from PIL import Image
 
-from chain_flux import adaptive_config, camera_easing_seconds
+from chain_flux import adaptive_config, camera_easing_seconds, effective_denoise, generation_count
 from render_settings import DEFAULT_LIMITS
 from storyboard_resolution import fit_starter, parse_resolution
 from storyboard_timing import generation_due, is_unified, number, split_storyboard
@@ -191,22 +191,31 @@ def _event(event, references, limits):
     return reference
 
 
-def _effective_sampling(events, generated, fps, limits):
+def _effective_sampling(events, generated, fps, limits, adaptive):
     # Resolve the trusted engine workflow independently of the bundle and cwd.
     workflow_path = Path(__file__).resolve().with_name('flux-fp16-image-to-image.json')
     workflow = json.loads(workflow_path.read_text(encoding='utf-8'))
-    state = {'steps': workflow['56:52']['inputs']['steps'],
+    trigger_frame = 0
+    state = {'denoise': workflow['56:52']['inputs']['denoise'],
+             'steps': workflow['56:52']['inputs']['steps'],
              'prompt': workflow['56:51']['inputs']['text']}
     ordered = sorted(events, key=lambda event: event['seconds'])
     index = 0
     for frame in range(generated):
         while index < len(ordered) and generation_due(ordered[index]['seconds'], frame, fps):
             event = ordered[index]
+            if 'denoise' in event:
+                trigger_frame = frame
             for key in state:
                 if key in event:
                     state[key] = event[key]
             index += 1
         _event(state, {}, limits)
+        denoise = effective_denoise(state['denoise'], (frame - trigger_frame) / fps, adaptive)
+        # KSampler builds a longer schedule before selecting the requested tail.
+        # Check before division so even a subnormal value fails safely.
+        if denoise <= 0 or state['steps'] > limits.max_schedule_steps * denoise:
+            raise ValueError(f'Effective denoise exceeds schedule limit at frame {frame}')
 
 
 def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
@@ -257,7 +266,6 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
             'adaptive_denoise')
         for key in set(adaptive) - {'enabled'}:
             _range(adaptive[key], 0, 1000, key)
-        adaptive_config(board)
     if 'camera_easing' in board:
         easing = _object(board['camera_easing'], {'duration_seconds', 'duration_beats'},
                          'camera_easing')
@@ -279,10 +287,10 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
         raise ValueError('generation_fps must reduce to a fraction with both terms at most 1001000')
     output_fps = _range(board.get('output_fps', 24), 1, limits.max_output_fps,
                         'output_fps', integer=True)
-    generated = math.ceil(fps * duration)
+    generated = generation_count(fps, duration)
     if not 1 <= generated <= limits.max_generated_frames:
         raise ValueError('Generated frame limit exceeded')
-    _effective_sampling(events, generated, fps, limits)
+    _effective_sampling(events, generated, fps, limits, adaptive_config(board))
     # RIFE rounds the duration of the actual generated sequence, which can
     # exceed the requested duration by almost one generation interval.
     exact_output = Fraction(generated * output_fps, 1) / rate

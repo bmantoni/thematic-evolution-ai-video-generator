@@ -23,6 +23,27 @@ class PrivateRenderValidationTests(unittest.TestCase):
     def plan(self, **fields):
         return validate_storyboard({**self.board, **fields}, self.starter, {})
 
+    def test_decimal_generation_count_at_integer_boundary(self):
+        self.assertEqual(self.plan(duration=100, generation_fps=1.1, output_fps=2).generated_frames, 110)
+        self.assertEqual(self.plan(duration=100.01, generation_fps=1.1, output_fps=2).generated_frames, 111)
+
+    def test_schedule_checks_each_frame_and_inherited_steps(self):
+        for denoise in (0, 5e-324, .00999):
+            with self.subTest(denoise=denoise), self.assertRaisesRegex(ValueError, 'schedule'):
+                self.plan(timeline=[dict(seconds=0, steps=10, denoise=denoise)])
+        timeline = [dict(seconds=0, steps=10, denoise=.01)]
+        self.assertEqual(self.plan(timeline=timeline).generated_frames, 4)
+        with self.assertRaisesRegex(ValueError, 'schedule limit at frame 2'):
+            self.plan(timeline=timeline + [dict(seconds=.5, steps=11)])
+
+    def test_adaptive_schedule_rejects_decay_but_honors_retrigger(self):
+        adaptive = dict(enabled=True, baseline=0, decay_rate=20, hold_seconds=0)
+        timeline = [dict(seconds=0, denoise=1, steps=10)]
+        with self.assertRaisesRegex(ValueError, 'schedule limit at frame 1'):
+            self.plan(timeline=timeline, adaptive_denoise=adaptive)
+        self.plan(timeline=timeline + [dict(seconds=i/4, denoise=1) for i in range(1, 4)],
+                  adaptive_denoise=adaptive)
+
     def test_defaults_and_legacy_rounding(self):
         self.starter = image((79, 47))
         plan = self.plan()

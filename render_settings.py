@@ -18,6 +18,7 @@ class RenderLimits:
     max_timeline_entries: int = 512
     max_prompt_bytes: int = 4096
     max_steps: int = 50
+    max_schedule_steps: int = 1000
     max_generation_fps: int = 30
     max_output_fps: int = 60
     max_duration_seconds: int = 120

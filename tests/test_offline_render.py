@@ -78,7 +78,7 @@ class OfflineRenderTests(unittest.TestCase):
 
         def simulate(command, **kwargs):
             if command[0] != str(rife.resolve()):
-                self.assertEqual(Path(command[0]).name, 'ffmpeg')
+                self.assertIn(Path(command[0]).name.lower(), ('ffmpeg', 'ffmpeg.exe'))
                 # Bound CPU and memory independently of host core count.
                 command = [*command[:-1], '-threads', '2', '-preset', 'ultrafast',
                            '-loglevel', 'error', command[-1]]
@@ -92,7 +92,10 @@ class OfflineRenderTests(unittest.TestCase):
             calls.append(count)
             for index in range(count):
                 target = destination / f'{index + 1:08d}.png'
-                target.hardlink_to(inputs[index // 6])
+                if sys.platform == 'win32':
+                    shutil.copyfile(inputs[index // 6], target)
+                else:
+                    target.hardlink_to(inputs[index // 6])
             return subprocess.CompletedProcess(command, 0)
 
         args = ['interpolate_frames.py', str(output), '--rife', str(rife)]
@@ -168,7 +171,7 @@ class OfflineRenderTests(unittest.TestCase):
                     shutil.copyfile(frames[index // 3], destination / f'{index + 1:08d}.png')
                 calls.append('rife')
                 return subprocess.CompletedProcess(command, 0)
-            self.assertEqual(Path(command[0]).name, 'ffmpeg')
+            self.assertIn(Path(command[0]).name.lower(), ('ffmpeg', 'ffmpeg.exe'))
             if '-crf' in command:
                 self.assertEqual(command[command.index('-crf') + 1], '21')
                 self.assertEqual(command[command.index('-framerate') + 1], '12')
