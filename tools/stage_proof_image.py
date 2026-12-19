@@ -20,7 +20,7 @@ REDUX_ASSETS = {
     "references/iridescent_bubbles.jpg": "c29ae0f4ca05cd53865a5cc1fcb7d29874092a20f8f8541336643a191e8ad716",
 }
 RENDERER = ("precision_feedback.py", "redux_reference.py",
-            "chain_flux.py", "checkpoint_store.py", "storyboard_timing.py",
+            "chain_flux.py", "checkpoint_store.py", "storyboard_timing.py", "storyboard_resolution.py",
             "flux-fp16-image-to-image.json", "samples/seed1.png", *REDUX_ASSETS)
 STORYBOARD = "samples/storyboard_modal_proof.json"
 

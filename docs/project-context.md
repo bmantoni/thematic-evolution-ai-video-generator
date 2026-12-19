@@ -113,3 +113,7 @@ AE 66027ae replaces the previous skip exceptions. The current policy requires FF
 ### Operation decisions on draft PRs
 
 AE 6fa11e8 asks about the next registered operation after the approved edit milestones pass. The project catalog supplies the limits and checks. A PR reply can confirm the scope. The reviewed checkpoint still needs a separate merge and the exact operation needs owner approval through Project operation. The verification policy retains the prior main revision for existing signed handoffs.
+
+### Candidate integration checks
+
+The build context and Docker copy list must include every local top-level renderer import. The resolution module is identical to the one on draft #72, so either branch can build independently. Keep project operation controller checkouts aligned with the installed AE revision when upgrading.

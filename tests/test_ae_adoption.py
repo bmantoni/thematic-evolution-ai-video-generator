@@ -60,6 +60,9 @@ class Adoption(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/project-operation.yml").read_text()
         for value in ("secrets.", "PROVIDER_TOKEN", "environment:", "modal-token", "AUTONOMY_BUDGET"):
             self.assertNotIn(value, workflow)
+        revision = json.loads((CONFIG / "ae.json").read_bytes())["revision"]
+        self.assertEqual(workflow.count("repository: bmantoni/autonomous-engineering"),
+                         workflow.count("ref: " + revision))
         self.assertIn("OPERATION_MODE: local", workflow)
         self.assertIn("operations confirm", workflow)
         self.assertIn("ARTIFACT_SHA256", workflow)
