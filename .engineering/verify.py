@@ -25,6 +25,8 @@ def validate(work, raw):
                     width=1024, height=576, seconds=1, codec="h264", repeats=6)
     report = dict(revision=order["revision"], approval=work["approval"], run=work["run"],
                   result=dict(expected, storyboard_sha256=BOARD, starter_sha256=STARTER))
+    if "candidate_sha" in order:
+        report["candidate_sha"] = order["candidate_sha"]
     if raw != json.dumps(report, sort_keys=True).encode() or verify(json.loads(board)) != expected:
         raise ValueError("Preview verification failed")
     return dict(approval=work["approval"], run=work["run"], sha256=hashlib.sha256(raw).hexdigest(),

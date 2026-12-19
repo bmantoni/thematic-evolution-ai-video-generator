@@ -3,6 +3,11 @@ import json
 import os
 from pathlib import Path
 import sys
+import sysconfig
+
+tools = Path(sysconfig.get_path("purelib")) / "ffmpeg" / "binaries"
+if tools.is_dir():
+    os.environ["PATH"] = str(tools) + os.pathsep + os.environ["PATH"]
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -23,6 +28,9 @@ if __name__ == "__main__":
     work = json.loads(os.environ["WORK"])
     check_order(work)
     result = check_proof((ROOT / "samples/storyboard_modal_proof.json").read_bytes())
+    report = dict(revision=work["order"]["revision"], approval=work["approval"],
+                  run=work["run"], result=result)
+    if "candidate_sha" in work["order"]:
+        report["candidate_sha"] = work["order"]["candidate_sha"]
     with Path(os.environ["AE_RESULT"]).open("x", encoding="utf8") as stream:
-        json.dump(dict(revision=work["order"]["revision"], approval=work["approval"],
-                       run=work["run"], result=result), stream, sort_keys=True)
+        json.dump(report, stream, sort_keys=True)
