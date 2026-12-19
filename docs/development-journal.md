@@ -6,6 +6,10 @@
 
 The project adapters reproduced the public fixture with four simulated steps and 24 decoded H.264 frames at 1024×576. The verifier rejected a changed report. All 122 local tests passed with a shorter Windows temporary path and permission for the local Git concurrency test. The lightweight checks also passed without site packages. Hosted execution, artifact transfer, model behavior and live GPU results are still unverified for this adoption. No label was applied.
 
+### December 19 follow-up · Offline test diagnostics
+
+The second automated correction for issue #69 failed in a new interpolation test. Its temporary executable was incompatible with the offline sandbox. The original receipt did not capture the exception type. The trusted test runner now reports a bounded exception category and the test line when available. A local fixture verifies that paths and assertion data stay out of the public report.
+
 ## December 15, 2026 · From manual approval to optional standing planning
 
 [Draft #40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40) received a 15-milestone proposal after manual authorization. The updated caller can use an expiring allowance for subsequent owner-labeled issues. Cross-issue limits were tested locally in the framework. Live automatic planning remains unverified.
