@@ -1,6 +1,14 @@
 # Project context
 
-Snapshot: 2026-12-16. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details; consult [development journal](development-journal.md) for research history.
+Snapshot: 2026-12-18. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
+
+## Issue #69 · Portable sizing and private input preparation
+
+The local recursive renderer supports optional [storyboard resolution](storyboards.md). Omission retains the original centered fit. Explicit dimensions require aligned pixels and the original aspect ratio. Checkpoint recovery checks effective sizing. `render_inputs.validate_bundle` provides offline validation and a pinned in-memory snapshot under trusted `RenderLimits`. The initial effective pixel ceiling is 1,327,104.
+
+The accepted offline fixtures exercise 1024 × 576 and 1536 × 864 with 120 generated frames and 720 decoded frames at 24 FPS. Inference and interpolation are simulated. See [private render preparation](rendering.md) for manifest construction, limitations, planning estimates and owner handoffs.
+
+The released-engine workflow retains packaged inputs. Dedicated private Volumes, owner dispatch for custom bundles, hosted continuation pins, cleanup and live L40S comparisons remain proposed. No live result or visual acceptance is established by the offline checks.
 
 ## Objective
 

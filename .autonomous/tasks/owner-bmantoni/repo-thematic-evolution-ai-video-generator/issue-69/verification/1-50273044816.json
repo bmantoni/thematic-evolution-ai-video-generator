@@ -1,0 +1,58 @@
+{
+  "report": {
+    "outcome": "PASSED",
+    "request": "7ff5a0679a05b4f37e8364dec32dc31455c6d03ed3038fb1f057786aeec22990",
+    "policy": "ecddd39385de03f9b3dbd5ca1452b9e5f6b0166c3b7153afbf80efbb509028af",
+    "handoff": "21de493ce457a62b8191666e0cdcf59c96e542ce4e9e95d5e8b2a240abbd2259",
+    "files": {
+      "storyboard_resolution.py": "0da32018c474a45dfd7f8fc7a70e732e4b74f74b9aee2666bf15eef3605bf82f",
+      "chain_flux.py": "9c3e98a15ae5b8b82f40879a839e13f69c35913a4e941d51b443db637fdc8021",
+      "tests/test_storyboard_resolution.py": "ddfb739f41eabb6b21a197854bcca21ed227ec7dc622de89f1935dc5f9aae971",
+      "README.md": "57a45862507b80dff7e337654e6039a53623159f0f1de12845d6263cb04a71e7"
+    },
+    "blocked": false,
+    "image": "python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217",
+    "checks": [
+      {
+        "name": "sources",
+        "status": "passed"
+      },
+      {
+        "name": "timing",
+        "status": "passed"
+      },
+      {
+        "name": "regression",
+        "status": "passed"
+      }
+    ]
+  },
+  "scope": {
+    "pr": 72,
+    "proposal": "9a0940b70eb54daeae06b04a800a7da78df4e0c3",
+    "comment": 7837228133,
+    "through": 5,
+    "milestone": 1,
+    "stage": 1,
+    "issue": 69,
+    "head": "511a8de127fe537bb487033ec6a7e3b33e1185de",
+    "purpose": "execution",
+    "run": 50273044816,
+    "attempt": 1,
+    "limit": 30,
+    "expires": 1797958800
+  },
+  "ledger": "ade8b5ef94ee15fe06259e00812072967229ed24",
+  "policy_revision": "5e3a0bc221bdb7d2b2aa782135e9a165e0c10479",
+  "usage": {
+    "expires": 1797958800,
+    "limit": 30,
+    "remaining": 19,
+    "counts": {
+      "planning": 2,
+      "steering": 4,
+      "replanning": 1,
+      "execution": 4
+    }
+  }
+}

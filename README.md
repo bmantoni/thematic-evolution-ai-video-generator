@@ -110,6 +110,30 @@ python chain_flux.py --storyboard storyboard_unified_demo.json
 
 For a fresh checkout without the local demo starter, run `python chain_flux.py --storyboard storyboard_unified_demo.json --image samples/fibnacci-brigher-1.png`.
 
+#### Optional storyboard resolution
+
+Add a top-level `resolution` object alongside `start_image` to choose the starter dimensions in pixels. For example, merge these fields into your existing storyboard.
+
+```json
+{
+  "start_image": "samples/my-starter.png",
+  "resolution": {
+    "width": 1024,
+    "height": 576,
+    "allow_upscale": false
+  }
+}
+```
+
+- **Existing storyboards** can omit `resolution`. The renderer converts the starter to RGB, rounds each dimension down to a multiple of 16 and applies the original centered Lanczos fit. This can crop edges slightly.
+- **Explicit sizing** requires positive JSON integers for both dimensions, each divisible by 16. The requested aspect ratio must match the original image exactly, including when using `--image`. Invalid settings and aspect mismatches raise errors. Explicit sizing never rounds or crops.
+- **Native and smaller sizes** preserve native RGB pixels or use Lanczos downsampling. A 1536 × 864 starter can use `width` 1536 and `height` 864 unchanged, or the 1024 × 576 example above. Both are 16:9.
+- **Larger sizes** require `"allow_upscale": true` inside `resolution`. This optional boolean defaults to `false`. Upscaling uses Lanczos and emits a warning because enlarging the starter cannot recover missing detail.
+
+Use an engine version that supports `resolution`. The renderer keeps the effective dimensions through recursive generation and checks them during checkpoint recovery. Larger images can require more GPU memory and render time. A dry run validates the settings, while aspect ratio and upscaling checks require opening the starter. Private bundle preflight performs those checks offline.
+
+See [portable storyboard sizing and timing](docs/storyboards.md) for the two experiment sizes and [private render preparation](docs/rendering.md) for the manifest, resource limits and proposed Modal experiment. Custom private bundles currently have an offline validation API. The released-engine workflow still uses its packaged inputs.
+
 The demo enables adaptive denoise and RIFE interpolation. It writes generated frames and `unified_music_demo/interpolated_24fps.mp4`. Use a new output directory for another render, or pass `--skip-interpolation` to generate without RIFE.
 
 ### 2. Apply musical modulation (optional)
@@ -198,7 +222,12 @@ Repeat the original command with `--resume`, using the same output directory and
 python chain_flux.py --storyboard storyboard_unified_demo.json --output unified_music_demo --resume
 ```
 
-Keep `checkpoint.json`, the hidden `.checkpoint` directory, the archived workflow and plan, `starter.png`, and the generated frames together. V5 verifies the PNGs and their checksums, restores the last frame and active palette, then continues with the original per-frame seed, storyboard settings and effective denoise. Resume checks the workflow, effective plan, timing, adaptive denoise settings, server URL and starter source. The saved starter supplies the pixels on resume, and an available local starter is checked for changes. Use the same models and ComfyUI environment for visual continuity.
+Keep `checkpoint.json`, the hidden `.checkpoint` directory, `workflow.json`, `plan.json`, `starter.png` and the generated frames together. Check the `version` in `checkpoint.json` for additional requirements.
+
+- Version 2 runs also require `run_config.json`. If the starter was originally local, retain the exact original file at the same source path. A missing file or changed bytes prevent recovery, even if re-encoding preserved every pixel. Keep the original resolution setting, including whether it was omitted.
+- Historical version 1 runs can resume without `run_config.json` when `resolution` is omitted. An available local starter is checked against the saved pixels.
+
+The saved `starter.png` supplies the pixels during recovery. V5 verifies the PNGs and their checksums, restores the last frame and active palette, then continues with the original per-frame seed, storyboard settings and effective denoise. Resume checks the workflow, effective plan, timing, adaptive denoise settings, server URL and starter source. Use the same models and ComfyUI environment for visual continuity.
 
 To resume an existing checkpoint created before the root cleanup, use that run's archived storyboard and workflow so their original configuration remains available:
 
@@ -612,4 +641,4 @@ The isolated check uses the public fixture and simulated inference. It retains a
 
 After pushing to main, use [Deploy Engine](.github/workflows/deploy-engine.yml) to build and rehearse a reviewed revision. The preselected `candidate` target registers the verified release while keeping the current default. Use its release ID in a separate deployment to promote it. [Render with released engine](.github/workflows/render-engine.yml) pins the default or an explicit release before the four-frame proof starts. For the [four-frame Redux test](deploy/proof/releases.md#test-redux-and-luminance-coherence), use `redux:DIGEST` with the full V2 release ID. Use `pause:DIGEST` with a full release ID to save two verified frames. A retry or checkpoint resume uses the original release. Follow the [deployment and rollback guide](deploy/proof/releases.md) for authorization, limits and retention.
 
-The [Redux inventory guide](deploy/proof/releases.md#redux-inventory) covers the two additional weights. Preview the four-frame plan offline with `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run`. User-supplied storyboard and resolution support is tracked in [#69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69).
+The [Redux inventory guide](deploy/proof/releases.md#redux-inventory) covers the two additional weights. Preview the four-frame plan offline with `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run`. The local renderer supports optional storyboard resolution. Owner-dispatched private inputs on Modal are tracked in [#69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69). See [private render preparation](docs/rendering.md) before planning a hosted run.

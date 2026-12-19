@@ -1,0 +1,128 @@
+# Private render preparation
+
+## Available today
+
+The local renderer supports [portable sizing](storyboards.md). `render_inputs.validate_bundle` validates a data-only private bundle offline and returns an in-memory snapshot and render plan. It creates no output. The [released-engine workflow](../deploy/proof/README.md) continues to use its packaged inputs. There is no owner-dispatched private bundle workflow, upload command or cleanup command in this milestone.
+
+## Assemble a private bundle
+
+Work outside the repository in a private directory on your laptop. Keep credentials, executable code, model weights and generated outputs outside the bundle. Never attach private media, prompts, manifests or access tokens to public issues, commits or workflow logs.
+
+Create a separate directory for each variant. For the [example storyboard](storyboards.md#prepare-a-matched-pair), use this layout.
+
+```text
+baseline/
+  manifest.json
+  board.json
+  starter.png
+  refs/
+    one.png
+```
+
+1. Save the storyboard as UTF-8 JSON at the bundle root. Use `"start_image": "starter.png"` and the actual native starter. Use real PNG or JPEG images with matching file extensions. Each JPEG must end at its first image end marker. Concatenated images and trailing payloads are rejected.
+2. Declare each distinct timeline `reference_image` once in the manifest. Every declared reference must be selected for at least one generated frame. A selection after the last frame or one replaced or cleared before the frame is generated does not count. For a one-second board at 4 FPS the last generated frame is at 0.75 seconds. Use `[]` for a board without references and omit the unused `refs` directory. A null reference clears a reference selection.
+3. Use simple relative names with forward slashes. Each component starts with an ASCII letter or digit and may contain letters, digits, dots, underscores and hyphens. Avoid trailing dots. The maximum is four components, 96 characters per component and 240 characters overall. Absolute paths, traversal, links, duplicate names, extra directories and undeclared files are rejected. Remove incidental files such as thumbnail caches before validation.
+4. Calculate SHA-256 over the exact bytes of each payload after all edits. The inventory contains the board, starter and references. Exclude `manifest.json` itself. Use lowercase 64-character hexadecimal digests. JSON keys must be unique and numbers finite.
+
+The following optional Python example runs from the bundle directory after placing the three payload files. It uses exclusive creation so an existing manifest is preserved. Adjust the filenames together with the board when preparing other bundles.
+
+```python
+from hashlib import sha256
+import json
+from pathlib import Path
+
+board = 'board.json'
+starter = 'starter.png'
+references = ['refs/one.png']
+names = [board, starter, *references]
+manifest = {
+    'version': 1,
+    'storyboard': board,
+    'starter': starter,
+    'references': references,
+    'sha256': {name: sha256(Path(name).read_bytes()).hexdigest() for name in names},
+}
+with Path('manifest.json').open('x', encoding='utf-8') as target:
+    json.dump(manifest, target, indent=2, sort_keys=True)
+```
+
+Make a fresh `native/` bundle for the second resolution. Copy the unchanged media and change only the board's resolution before creating its manifest. Preserve both manifests privately. Even whitespace changes alter the board digest.
+
+## Validate locally
+
+Use a Linux environment with no-follow directory access and the project dependencies. From the project root, the following Python example assumes `~/private-renders/baseline` contains the bundle and `~/private-renders` is an existing trusted directory. The output path must be separate from the input tree and must not exist.
+
+```python
+from pathlib import Path
+from render_inputs import validate_bundle
+
+parent = Path.home() / 'private-renders'
+bundle = validate_bundle(parent / 'baseline', parent / 'baseline-output')
+plan = bundle.plan
+print(plan.width, plan.height, plan.generated_frames, plan.output_frames)
+```
+
+The baseline example should report `1024 576 120 720`. For the native bundle use `native` and `native-output` and expect `1536 864 120 720`. Validation checks the inventory, digests, image contents, sizing, timeline and resource bounds before any GPU work. It does not establish GPU capacity or model availability.
+
+Keep `bundle.manifest_sha256` in trusted private job state. Pass the original digest as `expected_manifest_sha256` on subsequent validation. A changed payload fails its hash check and a rewritten manifest fails the original pin. Use the returned snapshot bytes for consumption so later filesystem changes cannot alter validated inputs. A new manifest requires a new job decision.
+
+## Private preflight limits
+
+These defaults come from `render_settings.RenderLimits`. They apply to the private validation API. Trusted policy can change independently of the storyboard.
+
+| Resource | Maximum |
+| --- | ---: |
+| Effective image | 1,327,104 pixels, 4096 per side |
+| Source image | 16,777,216 pixels, 8192 per side, 16 MiB each |
+| Complete bundle | 64 MiB |
+| Manifest / storyboard | 32 KiB / 256 KiB |
+| References / timeline entries | 16 / 512 |
+| Effective sampler schedule | At most 1,000 steps before trimming. Effective denoise must stay positive and at least the requested steps divided by 1,000 on every generated frame, including after adaptive decay. |
+| Prompt / sampling steps | 4096 UTF-8 bytes / 50 steps per generated frame, including inherited workflow defaults |
+| Duration | 120 seconds |
+| Generation / output FPS | 30 / 60 |
+| Generated / output frames | 120 / 720 |
+| JSON depth / nodes | 16 / 8192 |
+
+Preflight and generation round the decimal product of FPS and duration up once. At 1.1 FPS for 100 seconds this produces exactly 110 frames. For musical lengths the count uses bars, beats per bar and BPM directly. Three four-beat bars at 150 BPM produce 24 frames at 5 FPS. On resume, a historical plan can retain its earlier rounding if the reconstructed plan and archived checkpoint still match. A new render always uses the exact calculation.
+
+Private preflight accepts fractional `generation_fps` values whose reduced decimal fraction has a numerator and denominator no larger than 1,001,000. For example, `2.4` becomes `12/5`. The renderer passes that exact rate to FFmpeg so preview timing matches preflight. Excess precision such as `4.000000001` is rejected for private inputs. Local boards outside this bound retain their previous FFmpeg parsing behavior. Preview frame counts round half frames upward, while interpolation uses nearest-even rounding.
+
+All limits apply simultaneously. At 4 generated FPS and 24 output FPS, 30 seconds already reaches both frame caps. A 31-second board at those rates is rejected. Native 1536 × 864 reaches the pixel ceiling exactly. Storyboards cannot raise the policy. Unsupported settings, arbitrary workflow graphs, custom interpolation model names, external file references and executable bundle contents are outside this interface. Local renderer options are not automatically valid private storyboard fields.
+
+## Proposed Modal delivery and retention
+
+A dedicated private input Volume would let the owner upload data from a laptop without rebuilding or publishing the engine. Use a separate private output Volume to prevent rendered files from entering the verified input inventory. Before adoption, confirm that workspace membership and Volume permissions restrict access to the owner. Keep authentication in the owner's local Modal configuration and protected execution environment.
+
+Recommended organization is `inputs/<opaque-bundle-id>/` on the input Volume and `jobs/<opaque-job-id>/` on the output Volume. Use a fresh ID for every changed bundle or job. Mount inputs read-only where supported, validate the snapshot and keep executable engine code in the selected release. Volume contents can change, so a directory name alone cannot pin a run.
+
+New local checkpoints pin the storyboard interpolation flag, model and CRF, using defaults of disabled, `rife-v4` and 17. Recovery compares these settings with the archived storyboard before repairing frames. `--skip-interpolation` defers execution without changing the storyboard identity. Older manifests without interpolation metadata use the archived storyboard when available. Historical version 1 checkpoints without either record cannot establish the original interpolation settings.
+
+Preview encoding rounds a half-frame upward. Interpolation uses nearest-even rounding and requires at least two generated frames and a higher output rate. A preview-only board can produce one output frame from a half-frame interval.
+
+The future dispatcher should freeze the release digest, model inventories, manifest and payload hashes, effective dimensions, timing and policy for the entire job, including continuations. Require a matching checkpoint and original pins on recovery. Preserve existing packaged targets and older releases. Do not silently switch to a newer release or retry a paid attempt.
+
+Retain inputs and outputs separately until the owner explicitly deletes them. A future cleanup tool should list the selected private Volume, exact ID and affected files, preview deletion and require explicit confirmation for that ID. Keep non-sensitive execution receipts indefinitely, separate from media. Exclude raw paths, prompts, private links and credentials from public evidence. Provide authenticated review access privately. Storage retention incurs costs beyond GPU runtime.
+
+## Proposed L40S comparison
+
+Use one L40S at a time and the same native 1536 × 864 starter, references, release, model inventories, prompts, seeds, sampling, camera and interpolation settings. Change only the storyboard resolution. Compare the 1024 × 576 Lanczos baseline with native 1536 × 864. Both use 120 recursive frames and 720 finished frames over 30 seconds at 24 FPS. Review successive generations for emerging fine detail and complexity, including whether extra detail persists or degrades during feedback.
+
+The [historical benchmark](../deploy/proof/README.md#matched-benchmark) recorded a 55.5-second first L40S frame and a 7.1-second mean for subsequent frames at 1024 × 576 with 20 steps. The [development journal](development-journal.md) records the measured timings. Extrapolating gives 55.5 + 119 × 7.1 ≈ 900 seconds of generation. Native resolution has 2.25 times as many pixels. Assuming proportional generation time gives roughly 2026 seconds. Memory pressure, attention cost, Redux, model loading and real interpolation could change these estimates substantially.
+
+For planning only, use the historical proof profile's approximate $0.61 per 900 seconds of compute. Allow an illustrative additional five minutes per run for startup, encoding, interpolation and shutdown. Recheck current rates, model requirements and available GPU memory before seeking approval.
+
+| Proposed run | Estimated generation | Estimated compute including overhead | Recommended total worker timeout | Proposed compute ceiling |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 15 min | $0.81 | 30 min | $1.25 |
+| Native | 34 min | $1.58 | 60 min | $2.50 |
+
+The provisional combined estimate is about $2.39 with a proposed $3.75 compute ceiling. Storage and GitHub charges are additional. These planning bounds exceed the existing proof sandbox's 900-second lifetime. They do not alter any workflow limits or grant spending authority. Enforce the approved time and spending bounds before dispatch, including shutdown and any continuation. Stop on failure, memory exhaustion or a reached bound. No automatic paid retries.
+
+Record startup, generation and total elapsed time separately, generation seconds per generated frame, peak GPU memory if available, actual billed cost and cost per generated frame. Decode each result and check dimensions on every frame, 720 frames, 24 FPS, timestamps and 30-second duration. Compare native-to-baseline runtime and cost ratios and document missing measurements. Give the owner private review links for both outputs.
+
+## AE and owner handoffs
+
+The owner reported workflow cleanup complete and applied the autonomous label. The standard integration stops at plan review. AE can prepare the plan and, after owner approval, implement scoped changes, offline tests and documentation. The accepted offline work covers sizing, private validation, checkpoint integration and synthetic output checks. This guide describes a proposed hosted path.
+
+The owner must review delivery and access controls, aspect policy, hardware limits, current prices, spending and timeouts before explicitly authorizing either live render. Release promotion, dispatch and publication require separate authority. Keep the issue open through private visual review and owner acceptance of both results.

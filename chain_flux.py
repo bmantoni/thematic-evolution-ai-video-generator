@@ -1,6 +1,8 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
-import argparse, copy, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
+import argparse, copy, hashlib, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
+from fractions import Fraction
 from PIL import Image, ImageOps
+from storyboard_resolution import fit_starter, parse_resolution
 from storyboard_timing import (FEEDBACK_COLOR_EFFECTS, MusicalClock, generation_due, is_unified,
                                modulation_for_stage, number, split_storyboard)
 from checkpoint_store import Checkpoint, publish, read_png, run_lock, signature, write_json
@@ -21,6 +23,32 @@ def stabilize(generated, transformed, reference, blend, coherence):
             lut.append(round(i*(1-coherence)+j*coherence))
         return channel.point(lut)
     return Image.merge("YCbCr",(y,match(cb,rb),match(cr,rr))).convert("RGB")
+
+def generation_count(fps, duration, board):
+    """Count from the validated board before the clock rounds musical seconds."""
+    fps = Fraction(str(fps))
+    if is_unified(board) and 'duration_bars' in board:
+        music = board['music']
+        beats = Fraction(str(board['duration_bars'])) * music.get('beats_per_bar', 4)
+        duration = beats * 60 / Fraction(str(music['bpm']))
+    else:
+        duration = Fraction(str(duration))
+    n = math.ceil(fps * duration)
+    return n
+
+
+def resume_count(out, fps, duration, current):
+    # Past releases used either float multiplication or decimalized clock seconds.
+    # The archived length only selects a calculation. Rebuild the full plan and
+    # check both its signature and the archived bytes under the normal run lock.
+    historical = {math.ceil(fps * duration),
+                  math.ceil(Fraction(str(fps)) * Fraction(str(duration)))}
+    if historical != {current} and (out / 'plan.json').is_file():
+        archived = json.loads((out / 'plan.json').read_text(encoding='utf-8'))
+        if isinstance(archived, list) and len(archived) in historical:
+            return len(archived)
+    return current
+
 
 def adaptive_config(storyboard):
     raw = storyboard.get('adaptive_denoise', {})
@@ -78,15 +106,31 @@ def camera_value(key, ramp, time, duration):
     return start + (target - start) * weight
 
 
-def fit_starter(source):
-    with Image.open(source) as image:
-        rgb = image.convert('RGB')
-    size = (rgb.width // 16 * 16, rgb.height // 16 * 16)
-    return ImageOps.fit(rgb, size, Image.Resampling.LANCZOS)
+
+def generated_image(raw, size):
+    """Reject unexpected engine dimensions before decoding or blending feedback."""
+    with Image.open(io.BytesIO(raw)) as image:
+        if image.size != size:
+            raise ValueError(
+                f'Generated image size {image.width}x{image.height} does not match '
+                f'effective resolution {size[0]}x{size[1]}'
+            )
+        return image.convert('RGB')
 
 
 def checkpoint_image(checkpoint, index, original):
     return original if index < 0 else read_png(checkpoint.frame(index), original.size)
+
+
+def interpolation_settings(board):
+    settings = board.get('interpolation', {})
+    if not isinstance(settings, dict) or type(settings.get('enabled', False)) is not bool:
+        raise ValueError('Invalid interpolation settings')
+    return {
+        'enabled': settings.get('enabled', False),
+        'model': settings.get('model', 'rife-v4'),
+        'crf': settings.get('crf', 17),
+    }
 
 
 def main():
@@ -113,6 +157,7 @@ def main():
         data=(f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n').encode()+b.getvalue()+f'\r\n--{boundary}--\r\n'.encode()
         r=json.loads(req('/upload/image',data,{'Content-Type':'multipart/form-data; boundary='+boundary})); return '/'.join(filter(None,[r.get('subfolder'),r['name']]))
     w=json.loads(pathlib.Path(a.workflow).read_text()); s=json.loads(pathlib.Path(a.storyboard).read_text(encoding='utf-8-sig')); sampler=w['56:52']['inputs']; prompt=w['56:51']['inputs']['text']
+    resolution = parse_resolution(s)
     duration, generation_timeline, modulation = split_storyboard(s)
     out = pathlib.Path(a.output or s.get('output', 'recursive_test'))
     visual_references = None
@@ -127,9 +172,12 @@ def main():
     if not isinstance(enabled, bool): raise ValueError('interpolation.enabled must be boolean')
     enabled = enabled and not a.skip_interpolation
     interp_script=pathlib.Path(__file__).resolve().with_name('interpolate_frames.py')
+    n = generation_count(fps, duration, s)
+    if a.resume:
+        n = resume_count(out, fps, duration, n)
     interp_args=[]
     if enabled:
-        if outfps<=fps or math.ceil(fps*duration)<2: raise ValueError('Interpolation requires at least two frames and output_fps > generation_fps')
+        if outfps<=fps or n<2: raise ValueError('Interpolation requires at least two frames and output_fps > generation_fps')
         crf=interpolation.get('crf',17)
         if type(crf) is not int or not 0<=crf<=51: raise ValueError('interpolation.crf must be an integer from 0 to 51')
         model=interpolation.get('model','rife-v4')
@@ -142,7 +190,7 @@ def main():
             rife=pathlib.Path(rife).resolve()
             if not rife.is_file() or not (rife.parent/model).is_dir() or not shutil.which('ffmpeg'): raise RuntimeError('RIFE executable, model directory or FFmpeg missing')
         if rife: interp_args+=['--rife',str(pathlib.Path(rife).resolve())]
-    n=math.ceil(fps*duration); events=sorted(generation_timeline,key=lambda e:e['seconds']); state=dict(prompt=prompt,denoise=sampler['denoise'],zoom=1.015,rotation=0,pan_x=0.0,pan_y=0.0,seed=sampler['seed'],seed_mode="fixed",color_coherence=0.0,feedback_blend=1.0,steps=sampler["steps"],cfg=sampler["cfg"],sampler_name=sampler["sampler_name"],scheduler=sampler["scheduler"]); idx=0
+    events=sorted(generation_timeline,key=lambda e:e['seconds']); state=dict(prompt=prompt,denoise=sampler['denoise'],zoom=1.015,rotation=0,pan_x=0.0,pan_y=0.0,seed=sampler['seed'],seed_mode="fixed",color_coherence=0.0,feedback_blend=1.0,steps=sampler["steps"],cfg=sampler["cfg"],sampler_name=sampler["sampler_name"],scheduler=sampler["scheduler"]); idx=0
     if a.modulate:
         if modulation is None or not modulation.get('enabled', True):
             p.error('--modulate requires a unified storyboard with enabled music')
@@ -241,6 +289,7 @@ def main():
         'server': base,
         'starter_source': source,
         'adaptive_denoise': adaptive,
+        'interpolation': interpolation_settings(s),
     }
     if visual_references is not None and visual_references.activations:
         compatibility['redux'] = signature(visual_references.metadata())
@@ -256,15 +305,42 @@ def main():
         if a.modulate and modulated.exists():
             p.error(f'{modulated} already exists; use modulate_video.py for a separate export')
         if a.resume:
-            original, _ = checkpoint.load(compatibility)
+            original, _ = checkpoint.load(compatibility, allow_legacy_interpolation=True)
             if signature(json.loads((out / 'plan.json').read_text(encoding='utf-8'))) != compatibility['plan']:
                 raise ValueError('Archived plan checksum mismatch')
             if signature(json.loads((out / 'workflow.json').read_text(encoding='utf-8'))) != compatibility['workflow']:
                 raise ValueError('Archived workflow checksum mismatch')
+            # Hosted continuations transfer run_config.json but omit the separate board copy.
+            config_path = out / 'run_config.json'
+            if checkpoint.inputs is None and resolution is not None:
+                raise ValueError('Incompatible resume configuration: historical checkpoints require omitted resolution')
+            if checkpoint.inputs is not None or config_path.exists():
+                if not config_path.is_file():
+                    raise ValueError('Missing archived run_config.json for checkpoint recovery')
+                archived_config = json.loads(config_path.read_text(encoding='utf-8-sig'))
+                if not isinstance(archived_config, dict) or not isinstance(archived_config.get('storyboard'), dict):
+                    raise ValueError('Invalid archived storyboard in run_config.json')
+                archived_board = archived_config['storyboard']
+                if interpolation_settings(archived_board) != compatibility['interpolation']:
+                    raise ValueError('Incompatible resume configuration: interpolation changed')
+                if parse_resolution(archived_board) != resolution:
+                    raise ValueError('Incompatible resume configuration: resolution changed')
+            if resolution is not None and original.size != resolution[:2]:
+                raise ValueError('Incompatible resume configuration: effective resolution mismatch')
+            if checkpoint.inputs is not None:
+                requested = list(resolution) if resolution is not None else None
+                if checkpoint.inputs['resolution'] != requested:
+                    raise ValueError('Incompatible resume configuration: resolution changed')
             if path.is_file():
-                current_starter = fit_starter(path)
+                starter_bytes = path.read_bytes()
+                if (checkpoint.inputs is not None and
+                        hashlib.sha256(starter_bytes).hexdigest() != checkpoint.inputs['source_sha256']):
+                    raise ValueError('Incompatible resume configuration: local starter bytes changed')
+                current_starter = fit_starter(io.BytesIO(starter_bytes), resolution)
                 if current_starter.size != original.size or current_starter.tobytes() != original.tobytes():
                     raise ValueError('Incompatible resume configuration: local starter pixels changed')
+            elif checkpoint.inputs is not None and checkpoint.inputs['local']:
+                raise ValueError('Incompatible resume configuration: local starter is missing')
             start = checkpoint.validate(n, recover=True)
             print(f'Resuming with {start}/{n} verified generated frames', flush=True)
         else:
@@ -272,12 +348,21 @@ def main():
             write_json(out / 'run_config.json', dict(storyboard=s, image_override=a.image, workflow=a.workflow, output=str(out)))
             write_json(out / 'plan.json', plan)
             write_json(out / 'workflow.json', w)
-            original = fit_starter(path if path.is_file() else io.BytesIO(view(
+            local = path.is_file()
+            starter_bytes = path.read_bytes() if local else view(
                 path.name, path.parent.as_posix() if path.parent != pathlib.Path('.') else ''
-            )))
+            )
+            original = fit_starter(io.BytesIO(starter_bytes), resolution)
+            inputs = {
+                'source_sha256': hashlib.sha256(starter_bytes).hexdigest(),
+                'local': local,
+                'resolution': list(resolution) if resolution is not None else None,
+                'effective_size': list(original.size),
+            }
             if visual_references is not None:
                 visual_references.save(write_json)
-            checkpoint.initialize(compatibility, original)
+            # The benchmark timing wrapper forwards positional arguments only.
+            checkpoint.initialize(compatibility, original, inputs)
             start = 0
         size = original.size
         im = checkpoint_image(checkpoint, start - 1, original)
@@ -299,7 +384,7 @@ def main():
                     reference.save(staged)
                     publish(staged, snapshot)
                 print(f'Color reference: {v["color_reference"]} at {i/fps:.2f}s',flush=True)
-            z=v['zoom']; width,height=im.size
+            z=v['zoom']; width,height=size
             # Inverse affine transform: pan is camera displacement in source-image axes.
             # Reflected padding covers exposed boundaries for rotation and pan.
             tiled=Image.new('RGB',(width*3,height*3))
@@ -318,6 +403,8 @@ def main():
                 flux_input = transformed
             if 'pre_flux_color' in v:
                 flux_input = feedback_color(flux_input, v['pre_flux_color'])
+            if flux_input.size != size:
+                raise ValueError(f'Feedback image size {flux_input.size} does not match effective resolution {size}')
             g=copy.deepcopy(w); g['56:57']['inputs']['image']=upload(flux_input); g['56:51']['inputs']['text']=v['prompt']; g['56:52']['inputs'].update({k:v[k] for k in ('seed','denoise','steps','cfg','sampler_name','scheduler')}); g['9']['inputs']['filename_prefix']='recursive_flux/frame'
             if 'redux_reference' in v:
                 digest = v['redux_reference']['sha256']
@@ -335,7 +422,8 @@ def main():
                     if h.get('status',{}).get('completed'): raise RuntimeError('No output image')
                 time.sleep(2)
             else: raise TimeoutError(pid)
-            r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output')); generated=Image.open(io.BytesIO(raw)).convert('RGB')
+            r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output'))
+            generated = generated_image(raw, size)
             blend, coherence = v['feedback_blend'], v['color_coherence']
             if luminance:
                 im = precision_feedback.stabilize(generated, transformed, reference,
@@ -346,7 +434,10 @@ def main():
         preview = out / 'preview.mp4'
         if shutil.which('ffmpeg') and not preview.exists():
             staged = out / f'.preview-{uuid.uuid4().hex}.mp4'
-            subprocess.run(['ffmpeg','-n','-hide_banner','-loglevel','error','-framerate',str(fps),'-i',str(out/'frame_%06d.png'),'-vf',f'fps={outfps}','-c:v','libx264','-pix_fmt','yuv420p',str(staged)],check=True)
+            rate = Fraction(str(fps))
+            # Preserve FFmpeg's historical parsing for unrestricted local boards.
+            rate_arg = str(rate) if max(rate.numerator, rate.denominator) <= 1_001_000 else str(fps)
+            subprocess.run(['ffmpeg','-n','-hide_banner','-loglevel','error','-framerate',rate_arg,'-i',str(out/'frame_%06d.png'),'-vf',f'fps={outfps}','-c:v','libx264','-pix_fmt','yuv420p',str(staged)],check=True)
             publish(staged, preview)
         if enabled and (not a.modulate or not interpolated.is_file()):
             print('Starting RIFE interpolation...', flush=True)
