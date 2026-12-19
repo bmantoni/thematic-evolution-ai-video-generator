@@ -1,0 +1,31 @@
+{
+  "order": {
+    "repository": "bmantoni/thematic-evolution-ai-video-generator",
+    "issue": 69,
+    "pr": 72,
+    "task": "84cf0add495c95aea579c8667b78335d521c659d98b9e5813891bb08e78339d2",
+    "revision": "54bcc3a257fdebd038042ee6b340bce513670e3e",
+    "operation": "check-recursive-preview",
+    "purpose": "Check the public baseline storyboard with a simulated ComfyUI backend. Decode one second of H.264 and retain only a JSON report. No GPU, user inputs or release changes.",
+    "gate": "local",
+    "inputs": {},
+    "limits": {
+      "seconds": 120,
+      "units": 1,
+      "max_cost_cents": 0
+    },
+    "checks": [
+      "inputs",
+      "recursion",
+      "decoded-preview"
+    ],
+    "owner": "bmantoni",
+    "expires": 1797684305,
+    "candidate_sha": "5729c8f1bedb46fd6baf3fd5f36ebcbba297d9d9",
+    "milestone": 6
+  },
+  "approval": "505cfc136efb226df5b1b91df4f0ed73ea5ca029043c90330aaf88ecc8977fc2",
+  "run": 50478022964,
+  "status": "DISPATCHED",
+  "at": 1797677264
+}
