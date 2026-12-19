@@ -165,6 +165,23 @@ class PrivateRenderValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Output frame'):
             self.plan(duration=30, output_fps=25)
 
+    def test_references_must_reach_a_generated_frame(self):
+        def validate(*timeline):
+            return validate_storyboard(dict(self.board, generation_fps=4, timeline=list(timeline)),
+                                       self.starter, {'ref.png': image()})
+
+        last = dict(seconds=.75, reference_image='ref.png')
+        late = dict(seconds=.9, reference_image='ref.png')
+        clear = dict(seconds=.75, reference_image=None)
+        for events in [(late,), (last, clear), (clear, dict(seconds=.6, reference_image='ref.png'))]:
+            with self.subTest(events=events), self.assertRaisesRegex(ValueError, 'Every declared reference'):
+                validate(*events)
+        self.assertEqual(validate(clear, last).generated_frames, 4)
+        self.assertEqual(validate(last, late).generated_frames, 4)
+        self.assertEqual(validate(dict(seconds=0, reference_image='ref.png'), clear).generated_frames, 4)
+        with self.assertRaisesRegex(ValueError, 'declared private reference'):
+            validate(last, dict(late, reference_image='unknown.png'))
+
     def test_unified_timing_and_generation_settings(self):
         board = {'storyboard_version': 2, 'duration_bars': 2, 'music': {'bpm': 120},
                  'start_image': 'start.png', 'camera_easing': {'duration_beats': 1},

@@ -20,7 +20,7 @@ baseline/
 ```
 
 1. Save the storyboard as UTF-8 JSON at the bundle root. Use `"start_image": "starter.png"` and the actual native starter. Use real PNG or JPEG images with matching file extensions. Each JPEG must end at its first image end marker. Concatenated images and trailing payloads are rejected.
-2. Declare each distinct timeline `reference_image` once in the manifest. Every declared reference must be used. Use `[]` for a board without references and omit the unused `refs` directory. A null reference clears a reference selection.
+2. Declare each distinct timeline `reference_image` once in the manifest. Every declared reference must be selected for at least one generated frame. A selection after the last frame or one replaced or cleared before the frame is generated does not count. For a one-second board at 4 FPS the last generated frame is at 0.75 seconds. Use `[]` for a board without references and omit the unused `refs` directory. A null reference clears a reference selection.
 3. Use simple relative names with forward slashes. Each component starts with an ASCII letter or digit and may contain letters, digits, dots, underscores and hyphens. Avoid trailing dots. The maximum is four components, 96 characters per component and 240 characters overall. Absolute paths, traversal, links, duplicate names, extra directories and undeclared files are rejected. Remove incidental files such as thumbnail caches before validation.
 4. Calculate SHA-256 over the exact bytes of each payload after all edits. The inventory contains the board, starter and references. Exclude `manifest.json` itself. Use lowercase 64-character hexadecimal digests. JSON keys must be unique and numbers finite.
 
