@@ -26,6 +26,19 @@
   },
   "approval": "7327a5f66ab62f09b10103aa95e64333c9ab18a2162c980135322a54eb2b781b",
   "run": 50492812987,
-  "status": "DISPATCHED",
-  "at": 1797686747
+  "status": "VERIFIED",
+  "at": 1797686747,
+  "finished": 1797686828,
+  "execution": "success",
+  "verification": "success",
+  "evidence": {
+    "approval": "7327a5f66ab62f09b10103aa95e64333c9ab18a2162c980135322a54eb2b781b",
+    "run": 50492812987,
+    "sha256": "821c1f67e67673b217fbeed01be36b0afe5114b158fef74be36e65e9f3191145",
+    "checks": {
+      "inputs": true,
+      "recursion": true,
+      "decoded-preview": true
+    }
+  }
 }
