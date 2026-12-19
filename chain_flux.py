@@ -96,6 +96,17 @@ def checkpoint_image(checkpoint, index, original):
     return original if index < 0 else read_png(checkpoint.frame(index), original.size)
 
 
+def interpolation_settings(board):
+    settings = board.get('interpolation', {})
+    if not isinstance(settings, dict) or type(settings.get('enabled', False)) is not bool:
+        raise ValueError('Invalid interpolation settings')
+    return {
+        'enabled': settings.get('enabled', False),
+        'model': settings.get('model', 'rife-v4'),
+        'crf': settings.get('crf', 17),
+    }
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--workflow',default='flux-fp16-image-to-image.json'); p.add_argument('--storyboard',required=True)
@@ -249,6 +260,7 @@ def main():
         'server': base,
         'starter_source': source,
         'adaptive_denoise': adaptive,
+        'interpolation': interpolation_settings(s),
     }
     if visual_references is not None and visual_references.activations:
         compatibility['redux'] = signature(visual_references.metadata())
@@ -264,7 +276,7 @@ def main():
         if a.modulate and modulated.exists():
             p.error(f'{modulated} already exists; use modulate_video.py for a separate export')
         if a.resume:
-            original, _ = checkpoint.load(compatibility)
+            original, _ = checkpoint.load(compatibility, allow_legacy_interpolation=True)
             if signature(json.loads((out / 'plan.json').read_text(encoding='utf-8'))) != compatibility['plan']:
                 raise ValueError('Archived plan checksum mismatch')
             if signature(json.loads((out / 'workflow.json').read_text(encoding='utf-8'))) != compatibility['workflow']:
@@ -280,6 +292,8 @@ def main():
                 if not isinstance(archived_config, dict) or not isinstance(archived_config.get('storyboard'), dict):
                     raise ValueError('Invalid archived storyboard in run_config.json')
                 archived_board = archived_config['storyboard']
+                if interpolation_settings(archived_board) != compatibility['interpolation']:
+                    raise ValueError('Incompatible resume configuration: interpolation changed')
                 if parse_resolution(archived_board) != resolution:
                     raise ValueError('Incompatible resume configuration: resolution changed')
             if resolution is not None and original.size != resolution[:2]:

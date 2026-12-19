@@ -124,6 +124,89 @@ class OfflineRenderTests(unittest.TestCase):
             self.assertEqual((frame['width'], frame['height']), size)
             self.assertEqual(int(frame['best_effort_timestamp']) * tick, Fraction(index, 24))
 
+    def test_enabled_board_automatically_interpolates_and_decodes(self):
+        output = self.root / 'automatic-interpolation'
+        rife = self.root / 'simulated-rife'
+        rife.touch()
+        model = self.root / 'test-model'
+        model.mkdir()
+        self.config = {
+            'start_image': str(self.starter), 'duration': 1,
+            'generation_fps': 4, 'output_fps': 12,
+            'interpolation': {'enabled': True, 'model': model.name,
+                              'crf': 21, 'rife': str(rife)},
+        }
+        self.save_config()
+        api = fixtures.FakeComfy()
+        real_run = subprocess.run
+        calls = []
+
+        def simulate(command, **kwargs):
+            if command[0] == sys.executable:
+                self.assertEqual(Path(command[1]).resolve(), Path(interpolate_frames.__file__).resolve())
+                self.assertEqual(Path(command[2]), output.resolve())
+                self.assertEqual(Fraction(command[command.index('--source-fps') + 1]), 4)
+                self.assertEqual(command[command.index('--output-fps') + 1], '12')
+                self.assertEqual(command[command.index('--model') + 1], model.name)
+                self.assertEqual(command[command.index('--crf') + 1], '21')
+                self.assertEqual(command[command.index('--rife') + 1], str(rife.resolve()))
+                self.assertTrue(kwargs.get('check'))
+                calls.append('handoff')
+                with patch.object(sys, 'argv', command[1:]):
+                    interpolate_frames.main()
+                return subprocess.CompletedProcess(command, 0)
+            if command[0] == str(rife.resolve()):
+                self.assertEqual(Path(command[command.index('-m') + 1]), model.resolve())
+                self.assertEqual(command[command.index('-n') + 1], '12')
+                self.assertEqual(command[command.index('-f') + 1], '%08d.png')
+                self.assertEqual(kwargs['cwd'], rife.resolve().parent)
+                source = Path(command[command.index('-i') + 1])
+                destination = Path(command[command.index('-o') + 1])
+                frames = sorted(source.glob('*.png'))
+                self.assertEqual(len(frames), 4)
+                for index in range(12):
+                    shutil.copyfile(frames[index // 3], destination / f'{index + 1:08d}.png')
+                calls.append('rife')
+                return subprocess.CompletedProcess(command, 0)
+            self.assertEqual(Path(command[0]).name, 'ffmpeg')
+            if '-crf' in command:
+                self.assertEqual(command[command.index('-crf') + 1], '21')
+                self.assertEqual(command[command.index('-framerate') + 1], '12')
+                calls.append('encode')
+            else:
+                calls.append('preview')
+            return real_run([*command[:-1], '-threads', '2', '-loglevel', 'error', command[-1]],
+                            timeout=30, **kwargs)
+
+        args = ['chain_flux.py', '--storyboard', str(self.storyboard),
+                '--workflow', str(fixtures.WORKFLOW), '--output', str(output)]
+        with patch.object(sys, 'argv', args), patch.object(
+                fixtures.renderer.urllib.request, 'urlopen', side_effect=api.request), patch.object(
+                subprocess, 'run', side_effect=simulate):
+            fixtures.renderer.main()
+        self.assertEqual(calls, ['preview', 'handoff', 'rife', 'encode'])
+        self.assert_generated(output, (32, 32), 4)
+        self.assertTrue((output / 'preview.mp4').is_file())
+        video = output / 'interpolated_12fps.mp4'
+        result = subprocess.run([
+            'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_streams',
+            '-show_frames', '-show_entries',
+            'stream=codec_name,width,height,avg_frame_rate,time_base,duration_ts:'
+            'frame=width,height,best_effort_timestamp', '-of', 'json', str(video),
+        ], check=True, capture_output=True, timeout=30)
+        self.assertEqual(result.stderr, b'')
+        decoded = json.loads(result.stdout)
+        stream, = decoded['streams']
+        self.assertEqual(stream['codec_name'], 'h264')
+        self.assertEqual((stream['width'], stream['height']), (32, 32))
+        self.assertEqual(Fraction(stream['avg_frame_rate']), 12)
+        tick = Fraction(stream['time_base'])
+        self.assertEqual(int(stream['duration_ts']) * tick, 1)
+        self.assertEqual(len(decoded['frames']), 12)
+        for index, frame in enumerate(decoded['frames']):
+            self.assertEqual((frame['width'], frame['height']), (32, 32))
+            self.assertEqual(int(frame['best_effort_timestamp']) * tick, Fraction(index, 12))
+
     def test_thirty_seconds_at_both_experiment_sizes(self):
         Image.new('RGB', (1536, 864), (120, 30, 70)).save(self.starter)
         original = self.starter.read_bytes()

@@ -267,6 +267,57 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(manifest['version'], 2)
         self.assertEqual(manifest['inputs']['effective_size'], [32, 32])
 
+    def test_interpolation_changes_fail_before_recovery_writes(self):
+        output = self.root / 'interpolation-identity'
+        self.config['interpolation'] = {'enabled': True}
+        self.save_config()
+
+        def resume_or_start(resume):
+            api = FakeComfy(interrupt_at=2)
+            args = ['chain_flux.py', '--storyboard', str(self.storyboard),
+                    '--workflow', str(WORKFLOW), '--output', str(output),
+                    '--skip-interpolation']
+            if resume:
+                args.append('--resume')
+            with patch.object(sys, 'argv', args), patch.object(
+                    renderer.shutil, 'which', return_value=None), patch.object(
+                    renderer.urllib.request, 'urlopen', side_effect=api.request):
+                renderer.main()
+
+        with self.assertRaises(KeyboardInterrupt):
+            resume_or_start(False)
+        manifest = json.loads((output / 'checkpoint.json').read_text())
+        self.assertEqual(manifest['compatibility']['interpolation'],
+                         {'enabled': True, 'model': 'rife-v4', 'crf': 17})
+        tail = output / 'frame_000001.png'
+        tail.write_bytes(b'incomplete')
+        before = {p.relative_to(output): p.read_bytes() for p in output.rglob('*') if p.is_file()}
+        for change in ({'enabled': False}, {'model': 'other'}, {'crf': 21}):
+            with self.subTest(change=change):
+                self.config['interpolation'] = {'enabled': True, **change}
+                self.save_config()
+                with self.assertRaisesRegex(ValueError, 'interpolation'):
+                    resume_or_start(True)
+                self.assertEqual(before, {p.relative_to(output): p.read_bytes()
+                                          for p in output.rglob('*') if p.is_file()})
+
+    def test_archived_interpolation_and_default_equivalence(self):
+        output = self.root / 'archived-interpolation'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(output, interrupt_at=2)
+        archive = output / 'run_config.json'
+        original = archive.read_bytes()
+        data = json.loads(original)
+        data['storyboard']['interpolation'] = {'enabled': True}
+        archive.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, 'interpolation'):
+            self.render(output, resume=True)
+        self.assertEqual(len(self.frames(output)), 2)
+        archive.write_bytes(original)
+        self.config['interpolation'] = {'enabled': False, 'model': 'rife-v4', 'crf': 17}
+        self.save_config()
+        self.assertEqual(len(self.render(output, resume=True).samplers), 6)
+
     def test_historical_checkpoint_without_source_hash_can_resume(self):
         output = self.root / 'historical'
         with self.assertRaises(KeyboardInterrupt):
@@ -275,6 +326,7 @@ class RenderTests(unittest.TestCase):
         data = json.loads(manifest.read_text())
         data['version'] = 1
         del data['inputs']
+        del data['compatibility']['interpolation']
         manifest.write_text(json.dumps(data))
         for record in (output / '.checkpoint').glob('*.json'):
             entry = json.loads(record.read_text())

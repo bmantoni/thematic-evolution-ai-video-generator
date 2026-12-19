@@ -288,7 +288,7 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     exact_output = Fraction(generated * output_fps, 1) / rate
     output_frames = round(exact_output)
     preview_frames = math.floor(exact_output + Fraction(1, 2))
-    if min(output_frames, preview_frames) < 1 or max(output_frames, preview_frames) > limits.max_output_frames:
+    if preview_frames < 1 or max(output_frames, preview_frames) > limits.max_output_frames:
         raise ValueError('Output frame count outside resource limits')
     interpolation = _object(board.get('interpolation', {}), {'enabled', 'model', 'crf'},
                             'interpolation')
@@ -296,6 +296,8 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     if type(enabled) is not bool or interpolation.get('model', 'rife-v4') != 'rife-v4':
         raise ValueError('Unsupported interpolation settings')
     _range(interpolation.get('crf', 17), 0, 51, 'interpolation.crf', integer=True)
+    if enabled and output_frames < 1:
+        raise ValueError('Output frame count outside resource limits')
     if enabled and (generated < 2 or output_fps <= fps):
         raise ValueError('Interpolation requires two frames and a higher output FPS')
     resolution = parse_resolution(board)

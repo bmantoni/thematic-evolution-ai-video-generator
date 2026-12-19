@@ -95,7 +95,7 @@ class Checkpoint:
         self.identity = signature(manifest) if inputs is not None else None
         write_json(self.manifest, manifest)
 
-    def load(self, compatibility=None):
+    def load(self, compatibility=None, *, allow_legacy_interpolation=False):
         if not self.manifest.is_file():
             raise RuntimeError(f'No initialized checkpoint in {self.root}')
         manifest = json.loads(self.manifest.read_text(encoding='utf-8'))
@@ -117,7 +117,12 @@ class Checkpoint:
             self.identity = signature(manifest)
         saved = manifest['compatibility']
         if compatibility is not None:
-            changed = [key for key in saved.keys() | compatibility.keys()
+            keys = saved.keys() | compatibility.keys()
+            # Older manifests did not record interpolation. The renderer also
+            # compares the archived storyboard whenever it is available.
+            if allow_legacy_interpolation and 'interpolation' not in saved:
+                keys.discard('interpolation')
+            changed = [key for key in keys
                        if saved.get(key) != compatibility.get(key)]
             if changed:
                 raise ValueError('Incompatible resume configuration: ' + ', '.join(sorted(changed)))

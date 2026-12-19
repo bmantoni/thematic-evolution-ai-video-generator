@@ -93,6 +93,10 @@ A dedicated private input Volume would let the owner upload data from a laptop w
 
 Recommended organization is `inputs/<opaque-bundle-id>/` on the input Volume and `jobs/<opaque-job-id>/` on the output Volume. Use a fresh ID for every changed bundle or job. Mount inputs read-only where supported, validate the snapshot and keep executable engine code in the selected release. Volume contents can change, so a directory name alone cannot pin a run.
 
+New local checkpoints pin the storyboard interpolation flag, model and CRF, using defaults of disabled, `rife-v4` and 17. Recovery compares these settings with the archived storyboard before repairing frames. `--skip-interpolation` defers execution without changing the storyboard identity. Older manifests without interpolation metadata use the archived storyboard when available. Historical version 1 checkpoints without either record cannot establish the original interpolation settings.
+
+Preview encoding rounds a half-frame upward. Interpolation uses nearest-even rounding and requires at least two generated frames and a higher output rate. A preview-only board can produce one output frame from a half-frame interval.
+
 The future dispatcher should freeze the release digest, model inventories, manifest and payload hashes, effective dimensions, timing and policy for the entire job, including continuations. Require a matching checkpoint and original pins on recovery. Preserve existing packaged targets and older releases. Do not silently switch to a newer release or retry a paid attempt.
 
 Retain inputs and outputs separately until the owner explicitly deletes them. A future cleanup tool should list the selected private Volume, exact ID and affected files, preview deletion and require explicit confirmation for that ID. Keep non-sensitive execution receipts indefinitely, separate from media. Exclude raw paths, prompts, private links and credentials from public evidence. Provide authenticated review access privately. Storage retention incurs costs beyond GPU runtime.

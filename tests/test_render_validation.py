@@ -31,6 +31,19 @@ class PrivateRenderValidationTests(unittest.TestCase):
         self.assertEqual(plan.duration_seconds, 1)
         self.assertFalse(plan.interpolation)
 
+    def test_preview_only_half_frame_rounds_up(self):
+        for settings in ({}, {'interpolation': {'enabled': False}}):
+            with self.subTest(settings=settings):
+                plan = self.plan(duration=.5, generation_fps=2, output_fps=1, **settings)
+                self.assertEqual((plan.generated_frames, plan.output_frames), (1, 1))
+                self.assertEqual(plan.duration_seconds, 1)
+                self.assertFalse(plan.interpolation)
+        with self.assertRaisesRegex(ValueError, 'frame count'):
+            self.plan(duration=.25, generation_fps=4, output_fps=1)
+        with self.assertRaises(ValueError):
+            self.plan(duration=.5, generation_fps=2, output_fps=1,
+                      interpolation={'enabled': True})
+
     def test_owner_baseline_and_native_limits(self):
         self.starter = image((1536, 864))
         for width, height in ((1024, 576), (1536, 864)):
