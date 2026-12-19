@@ -1,12 +1,16 @@
 # bmantoni/thematic-evolution-ai-video-generator #87
 
-**PLANNING** · Revision 2 · 2026-12-19T19:37:50.357418+00:00
+**BLOCKED** · Revision 3 · 2026-12-19T19:40:01.547156+00:00
 
 Branch task/issue-87 · PR 88
 
-Latest activity — attach_pr
+Latest activity — block
 
-Next — Plan milestones against the criteria.
+Next — Inspect run and usage. No automatic retry.
+
+Attention — Planning failed or invalid response in run 50530779873
+
+Autonomy budget — 47 of 50 calls remaining · Planning 1 · Steering 0 · Replanning 0 · Execution 0 · Review 2 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Original request
 

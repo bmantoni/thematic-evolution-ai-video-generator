@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "c54a30d4dd10541989041fdd523d0a0b9f47e0b5926c954d7842bf165c9b29cd",
+  "checksum": "84d051c952ce1847703d6acee5b91a3af518473c59708d3efd6af890d331d62f",
   "events": [
     {
       "at": "2026-12-19T19:37:47.022381+00:00",
@@ -26,6 +26,26 @@
         "pr": 88
       },
       "next": "Plan milestones against the criteria."
+    },
+    {
+      "at": "2026-12-19T19:40:01.547156+00:00",
+      "action": "block",
+      "data": {
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 47,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 0,
+            "review": 2
+          }
+        },
+        "reason": "Planning failed or invalid response in run 50530779873"
+      },
+      "next": "Inspect run and usage. No automatic retry."
     }
   ],
   "state": {
@@ -40,16 +60,28 @@
       "Bind each root run immutably to its release digest, creative manifest and payload hashes, model inventories, effective dimensions, generation and output timing, frame counts and resource limits. Use the existing validation contract. Keep private content, filenames and storage locations out of public records.",
       "Exercise two distinct synthetic bundles on one release, a default change during a run, and continuation with unchanged bindings. Reject a changed binding, mismatched root or unsupported release before any compute. Cover staging, legacy compatibility and rejection paths with offline tests."
     ],
-    "status": "PLANNING",
+    "status": "BLOCKED",
     "milestones": [],
     "decisions": [],
     "processed": [],
-    "pending": null,
-    "suspended": null,
+    "pending": "Planning failed or invalid response in run 50530779873",
+    "suspended": "PLANNING",
     "active": null,
-    "revision": 2,
-    "activity": "attach_pr",
-    "updated": "2026-12-19T19:37:50.357418+00:00",
-    "next": "Plan milestones against the criteria."
+    "revision": 3,
+    "activity": "block",
+    "updated": "2026-12-19T19:40:01.547156+00:00",
+    "next": "Inspect run and usage. No automatic retry.",
+    "usage": {
+      "expires": 1798563600,
+      "limit": 50,
+      "remaining": 47,
+      "counts": {
+        "planning": 1,
+        "steering": 0,
+        "replanning": 0,
+        "execution": 0,
+        "review": 2
+      }
+    }
   }
 }
