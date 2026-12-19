@@ -580,6 +580,8 @@ Run `python -B tools/check_proof.py` to verify the [baseline storyboard](samples
 
 ## Updating autonomous-engineering
 
+Run `python -m unittest tests.test_ae_adoption` for local integration checks. Only Linux runs the full no-skips verification profile. Other hosts report that subtest as skipped.
+
 The [installation record](.engineering/ae.json) tracks the two [standard callers](https://github.com/bmantoni/autonomous-engineering/blob/4d0adda1e1e11afd77543052e41105e55840e89f/REUSABLE.md). From the trusted AE checkout, run `python -B -m autonomous.adopt check ../project --revision FULL_SHA` with this checkout as the target. Review changes to permissions, pins, budget handling and dependencies. Use `upgrade` with the same arguments, check again and submit both callers and the installation record together. Keep task-specific policy in project files. Use the previous reviewed SHA to roll back.
 
 Review the project operation workflow separately. It uses the local runner path only. Allow the pinned checkout, Codex and setup-node actions and both artifact actions listed in the workflow. Keep Actions PR creation enabled. Preserve the ledger and task branches.

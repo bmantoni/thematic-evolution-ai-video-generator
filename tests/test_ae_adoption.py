@@ -27,15 +27,54 @@ class Adoption(unittest.TestCase):
         self.assertFalse(any(path.startswith((".", "deploy/", "tools/")) for path in policy["editable"]))
         self.assertNotIn("AGENTS.md", policy["editable"])
         for check in policy["checks"]:
-            code = "import sys\nsys.path.insert(0, '.')\n" + f"EDITABLE={policy['editable']!r}\n"
-            code += check.get("python") or (CONFIG / check["script"]).read_text()
-            # Keep fake renderer output under a disposable, short Windows path.
-            with tempfile.TemporaryDirectory(dir=ROOT.parent if os.name == "nt" else None) as scratch:
-                result = subprocess.run([sys.executable, "-I", "-B", "-c", code],
-                                        env=dict(os.environ, TMP=scratch, TEMP=scratch, TMPDIR=scratch),
-                                        cwd=ROOT, capture_output=True, text=True, timeout=240 if check.get("profile") else 60)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout, check["stdout"])
+            with self.subTest(check=check["name"]):
+                if check.get("script") == "editable_tests.py" and sys.platform != "linux":
+                    self.skipTest("The no-skips suite requires Linux directory access")
+                code = "import sys\nsys.path.insert(0, '.')\n" + f"EDITABLE={policy['editable']!r}\n"
+                code += check.get("python") or (CONFIG / check["script"]).read_text()
+                # Keep fake renderer output under a disposable, short Windows path.
+                with tempfile.TemporaryDirectory(dir=ROOT.parent if os.name == "nt" else None) as scratch:
+                    result = subprocess.run([sys.executable, "-I", "-B", "-c", code],
+                                            env=dict(os.environ, TMP=scratch, TEMP=scratch, TMPDIR=scratch),
+                                            cwd=ROOT, capture_output=True, text=True, timeout=240 if check.get("profile") else 60)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, check["stdout"])
+
+    def test_no_skips_even_when_all_other_tests_pass(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            tests = Path(scratch) / "tests"
+            tests.mkdir()
+            (tests / "__init__.py").touch()
+            (tests / "test_offline_example.py").write_text(
+                "import unittest\nclass Demo(unittest.TestCase):\n"
+                "    def test_ok(self): pass\n"
+                "    def test_skipped(self): self.skipTest('platform')\n")
+            code = "import sys, shutil\nsys.path.insert(0, '.')\nshutil.which=lambda name:name\n"
+            code += "EDITABLE=[]\n" + (CONFIG / "editable_tests.py").read_text()
+            result = subprocess.run([sys.executable, "-I", "-B", "-c", code], cwd=scratch,
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout.strip(), "AE_TEST skip tests.test_offline_example.Demo.test_skipped")
+
+    def test_offline_image_imports(self):
+        policy = json.loads((CONFIG / "policy.json").read_bytes())
+        allowed = (CONFIG / "Dockerfile.dockerignore").read_text().splitlines()
+        self.assertEqual(allowed[0], "*")
+        with tempfile.TemporaryDirectory() as scratch:
+            copied = set()
+            for line in (CONFIG / "Dockerfile").read_text().splitlines():
+                if line.startswith("COPY "):
+                    _, *sources, destination = line.split()
+                    target = Path(scratch) / destination
+                    target.mkdir(exist_ok=True)
+                    for source in sources:
+                        shutil.copyfile(ROOT / source, target / Path(source).name)
+                        copied.add(source)
+            self.assertEqual(set(allowed[1:]), {"!" + name for name in copied})
+            self.assertFalse(copied - set(policy["inputs"]) - set(policy["metadata"]))
+            code = ("import sys; sys.path.insert(0, '.'); import storyboard_resolution; "
+                    "from tools.verify_recursive_preview import verify")
+            subprocess.run([sys.executable, "-I", "-B", "-c", code], cwd=scratch, check=True, timeout=15)
 
     def test_diagnostics_hide_failure_text_and_subtest_data(self):
         with tempfile.TemporaryDirectory() as scratch:

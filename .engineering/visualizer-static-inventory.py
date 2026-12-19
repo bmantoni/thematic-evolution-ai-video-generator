@@ -4,7 +4,9 @@ packet = json.load(sys.stdin)
 files = packet["files"]
 root = Path("/opt/proof")
 for name in ("chain_flux.py", "storyboard_timing.py", "storyboard_unified_demo.json",
-             "flux-fp16-image-to-image.json", "checkpoint_store.py"):
+             "flux-fp16-image-to-image.json", "checkpoint_store.py",
+             "storyboard_resolution.py", "tools/verify_recursive_preview.py",
+             "tools/verify_proof_video.py"):
     if (root / name).read_bytes() != files[name].encode():
         raise ValueError("Proof image differs from reviewed renderer")
 seed = (root / "samples/seed1.png").read_bytes()

@@ -6,9 +6,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from deploy.proof import render_job as job
-
 
 def decode(video, *, benchmark=False):
     duration = 5 if benchmark else 1
@@ -27,6 +24,9 @@ def decode(video, *, benchmark=False):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from deploy.proof import render_job as job
+
     path = Path(os.environ["RUNNER_TEMP"]) / "preview.mp4"
     benchmark = sys.argv[1:] == ["benchmark"]
     selection = json.loads(os.environ["SELECTION"]) if sys.argv[1:] == ["released"] else None
