@@ -10,6 +10,10 @@ The project adapters reproduced the public fixture with four simulated steps and
 
 The second automated correction for issue #69 failed in a new interpolation test. Its temporary executable was incompatible with the offline sandbox. The original receipt did not capture the exception type. The trusted test runner now reports a bounded exception category and the test line when available. A local fixture verifies that paths and assertion data stay out of the public report.
 
+### December 19 follow-up - Offline packaging and Windows adoption
+
+Review of #72 caught two integration gaps outside the worker's editable paths. The offline image needs the resolution helper and video decoder. Importing the decoder no longer loads deployment code. A smoke test stages just the image inputs so the surrounding checkout cannot mask missing files. The local adoption test now separates Linux-only verification from portable checks. The trusted runner still rejects any skipped test.
+
 ## December 15, 2026 · From manual approval to optional standing planning
 
 [Draft #40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40) received a 15-milestone proposal after manual authorization. The updated caller can use an expiring allowance for subsequent owner-labeled issues. Cross-issue limits were tested locally in the framework. Live automatic planning remains unverified.
