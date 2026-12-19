@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 import sysconfig
+import subprocess
 import tempfile
 import unittest
 
@@ -23,27 +24,41 @@ for tool in ("ffmpeg", "ffprobe"):
 class Diagnostics(unittest.TextTestResult):
     remaining = 5
 
-    def report(self, category, case):
+    def report(self, category, case, err=None):
         if not self.remaining:
             return
         case = getattr(case, "test_case", case)
         name = case.id()
         if not re.fullmatch(r"[A-Za-z_][a-zA-Z_0-9.]{0,170}", name):
             name = "unidentified_test"
-        print("AE_TEST", category, name, file=sys.__stdout__, flush=True)
+        details = []
+        if err:
+            known = (PermissionError, FileNotFoundError, subprocess.CalledProcessError,
+                     subprocess.TimeoutExpired, AssertionError, ImportError, ValueError, TypeError,
+                     KeyError, AttributeError, RuntimeError, OSError)
+            details.append(next((kind.__name__ for kind in known if issubclass(err[0], kind)), "Other"))
+            frame = err[2]
+            line = None
+            while frame:
+                if frame.tb_frame.f_globals.get("__name__") == type(case).__module__:
+                    line = frame.tb_lineno
+                frame = frame.tb_next
+            if line and 0 < line < 1000000:
+                details.append(f"L{line}")
+        print("AE_TEST", category, name, *details, file=sys.__stdout__, flush=True)
         self.remaining -= 1
 
     def addFailure(self, test, err):
-        self.report("failure", test)
+        self.report("failure", test, err)
         super().addFailure(test, err)
 
     def addError(self, test, err):
-        self.report("import" if issubclass(err[0], ImportError) else "error", test)
+        self.report("import" if issubclass(err[0], ImportError) else "error", test, err)
         super().addError(test, err)
 
     def addSubTest(self, test, subtest, err):
         if err:
-            self.report("failure" if issubclass(err[0], AssertionError) else "error", test)
+            self.report("failure" if issubclass(err[0], AssertionError) else "error", test, err)
         super().addSubTest(test, subtest, err)
 
     def addSkip(self, test, reason):

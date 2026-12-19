@@ -46,6 +46,7 @@ class Adoption(unittest.TestCase):
                 "import unittest\nclass Demo(unittest.TestCase):\n"
                 "    def test_bad(self):\n        with self.subTest(value='private'):\n"
                 "            self.fail('sensitive')\n"
+                "    def test_denied(self):\n        raise PermissionError('/private/path')\n"
                 "    def test_skipped(self):\n        self.skipTest('sensitive')\n")
             code = "import sys, shutil\nsys.path.insert(0, '.')\nshutil.which=lambda name:name\n"
             code += "EDITABLE=['tests/test_example.py']\n" + (CONFIG / "editable_tests.py").read_text()
@@ -53,7 +54,8 @@ class Adoption(unittest.TestCase):
                                     capture_output=True, text=True, timeout=10)
             self.assertEqual(result.returncode, 1)
             self.assertEqual(result.stdout.splitlines(), [
-                "AE_TEST failure tests.test_example.Demo.test_bad",
+                "AE_TEST failure tests.test_example.Demo.test_bad AssertionError L5",
+                "AE_TEST error tests.test_example.Demo.test_denied PermissionError L7",
                 "AE_TEST skip tests.test_example.Demo.test_skipped"])
 
     def test_premerge_uses_only_the_offline_adapter(self):
