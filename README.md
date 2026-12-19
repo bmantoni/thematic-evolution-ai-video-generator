@@ -597,11 +597,6 @@ python -B tools/stage_proof_image.py ../proof-context
 ```
 
 Compare the printed commit with the revision under review. The allowlist includes both packaged storyboards and their assets. Staging contacts no external service. See the [build and GPU controls](deploy/proof/README.md) and [historical performance comparison](deploy/proof/README.md#matched-benchmark).
-### Versioned engine releases
-
-After pushing to main, use [Deploy Engine](.github/workflows/deploy-engine.yml) to build and rehearse a reviewed revision. The preselected `candidate` target registers the verified release while keeping the current default. Use its release ID in a separate deployment to promote it. [Render with released engine](.github/workflows/render-engine.yml) pins the default or an explicit release before the four-frame proof starts. For the [four-frame Redux test](deploy/proof/releases.md#test-redux-and-luminance-coherence), use `redux:DIGEST` with the full V2 release ID. Use `pause:DIGEST` with a full release ID to save two verified frames. A retry or checkpoint resume uses the original release. Follow the [deployment and rollback guide](deploy/proof/releases.md) for authorization, limits and retention.
-
-The [Redux inventory guide](deploy/proof/releases.md#redux-inventory) covers the two additional weights. Preview the four-frame plan offline with `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run`. User-supplied storyboard and resolution support is tracked in [#69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69).
 
 ### Review and check a task draft before merging
 
@@ -610,3 +605,9 @@ For an independent source review, use **Review engineering plans** on main and s
 For the public recursive preview, use **Project operation** on main with the tracked issue number, the full draft SHA in `candidate_sha`, `check-recursive-preview`, parameters `{}`, an expiry within 24 hours and approval `preview`. Inspect the main SHA, candidate SHA, one-unit limit, 120-second timeout and zero provider cost. Only the owner may authorize execution by dispatching those exact inputs with the returned digest.
 
 The isolated check uses the public fixture and simulated inference. It retains a small JSON report. It cannot access private inputs, deploy or promote an engine, use a GPU or merge the draft. Leaving the candidate SHA blank selects the existing main-only path.
+
+### Versioned engine releases
+
+After pushing to main, use [Deploy Engine](.github/workflows/deploy-engine.yml) to build and rehearse a reviewed revision. The preselected `candidate` target registers the verified release while keeping the current default. Use its release ID in a separate deployment to promote it. [Render with released engine](.github/workflows/render-engine.yml) pins the default or an explicit release before the four-frame proof starts. For the [four-frame Redux test](deploy/proof/releases.md#test-redux-and-luminance-coherence), use `redux:DIGEST` with the full V2 release ID. Use `pause:DIGEST` with a full release ID to save two verified frames. A retry or checkpoint resume uses the original release. Follow the [deployment and rollback guide](deploy/proof/releases.md) for authorization, limits and retention.
+
+The [Redux inventory guide](deploy/proof/releases.md#redux-inventory) covers the two additional weights. Preview the four-frame plan offline with `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run`. User-supplied storyboard and resolution support is tracked in [#69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69).
