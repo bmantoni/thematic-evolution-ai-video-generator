@@ -117,3 +117,5 @@ AE 6fa11e8 asks about the next registered operation after the approved edit mile
 ### Candidate integration checks
 
 The build context and Docker copy list must include every local top-level renderer import. The resolution module is identical to the one on draft #72, so either branch can build independently. Keep project operation controller checkouts aligned with the installed AE revision when upgrading.
+
+The release registry retains the pre-resolution Redux file set. Adding a staged dependency to new builds must leave existing content-addressed releases and their defaults readable.
