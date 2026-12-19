@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #87
 
-**BLOCKED** · Revision 3 · 2026-12-19T19:40:01.547156+00:00
+**WAITING_FOR_INPUT** · Revision 9 · 2026-12-19T19:57:54.977655+00:00
 
 Branch task/issue-87 · PR 88
 
-Latest activity — block
+Latest activity — ask
 
-Next — Inspect run and usage. No automatic retry.
+Next — Owner review required. No execution or spending authorized.
 
-Attention — Planning failed or invalid response in run 50530779873
+Attention — Review proposed plan from run 50530779873. What should change?
 
 Autonomy budget — 47 of 50 calls remaining · Planning 1 · Steering 0 · Replanning 0 · Execution 0 · Review 2 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
@@ -27,5 +27,9 @@ Milestone 8 · Version engine releases and pin private render jobs  Part of #69,
 
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
+| 1 | Version private-capable releases and verify the staged image inventory — Depends on none. Check: Check the exact staged inventory and Docker COPY coverage using simulated Git reads. Reject missing, extra or inconsistent files, hashes, context digests, versions and capability declarations before accepting a candidate. Risk: The historical inventory derives from staging.RENDERER. Extending it without freezing existing file sets would invalidate released engines. Review: review Scope: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py, tests/test_proof_image.py, tests/test_engine_releases.py Evidence: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py Questions: none Capabilities: edit, test | 1 | PLANNED |  |
+| 2 | Preserve historical release identities and packaged dispatch behavior — Depends on 1. Check: Compare original release digests and pins across baseline, pre-Redux, pre-resolution and current unversioned inventories. Exercise default selection, rollback, packaged targets, explicit Redux selection, pause, resume and retry. Reject private dispatch on every legacy format. Risk: Adding inferred fields to historical records changes content-addressed identities. Relaxed selector handling could bypass existing Redux and continuation restrictions. Review: review Scope: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Evidence: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test | 2 | PLANNED |  |
+| 3 | Create immutable private root bindings from validated bundle snapshots — Depends on 1, 2. Check: Validate synthetic bundles through validate_bundle. Compare canonical pins covering release digest, manifest and payload hashes, both model inventories, all RenderPlan fields and trusted RenderLimits. Check serialized public records for private names, paths, prompts and bytes. Risk: RenderInputs includes private filenames and output paths. Serializing the snapshot directly would disclose them. Mutable nested values could also change a stored pin. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py Evidence: render_inputs.py, render_validation.py, render_settings.py, tools/engine_registry.py Questions: none Capabilities: edit, test | 3 | PLANNED |  |
+| 4 | Verify independent bundles and fail-closed continuation across default changes — Depends on 2, 3. Check: Bind two synthetic bundles to one engine, change the simulated default and continue each original root. Mutate each binding category, swap roots and try unsupported releases. Assert zero compute calls and unchanged registry state on rejection. Run configured offline checks and retain regression guards. Risk: Comparing only the immediately preceding pin could allow a substituted root. The real Git concurrency regression requires a separate Git-equipped environment. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py, tests/test_proof_image.py Evidence: tests/test_engine_releases.py, tests/test_proof_image.py, tools/engine_registry.py, .engineering/verification.json Questions: none Capabilities: edit, test | 4 | PLANNED |  |
 
 ## Decisions

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "84d051c952ce1847703d6acee5b91a3af518473c59708d3efd6af890d331d62f",
+  "checksum": "f5804ed9b203043de173492d3ac56438e877e445a12e12879a909e5f8ae1ef44",
   "events": [
     {
       "at": "2026-12-19T19:37:47.022381+00:00",
@@ -46,6 +46,70 @@
         "reason": "Planning failed or invalid response in run 50530779873"
       },
       "next": "Inspect run and usage. No automatic retry."
+    },
+    {
+      "at": "2026-12-19T19:57:51.797820+00:00",
+      "action": "resume",
+      "data": {
+        "reason": "Owner supplied proposal in comment 7873732362"
+      },
+      "next": "Revalidate against the original intake"
+    },
+    {
+      "at": "2026-12-19T19:57:54.972482+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Version private-capable releases and verify the staged image inventory — Depends on none. Check: Check the exact staged inventory and Docker COPY coverage using simulated Git reads. Reject missing, extra or inconsistent files, hashes, context digests, versions and capability declarations before accepting a candidate. Risk: The historical inventory derives from staging.RENDERER. Extending it without freezing existing file sets would invalidate released engines. Review: review Scope: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py, tests/test_proof_image.py, tests/test_engine_releases.py Evidence: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py Questions: none Capabilities: edit, test"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-19T19:57:54.974118+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 2,
+        "title": "Preserve historical release identities and packaged dispatch behavior — Depends on 1. Check: Compare original release digests and pins across baseline, pre-Redux, pre-resolution and current unversioned inventories. Exercise default selection, rollback, packaged targets, explicit Redux selection, pause, resume and retry. Reject private dispatch on every legacy format. Risk: Adding inferred fields to historical records changes content-addressed identities. Relaxed selector handling could bypass existing Redux and continuation restrictions. Review: review Scope: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Evidence: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-19T19:57:54.975262+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Create immutable private root bindings from validated bundle snapshots — Depends on 1, 2. Check: Validate synthetic bundles through validate_bundle. Compare canonical pins covering release digest, manifest and payload hashes, both model inventories, all RenderPlan fields and trusted RenderLimits. Check serialized public records for private names, paths, prompts and bytes. Risk: RenderInputs includes private filenames and output paths. Serializing the snapshot directly would disclose them. Mutable nested values could also change a stored pin. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py Evidence: render_inputs.py, render_validation.py, render_settings.py, tools/engine_registry.py Questions: none Capabilities: edit, test"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-19T19:57:54.976501+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 4,
+        "title": "Verify independent bundles and fail-closed continuation across default changes — Depends on 2, 3. Check: Bind two synthetic bundles to one engine, change the simulated default and continue each original root. Mutate each binding category, swap roots and try unsupported releases. Assert zero compute calls and unchanged registry state on rejection. Run configured offline checks and retain regression guards. Risk: Comparing only the immediately preceding pin could allow a substituted root. The real Git concurrency regression requires a separate Git-equipped environment. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py, tests/test_proof_image.py Evidence: tests/test_engine_releases.py, tests/test_proof_image.py, tools/engine_registry.py, .engineering/verification.json Questions: none Capabilities: edit, test"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-19T19:57:54.977655+00:00",
+      "action": "ask",
+      "data": {
+        "reason": "Review proposed plan from run 50530779873. What should change?",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 47,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 0,
+            "review": 2
+          }
+        }
+      },
+      "next": "Owner review required. No execution or spending authorized."
     }
   ],
   "state": {
@@ -60,17 +124,42 @@
       "Bind each root run immutably to its release digest, creative manifest and payload hashes, model inventories, effective dimensions, generation and output timing, frame counts and resource limits. Use the existing validation contract. Keep private content, filenames and storage locations out of public records.",
       "Exercise two distinct synthetic bundles on one release, a default change during a run, and continuation with unchanged bindings. Reject a changed binding, mismatched root or unsupported release before any compute. Cover staging, legacy compatibility and rejection paths with offline tests."
     ],
-    "status": "BLOCKED",
-    "milestones": [],
+    "status": "WAITING_FOR_INPUT",
+    "milestones": [
+      {
+        "title": "Version private-capable releases and verify the staged image inventory — Depends on none. Check: Check the exact staged inventory and Docker COPY coverage using simulated Git reads. Reject missing, extra or inconsistent files, hashes, context digests, versions and capability declarations before accepting a candidate. Risk: The historical inventory derives from staging.RENDERER. Extending it without freezing existing file sets would invalidate released engines. Review: review Scope: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py, tests/test_proof_image.py, tests/test_engine_releases.py Evidence: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py Questions: none Capabilities: edit, test",
+        "criterion": 1,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Preserve historical release identities and packaged dispatch behavior — Depends on 1. Check: Compare original release digests and pins across baseline, pre-Redux, pre-resolution and current unversioned inventories. Exercise default selection, rollback, packaged targets, explicit Redux selection, pause, resume and retry. Reject private dispatch on every legacy format. Risk: Adding inferred fields to historical records changes content-addressed identities. Relaxed selector handling could bypass existing Redux and continuation restrictions. Review: review Scope: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Evidence: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
+        "criterion": 2,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Create immutable private root bindings from validated bundle snapshots — Depends on 1, 2. Check: Validate synthetic bundles through validate_bundle. Compare canonical pins covering release digest, manifest and payload hashes, both model inventories, all RenderPlan fields and trusted RenderLimits. Check serialized public records for private names, paths, prompts and bytes. Risk: RenderInputs includes private filenames and output paths. Serializing the snapshot directly would disclose them. Mutable nested values could also change a stored pin. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py Evidence: render_inputs.py, render_validation.py, render_settings.py, tools/engine_registry.py Questions: none Capabilities: edit, test",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Verify independent bundles and fail-closed continuation across default changes — Depends on 2, 3. Check: Bind two synthetic bundles to one engine, change the simulated default and continue each original root. Mutate each binding category, swap roots and try unsupported releases. Assert zero compute calls and unchanged registry state on rejection. Run configured offline checks and retain regression guards. Risk: Comparing only the immediately preceding pin could allow a substituted root. The real Git concurrency regression requires a separate Git-equipped environment. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py, tests/test_proof_image.py Evidence: tests/test_engine_releases.py, tests/test_proof_image.py, tools/engine_registry.py, .engineering/verification.json Questions: none Capabilities: edit, test",
+        "criterion": 4,
+        "status": "PLANNED",
+        "evidence": []
+      }
+    ],
     "decisions": [],
     "processed": [],
-    "pending": "Planning failed or invalid response in run 50530779873",
+    "pending": "Review proposed plan from run 50530779873. What should change?",
     "suspended": "PLANNING",
     "active": null,
-    "revision": 3,
-    "activity": "block",
-    "updated": "2026-12-19T19:40:01.547156+00:00",
-    "next": "Inspect run and usage. No automatic retry.",
+    "revision": 9,
+    "activity": "ask",
+    "updated": "2026-12-19T19:57:54.977655+00:00",
+    "next": "Owner review required. No execution or spending authorized.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
