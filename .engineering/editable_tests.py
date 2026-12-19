@@ -1,4 +1,4 @@
-"""Run every editable test module, including files added on the draft."""
+"""Run editable offline tests, including files added on the draft."""
 import contextlib
 import os
 from pathlib import Path
@@ -70,12 +70,61 @@ class Diagnostics(unittest.TextTestResult):
         super().addUnexpectedSuccess(test)
 
 
+# When the slim image has no Git executable, the registry race runs separately
+# on a Git-equipped host. No other test can opt out by declaring a skip.
+GIT_RACE = "tests.test_engine_releases.Releases.test_real_git_concurrent_publish_and_stale_candidate"
+REQUIRED = {
+    "tests.test_engine_releases": {
+        "Releases.test_workflow_permissions",
+        "Releases.test_interrupted_generation_resumes_with_old_binding_after_promotion",
+        "Releases.test_redux_observes_actual_uploads_prompts_and_corrected_frames",
+    },
+    "tests.test_proof_image": {
+        "ProofImage.test_renderer_imports_are_staged_and_copied",
+        "ProofImage.test_stage_only_pinned_data_and_reviewed_files",
+    },
+    "tests.test_private_render": {
+        "PrivateRender.test_owner_gate",
+        "PrivateRender.test_stop_without_retry",
+        "PrivateRender.test_gpu_requires_its_own_approval",
+    },
+}
+
+
+def cases(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from cases(test)
+        else:
+            yield test
+
+
+def offline_suite(name):
+    tests = list(cases(unittest.defaultTestLoader.loadTestsFromName(name)))
+    required = {name + "." + suffix for suffix in REQUIRED.get(name, ())}
+    if name == "tests.test_engine_releases":
+        required.add(GIT_RACE)
+    if not required.issubset({test.id() for test in tests}):
+        print("AE_TEST incomplete " + name, file=sys.__stdout__)
+        raise SystemExit(1)
+    return unittest.TestSuite(test for test in tests if test.id() != GIT_RACE or shutil.which("git"))
+
+
 with contextlib.redirect_stdout(sys.stderr):
     suite = unittest.TestSuite()
-    for path in sorted(Path("tests").glob("test_*.py")):
+    paths = set(Path("tests").glob("test_*.py"))
+    if Path("tools/private_inputs.py").exists() and Path("tests/test_private_inputs.py") not in paths:
+        print("AE_TEST missing tests.test_private_inputs", file=sys.__stdout__)
+        raise SystemExit(1)
+    for name in REQUIRED:
+        path = Path(name.replace(".", "/") + ".py")
+        if path.as_posix() in EDITABLE and path not in paths:
+            print("AE_TEST missing " + name, file=sys.__stdout__)
+            raise SystemExit(1)
+    for path in sorted(paths):
         if path.as_posix() not in EDITABLE and not path.name.startswith("test_offline_"):
             continue
-        module = unittest.defaultTestLoader.loadTestsFromName("tests." + path.stem)
+        module = offline_suite("tests." + path.stem)
         if not module.countTestCases():
             print("AE_TEST empty tests." + path.stem, file=sys.__stdout__)
             raise SystemExit(1)
