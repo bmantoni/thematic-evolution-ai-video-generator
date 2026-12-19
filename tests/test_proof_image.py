@@ -41,12 +41,31 @@ class ProofImage(unittest.TestCase):
                 image.stage(dest)
                 expected = {"redux_reference.py", "precision_feedback.py", "Dockerfile", "install_comfy.py", "launch_comfy.py", "requirements.in",
                             "requirements.lock", "chain_flux.py", "checkpoint_store.py",
-                            "storyboard_timing.py", "flux-fp16-image-to-image.json",
+                            "storyboard_timing.py", "storyboard_resolution.py", "flux-fp16-image-to-image.json",
                             "samples/seed1.png", "samples/storyboard_modal_proof.json", *image.REDUX_ASSETS}
                 self.assertEqual({p.relative_to(dest).as_posix() for p in dest.rglob("*")
                                   if p.is_file()}, expected)
                 with self.assertRaises(FileExistsError):
                     image.stage(dest)
+
+    def test_renderer_imports_are_staged_and_copied(self):
+        import ast
+        copied = {name for line in (PROOF / "Dockerfile").read_text().splitlines()
+                  if line.startswith("COPY ") for name in line.split()[1:-1]}
+        required = {"chain_flux.py", "storyboard_resolution.py"}
+        seen = set()
+        while required - seen:
+            name = (required - seen).pop()
+            self.assertIn(name, image.RENDERER)
+            self.assertIn(name, copied)
+            seen.add(name)
+            for node in ast.parse((image.ROOT / name).read_bytes()).body:
+                modules = ([node.module] if isinstance(node, ast.ImportFrom) else
+                           [a.name for a in node.names] if isinstance(node, ast.Import) else [])
+                for module in modules:
+                    path = module.split(".")[0] + ".py"
+                    if (image.ROOT / path).is_file():
+                        required.add(path)
 
     def test_dependency_and_build_boundaries(self):
         docker = (PROOF / "Dockerfile").read_text()

@@ -11,7 +11,7 @@ RUN timeout -k 5s 780s python -m pip install --no-cache-dir --only-binary=:all: 
     && timeout -k 5s 15s ffmpeg -v error -f lavfi -i color=size=64x64 -frames:v 1 -c:v libx264 -f null -
 COPY install_comfy.py requirements.in flux-fp16-image-to-image.json ./
 RUN timeout -k 5s 120s python install_comfy.py
-COPY precision_feedback.py redux_reference.py chain_flux.py checkpoint_store.py storyboard_timing.py launch_comfy.py ./
+COPY precision_feedback.py redux_reference.py chain_flux.py checkpoint_store.py storyboard_timing.py storyboard_resolution.py launch_comfy.py ./
 COPY samples/ samples/
 COPY references/ references/
 COPY .engineering/redux-model-sources.json .engineering/

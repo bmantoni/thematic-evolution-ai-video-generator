@@ -56,10 +56,23 @@ class Adoption(unittest.TestCase):
                 "AE_TEST failure tests.test_example.Demo.test_bad",
                 "AE_TEST skip tests.test_example.Demo.test_skipped"])
 
+    def test_premerge_uses_only_the_offline_adapter(self):
+        workflow = (ROOT / ".github/workflows/project-operation.yml").read_text()
+        self.assertEqual(json.loads((CONFIG / "candidate-operations.json").read_text()),
+                         ["check-recursive-preview"])
+        self.assertIn("python -B -m autonomous.candidate", workflow)
+        self.assertEqual(workflow.count("order.candidate_sha == ''"), 3)
+        self.assertEqual(workflow.count("order.candidate_sha != ''"), 2)
+        self.assertNotIn("working-directory: candidate-source", workflow)
+        self.assertNotIn("candidate-source", workflow.split("  verify:")[-1])
+
     def test_operation_is_local(self):
         workflow = (ROOT / ".github/workflows/project-operation.yml").read_text()
         for value in ("secrets.", "PROVIDER_TOKEN", "environment:", "modal-token", "AUTONOMY_BUDGET"):
             self.assertNotIn(value, workflow)
+        revision = json.loads((CONFIG / "ae.json").read_bytes())["revision"]
+        self.assertEqual(workflow.count("repository: bmantoni/autonomous-engineering"),
+                         workflow.count("ref: " + revision))
         self.assertIn("OPERATION_MODE: local", workflow)
         self.assertIn("operations confirm", workflow)
         self.assertIn("ARTIFACT_SHA256", workflow)
@@ -97,5 +110,16 @@ class Adoption(unittest.TestCase):
             self.assertEqual(receipt["checks"], dict.fromkeys(spec["checks"], True))
             self.assertEqual(receipt["approval"], work["approval"])
             self.assertEqual(receipt["run"], work["run"])
+            original = artifact.read_bytes()
+            order["candidate_sha"] = "c"*40
+            self.assertNotEqual(run("verify.py").returncode, 0)
+            artifact = Path(tmp) / "candidate.bin"
+            for script in ("execute.py", "verify.py"):
+                result = run(script)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(artifact.read_bytes())["candidate_sha"], order["candidate_sha"])
+            self.assertNotEqual(original, artifact.read_bytes())
+            order["candidate_sha"] = "d"*40
+            self.assertNotEqual(run("verify.py").returncode, 0)
             artifact.write_bytes(b"{}")
             self.assertNotEqual(run("verify.py").returncode, 0)

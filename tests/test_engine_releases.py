@@ -25,6 +25,20 @@ def candidate():
 
 
 class Releases(unittest.TestCase):
+    def test_releases_before_and_after_resolution_module_coexist(self):
+        current = candidate()
+        files = dict(current["files"])
+        del files["storyboard_resolution.py"]
+        old = dict(current, files=files, context=reg.digest(files), image="im-original")
+        state = reg.register(reg.promote(reg.initial(), old), current)
+        self.assertEqual(reg.resolve(state, "default"), old)
+        self.assertEqual(reg.resolve(state, reg.digest(current)), current)
+        self.assertEqual(reg.resolve(state, OLD), reg.BASELINE)
+        for path in ("chain_flux.py", "redux_reference.py"):
+            broken = {k:v for k,v in files.items() if k != path}
+            with self.assertRaises(ValueError):
+                reg.validate(dict(old, files=broken, context=reg.digest(broken)))
+
     def test_redux_requires_explicit_compatible_release_and_fresh_run(self):
         state = reg.register(reg.initial(), candidate())
         key = reg.validate(candidate())

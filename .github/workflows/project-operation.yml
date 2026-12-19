@@ -3,9 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       issue:
-        description: Tracked owner issue on main
+        description: Tracked owner issue
         required: true
         type: string
+      candidate_sha:
+        description: Optional exact task draft SHA for a pre-merge public check
+        type: string
+        required: false
+        default: ''
       operation:
         description: Reviewed operation name
         required: true
@@ -30,10 +35,11 @@ jobs:
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 6
     permissions:
       contents: write
       issues: read
+      pull-requests: read
     outputs:
       work: ${{ steps.start.outputs.work }}
     steps:
@@ -41,7 +47,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bmantoni/autonomous-engineering
-          ref: f6029ee229a31fb6f29cec9bb1aecb656c746bcf
+          ref: 91265e732e3784e9f2ec58803c6a1ec120d1c270
           path: controller
       - id: start
         working-directory: controller
@@ -52,10 +58,11 @@ jobs:
     needs: claim
     if: github.run_attempt == 1 && needs.claim.outputs.work != '' && fromJSON(needs.claim.outputs.work).order.gate == 'local'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       issues: read
+      pull-requests: read
     env:
       WORK: ${{ needs.claim.outputs.work }}
     steps:
@@ -63,23 +70,43 @@ jobs:
         with:
           persist-credentials: false
           repository: bmantoni/autonomous-engineering
-          ref: f6029ee229a31fb6f29cec9bb1aecb656c746bcf
+          ref: 91265e732e3784e9f2ec58803c6a1ec120d1c270
           path: controller
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
           path: project
+      - name: Check out the exact approved draft as data
+        if: fromJSON(needs.claim.outputs.work).order.candidate_sha != ''
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ fromJSON(needs.claim.outputs.work).order.candidate_sha }}
+          path: candidate-source
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Run the pinned public check in an offline container
+        if: fromJSON(needs.claim.outputs.work).order.candidate_sha != ''
+        working-directory: controller
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATION_MODE: local
+          AE_RESULT: ${{ runner.temp }}/result.bin
+        run: python -B -m autonomous.candidate
       - name: Install offline preview dependencies
+        if: fromJSON(needs.claim.outputs.work).order.candidate_sha == ''
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-pil ffmpeg
-      - working-directory: controller
+      - if: fromJSON(needs.claim.outputs.work).order.candidate_sha == ''
+        working-directory: controller
         env:
           OPERATION_MODE: local
           GH_TOKEN: ${{ github.token }}
         run: python -B -m autonomous.operations confirm
-      - working-directory: project
+      - if: fromJSON(needs.claim.outputs.work).order.candidate_sha == ''
+        working-directory: project
         env:
           AE_RESULT: ${{ runner.temp }}/result.bin
           SECONDS_LIMIT: ${{ fromJSON(needs.claim.outputs.work).order.limits.seconds }}
@@ -143,15 +170,17 @@ jobs:
       always() && github.run_attempt == 1 && needs.claim.result == 'success' &&
       needs.claim.outputs.work != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 6
     permissions:
       contents: write
+      issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           repository: bmantoni/autonomous-engineering
-          ref: f6029ee229a31fb6f29cec9bb1aecb656c746bcf
+          ref: 91265e732e3784e9f2ec58803c6a1ec120d1c270
           path: controller
       - working-directory: controller
         env:

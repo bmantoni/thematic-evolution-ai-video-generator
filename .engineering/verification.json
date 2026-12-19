@@ -58,7 +58,8 @@
   "accept_history": [
     "5e3a0bc221bdb7d2b2aa782135e9a165e0c10479",
     "26de540fc5c6359a38f5f97fb6603577351a8eef",
-    "77606c3d439d96153e35f3ed1fec25366c2ba9ba"
+    "77606c3d439d96153e35f3ed1fec25366c2ba9ba",
+    "d95514616be3adff3d42ebe26f550832a899b5d7"
   ],
   "wheels": [
     "pillow==13.0.0 --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca",

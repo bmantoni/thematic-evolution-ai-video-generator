@@ -487,3 +487,7 @@ Run 49 published input validation and checkpoint recovery, then stopped at the e
 ### 2026-12-18 · Review the public preview separately
 
 Run 50 completed milestones 4 and 5 on draft #72 with offline codec coverage at both sizes. The next decision concerns the public one-second preview. It uses simulated inference, accepts no private files, retains a JSON report and has a zero provider budget. Adoption now lets AE ask that specific question without repeating the workers.
+
+### 2026-12-19 · Integration gaps found before merge
+
+Independent inspection found the missing resolution helper in the engine package and an operation runner pinned before checkpoint recovery support. The old controller failed at event 20. The updated controller replayed all 32 events on draft #72. The new adoption also enables an owner-dispatched source review and a separate pinned public preview before merge. Neither hosted workflow has been dispatched for this change.
