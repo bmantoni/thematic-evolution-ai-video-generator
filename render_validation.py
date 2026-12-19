@@ -2,7 +2,9 @@
 from dataclasses import dataclass
 from fractions import Fraction
 import io
+import json
 import math
+from pathlib import Path
 import warnings
 
 from PIL import Image
@@ -10,7 +12,7 @@ from PIL import Image
 from chain_flux import adaptive_config, camera_easing_seconds
 from render_settings import DEFAULT_LIMITS
 from storyboard_resolution import fit_starter, parse_resolution
-from storyboard_timing import is_unified, number, split_storyboard
+from storyboard_timing import generation_due, is_unified, number, split_storyboard
 
 
 @dataclass(frozen=True)
@@ -81,6 +83,52 @@ def _png_structure(data):
     raise ValueError('Incomplete PNG image')
 
 
+def _jpeg_structure(data):
+    """Walk marker segments and entropy-coded scans through the first EOI."""
+    if not data.startswith(b'\xff\xd8'):
+        raise ValueError('Expected JPEG image')
+    offset = 2
+    in_scan = False
+    saw_scan = False
+    while offset < len(data):
+        if in_scan:
+            # Scan bytes can contain stuffed FF bytes and restart markers.
+            offset = data.find(b'\xff', offset)
+            if offset < 0:
+                break
+        if data[offset] != 0xff:
+            raise ValueError('Invalid JPEG marker')
+        while offset < len(data) and data[offset] == 0xff:
+            offset += 1
+        if offset >= len(data):
+            break
+        marker = data[offset]
+        offset += 1
+        if in_scan and (marker == 0 or 0xd0 <= marker <= 0xd7):
+            continue
+        in_scan = False
+        if marker == 0xd9:
+            if not saw_scan or offset != len(data):
+                raise ValueError('Invalid JPEG ending or trailing data')
+            return
+        if marker == 0x01:
+            continue
+        if marker < 0xc0 or 0xd0 <= marker <= 0xd8:
+            raise ValueError('Invalid JPEG marker')
+        if offset + 2 > len(data):
+            break
+        # Segment lengths include their own two bytes. Metadata may itself
+        # contain JPEG thumbnails, so marker searches must skip these bytes.
+        size = int.from_bytes(data[offset:offset + 2], 'big')
+        if size < 2 or offset + size > len(data):
+            raise ValueError('Invalid JPEG segment length')
+        offset += size
+        if marker == 0xda:
+            in_scan = True
+            saw_scan = True
+    raise ValueError('Incomplete JPEG image')
+
+
 def validate_image(data, name, limits=DEFAULT_LIMITS):
     """Verify a single still image and force a complete bounded decode."""
     if not isinstance(data, bytes) or not 0 < len(data) <= limits.max_image_bytes:
@@ -91,8 +139,8 @@ def validate_image(data, name, limits=DEFAULT_LIMITS):
         raise ValueError('Private images must be PNG or JPEG')
     if expected == 'PNG':
         _png_structure(data)
-    elif not data.endswith(b'\xff\xd9'):
-        raise ValueError('Incomplete JPEG image')
+    else:
+        _jpeg_structure(data)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
@@ -141,6 +189,24 @@ def _event(event, references, limits):
             not isinstance(reference, str) or reference == 'random' or reference not in references):
         raise ValueError('reference_image must name a declared private reference or be null')
     return reference
+
+
+def _effective_sampling(events, generated, fps, limits):
+    # Resolve the trusted engine workflow independently of the bundle and cwd.
+    workflow_path = Path(__file__).resolve().with_name('flux-fp16-image-to-image.json')
+    workflow = json.loads(workflow_path.read_text(encoding='utf-8'))
+    state = {'steps': workflow['56:52']['inputs']['steps'],
+             'prompt': workflow['56:51']['inputs']['text']}
+    ordered = sorted(events, key=lambda event: event['seconds'])
+    index = 0
+    for frame in range(generated):
+        while index < len(ordered) and generation_due(ordered[index]['seconds'], frame, fps):
+            event = ordered[index]
+            for key in state:
+                if key in event:
+                    state[key] = event[key]
+            index += 1
+        _event(state, {}, limits)
 
 
 def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
@@ -211,6 +277,7 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     generated = math.ceil(fps * duration)
     if not 1 <= generated <= limits.max_generated_frames:
         raise ValueError('Generated frame limit exceeded')
+    _effective_sampling(events, generated, fps, limits)
     # RIFE rounds the duration of the actual generated sequence, which can
     # exceed the requested duration by almost one generation interval.
     exact_output = Fraction(generated * output_fps, 1) / Fraction(str(fps))

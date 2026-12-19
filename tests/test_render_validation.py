@@ -56,6 +56,45 @@ class PrivateRenderValidationTests(unittest.TestCase):
         self.assertEqual((plan.generated_frames, plan.output_frames), (124, 744))
         self.assertEqual(DEFAULT_LIMITS.max_generated_frames, 120)
 
+    def test_inherited_sampling_limits_apply_before_delayed_overrides(self):
+        for key, value, limits in (
+                ('steps', 10, replace(DEFAULT_LIMITS, max_steps=10)),
+                ('prompt', 'short', replace(DEFAULT_LIMITS, max_prompt_bytes=5))):
+            for timeline in ([], [{'seconds': .25, key: value}]):
+                with self.subTest(key=key, timeline=timeline), self.assertRaisesRegex(ValueError, key):
+                    validate_storyboard({**self.board, 'timeline': timeline}, self.starter, {}, limits)
+            with self.subTest(key=key, override='immediate'):
+                board = {**self.board, 'timeline': [{'seconds': 0, key: value}]}
+                self.assertEqual(validate_storyboard(board, self.starter, {}, limits).generated_frames, 4)
+
+    def test_effective_sampling_uses_sorted_events_and_independent_fields(self):
+        limits = replace(DEFAULT_LIMITS, max_steps=10, max_prompt_bytes=5)
+        board = {**self.board, 'timeline': [
+            {'seconds': .5, 'steps': 8}, {'seconds': 0, 'prompt': 'short'},
+            {'seconds': 0, 'steps': 10}, {'seconds': .25, 'prompt': 'blue'}]}
+        self.assertEqual(validate_storyboard(board, self.starter, {}, limits).generated_frames, 4)
+        board['timeline'][2]['seconds'] = .25
+        with self.assertRaisesRegex(ValueError, 'steps'):
+            validate_storyboard(board, self.starter, {}, limits)
+
+    def test_jpeg_rejects_concatenation_and_disguised_trailing_bytes(self):
+        jpeg = image(fmt='JPEG')
+        for tail in (jpeg, b'payload\xff\xd9', b'\xff\xd9', b'payload'):
+            with self.subTest(length=len(tail)), self.assertRaisesRegex(ValueError, 'JPEG'):
+                validate_image(jpeg + tail, 'start.jpg')
+        for malformed in (jpeg[:-2], jpeg[:2] + b'\xff\xfe\x00\x01' + jpeg[2:],
+                          jpeg[:2] + b'\xff\xfe\xff\xff' + jpeg[2:]):
+            with self.assertRaisesRegex(ValueError, 'JPEG'):
+                validate_image(malformed, 'start.jpg')
+
+    def test_jpeg_accepts_progressive_scans_and_embedded_marker_bytes(self):
+        buffer = io.BytesIO()
+        Image.new('RGB', (64, 32), 'purple').save(buffer, 'JPEG', progressive=True)
+        jpeg = buffer.getvalue()
+        # A legal comment segment containing FF D9 is not the image ending.
+        commented = jpeg[:2] + b'\xff\xfe\x00\x06a\xff\xd9b' + jpeg[2:]
+        self.assertEqual(validate_image(commented, 'start.jpeg'), (64, 32))
+
     def test_oversized_target_rejected_before_resize(self):
         with patch('render_validation.fit_starter') as fit:
             with self.assertRaisesRegex(ValueError, 'resolution'):

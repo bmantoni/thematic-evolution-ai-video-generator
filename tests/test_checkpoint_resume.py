@@ -165,6 +165,48 @@ class RenderTests(unittest.TestCase):
             self.render(output, resume=True)
         self.assertFalse(path.exists())
 
+    def copy_controller_inventory(self, source, destination, count):
+        # Mirror deploy/proof/render_job.py checkpoint_names without importing
+        # deployment dependencies or carrying any extra local run files.
+        names = ['checkpoint.json', 'workflow.json', 'plan.json', 'starter.png', 'run_config.json']
+        for index in range(count):
+            names.extend([f'frame_{index:06d}.png', f'.checkpoint/{index:06d}.json'])
+        (destination / '.checkpoint').mkdir(parents=True)
+        for name in names:
+            (destination / name).write_bytes((source / name).read_bytes())
+        self.assertFalse((destination / 'storyboard.json').exists())
+
+    def test_four_frame_controller_continuation_preserves_resolution(self):
+        self.config.update(duration=1, resolution={'width': 16, 'height': 16})
+        self.config['timeline'] = self.config['timeline'][:3]
+        self.save_config()
+        baseline = self.root / 'four-frame-baseline'
+        self.render(baseline)
+        source = self.root / 'four-frame-source'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(source, interrupt_at=2)
+        restored = self.root / 'four-frame-restored'
+        self.copy_controller_inventory(source, restored, 2)
+        self.assertEqual(len(self.render(restored, resume=True).samplers), 2)
+        self.assertEqual(self.frames(restored), self.frames(baseline))
+        checkpoint = checkpoint_store.Checkpoint(restored)
+        starter, _ = checkpoint.load()
+        self.assertEqual(starter.size, (16, 16))
+        self.assertEqual(checkpoint.validate(4), 4)
+
+    def test_controller_rejects_changed_archived_resolution(self):
+        source = self.root / 'changed-source'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(source, interrupt_at=2)
+        restored = self.root / 'changed-restored'
+        self.copy_controller_inventory(source, restored, 2)
+        config = restored / 'run_config.json'
+        archived = json.loads(config.read_text())
+        archived['storyboard']['resolution'] = {'width': 16, 'height': 16}
+        config.write_text(json.dumps(archived))
+        with self.assertRaisesRegex(ValueError, 'resolution changed'):
+            self.render(restored, resume=True)
+
     def test_historical_checkpoint_without_source_hash_can_resume(self):
         output = self.root / 'historical'
         with self.assertRaises(KeyboardInterrupt):
@@ -178,8 +220,10 @@ class RenderTests(unittest.TestCase):
             entry = json.loads(record.read_text())
             del entry['identity']
             record.write_text(json.dumps(entry))
-        self.assertEqual(len(self.render(output, resume=True).samplers), 6)
-        restored = checkpoint_store.Checkpoint(output)
+        transferred = self.root / 'historical-restored'
+        self.copy_controller_inventory(output, transferred, 2)
+        self.assertEqual(len(self.render(transferred, resume=True).samplers), 6)
+        restored = checkpoint_store.Checkpoint(transferred)
         image, _ = restored.load()
         self.assertEqual(image.size, (32, 32))
         self.assertEqual(restored.validate(8), 8)

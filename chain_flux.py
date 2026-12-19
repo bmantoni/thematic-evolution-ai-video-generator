@@ -268,7 +268,11 @@ def main():
                 raise ValueError('Archived plan checksum mismatch')
             if signature(json.loads((out / 'workflow.json').read_text(encoding='utf-8'))) != compatibility['workflow']:
                 raise ValueError('Archived workflow checksum mismatch')
-            archived_board = json.loads((out / 'storyboard.json').read_text(encoding='utf-8-sig'))
+            # Hosted continuations transfer run_config.json but omit the separate board copy.
+            archived_config = json.loads((out / 'run_config.json').read_text(encoding='utf-8-sig'))
+            if not isinstance(archived_config, dict) or not isinstance(archived_config.get('storyboard'), dict):
+                raise ValueError('Invalid archived storyboard in run_config.json')
+            archived_board = archived_config['storyboard']
             if parse_resolution(archived_board) != resolution:
                 raise ValueError('Incompatible resume configuration: resolution changed')
             if resolution is not None and original.size != resolution[:2]:

@@ -19,7 +19,7 @@ baseline/
     one.png
 ```
 
-1. Save the storyboard as UTF-8 JSON at the bundle root. Use `"start_image": "starter.png"` and the actual native starter. Use real PNG or JPEG images with matching file extensions.
+1. Save the storyboard as UTF-8 JSON at the bundle root. Use `"start_image": "starter.png"` and the actual native starter. Use real PNG or JPEG images with matching file extensions. Each JPEG must end at its first image end marker. Concatenated images and trailing payloads are rejected.
 2. Declare each distinct timeline `reference_image` once in the manifest. Every declared reference must be used. Use `[]` for a board without references and omit the unused `refs` directory. A null reference clears a reference selection.
 3. Use simple relative names with forward slashes. Each component starts with an ASCII letter or digit and may contain letters, digits, dots, underscores and hyphens. Avoid trailing dots. The maximum is four components, 96 characters per component and 240 characters overall. Absolute paths, traversal, links, duplicate names, extra directories and undeclared files are rejected. Remove incidental files such as thumbnail caches before validation.
 4. Calculate SHA-256 over the exact bytes of each payload after all edits. The inventory contains the board, starter and references. Exclude `manifest.json` itself. Use lowercase 64-character hexadecimal digests. JSON keys must be unique and numbers finite.
@@ -77,7 +77,7 @@ These defaults come from `render_settings.RenderLimits`. They apply to the priva
 | Complete bundle | 64 MiB |
 | Manifest / storyboard | 32 KiB / 256 KiB |
 | References / timeline entries | 16 / 512 |
-| Prompt / sampling steps | 4096 bytes / 50 steps |
+| Prompt / sampling steps | 4096 UTF-8 bytes / 50 steps per generated frame, including inherited workflow defaults |
 | Duration | 120 seconds |
 | Generation / output FPS | 30 / 60 |
 | Generated / output frames | 120 / 720 |
