@@ -396,6 +396,24 @@
       "attempt": 1,
       "limit": 30,
       "expires": 1797958800
+    },
+    {
+      "pr": 72,
+      "proposal": "9a0940b70eb54daeae06b04a800a7da78df4e0c3",
+      "comment": 7837228133,
+      "through": 5,
+      "milestone": 5,
+      "stage": 5,
+      "repair": 7867188699,
+      "manual": "bb6f26d319da3f5fb8474e0745b0d84bc9e8408e",
+      "cycle": 1,
+      "issue": 69,
+      "head": "5e7d1b48c42cee155145fc43586d8ac236422b03",
+      "purpose": "execution",
+      "run": 50490708129,
+      "attempt": 1,
+      "limit": 50,
+      "expires": 1798563600
     }
   ]
 }
