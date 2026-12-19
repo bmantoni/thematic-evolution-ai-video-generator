@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "059ba2843f34f6950eb6c42d383a374d63c11d80076ce4addbfa4766a0dffd80",
+  "checksum": "c54a30d4dd10541989041fdd523d0a0b9f47e0b5926c954d7842bf165c9b29cd",
   "events": [
     {
       "at": "2026-12-19T19:37:47.022381+00:00",
@@ -18,6 +18,14 @@
         ]
       },
       "next": "Open a draft PR and attach its number."
+    },
+    {
+      "at": "2026-12-19T19:37:50.357418+00:00",
+      "action": "attach_pr",
+      "data": {
+        "pr": 88
+      },
+      "next": "Plan milestones against the criteria."
     }
   ],
   "state": {
@@ -25,7 +33,7 @@
     "issue": 87,
     "requirements": "Milestone 8 · Version engine releases and pin private render jobs\n\nPart of #69, criterion 4. Continue from merged #72 and #86 with a fresh AE plan. A creator should be able to use different private bundles on one released engine. A continuation must keep the original engine and inputs even if the default release changes.\n\n## Acceptance criteria\n\n- [ ] Version the release contract and explicitly identify releases capable of private jobs. Stage and copy the required renderer and validation modules into the image. Verify the exact file inventory and reject missing or inconsistent inputs.\n- [ ] Preserve existing release identities, file sets, default selection, packaged render targets, Redux selectors and historical run pins. Reject private jobs on releases lacking the capability.\n- [ ] Bind each root run immutably to its release digest, creative manifest and payload hashes, model inventories, effective dimensions, generation and output timing, frame counts and resource limits. Use the existing validation contract. Keep private content, filenames and storage locations out of public records.\n- [ ] Exercise two distinct synthetic bundles on one release, a default change during a run, and continuation with unchanged bindings. Reject a changed binding, mismatched root or unsupported release before any compute. Cover staging, legacy compatibility and rejection paths with offline tests.\n\n## Scope and handoff\n\nLimit edits to `tools/stage_proof_image.py`, `deploy/proof/Dockerfile`, `tools/engine_registry.py`, `tools/engine_release.py`, `tests/test_engine_releases.py` and `tests/test_proof_image.py`. Keep existing regression coverage. Use simulated services and synthetic test data. Inspect the existing release and input formats before choosing the design.\n\nThis task covers the offline contract and binding logic only. Leave Volume staging and cleanup, live worker integration, workflow changes and GPU comparisons for later milestones. Do not deploy, access private data, publish to the live registry, promote a release or merge. Submit the plan on a new draft PR for owner review before implementation.",
     "branch": "task/issue-87",
-    "pr": null,
+    "pr": 88,
     "criteria": [
       "Version the release contract and explicitly identify releases capable of private jobs. Stage and copy the required renderer and validation modules into the image. Verify the exact file inventory and reject missing or inconsistent inputs.",
       "Preserve existing release identities, file sets, default selection, packaged render targets, Redux selectors and historical run pins. Reject private jobs on releases lacking the capability.",
@@ -39,9 +47,9 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 1,
-    "activity": "create",
-    "updated": "2026-12-19T19:37:47.022381+00:00",
-    "next": "Open a draft PR and attach its number."
+    "revision": 2,
+    "activity": "attach_pr",
+    "updated": "2026-12-19T19:37:50.357418+00:00",
+    "next": "Plan milestones against the criteria."
   }
 }
