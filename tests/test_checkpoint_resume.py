@@ -318,6 +318,50 @@ class RenderTests(unittest.TestCase):
         self.save_config()
         self.assertEqual(len(self.render(output, resume=True).samplers), 6)
 
+    def test_resume_preserves_historical_count_at_float_boundary(self):
+        self.config.update(duration=100, generation_fps=1.1, output_fps=2, timeline=[])
+        self.save_config()
+        old = self.root / 'float-count'
+        # Reproduce the pre-decimal renderer's plan and version 1 manifest.
+        with patch.object(renderer, 'generation_count', return_value=111), self.assertRaises(KeyboardInterrupt):
+            self.render(old, interrupt_at=0)
+        manifest = old / 'checkpoint.json'
+        saved = json.loads(manifest.read_text())
+        saved['version'] = 1
+        del saved['inputs']
+        manifest.write_text(json.dumps(saved))
+        plan = json.loads((old / 'plan.json').read_text())
+        self.assertEqual(len(plan), 111)
+        self.assertEqual(saved['compatibility']['plan'], checkpoint_store.signature(plan))
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(old, resume=True, interrupt_at=1)
+        self.assertEqual(len(self.frames(old)), 1)
+        fresh = self.root / 'decimal-count'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(fresh, interrupt_at=0)
+        self.assertEqual(len(json.loads((fresh / 'plan.json').read_text())), 110)
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(fresh, resume=True, interrupt_at=1)
+        self.config['timeline'] = [{'seconds': 0, 'prompt': 'changed'}]
+        self.save_config()
+        with self.assertRaisesRegex(ValueError, 'plan'):
+            self.render(old, resume=True, interrupt_at=0)
+
+    def test_musical_count_matches_private_preflight(self):
+        from render_validation import validate_storyboard
+        for bpm, expected in ((150, 24), (149.99, 25)):
+            with self.subTest(bpm=bpm):
+                board = dict(storyboard_version=2, start_image='input.png', duration_bars=3,
+                             music=dict(bpm=bpm, beats_per_bar=4), generation_fps=5, timeline=[])
+                plan = validate_storyboard(board, self.starter.read_bytes(), {})
+                self.assertEqual(plan.generated_frames, expected)
+                self.config = dict(board, start_image=str(self.starter))
+                self.save_config()
+                output = self.root / str(bpm)
+                with self.assertRaises(KeyboardInterrupt):
+                    self.render(output, interrupt_at=0)
+                self.assertEqual(len(json.loads((output / 'plan.json').read_text())), expected)
+
     def test_historical_checkpoint_without_source_hash_can_resume(self):
         output = self.root / 'historical'
         with self.assertRaises(KeyboardInterrupt):

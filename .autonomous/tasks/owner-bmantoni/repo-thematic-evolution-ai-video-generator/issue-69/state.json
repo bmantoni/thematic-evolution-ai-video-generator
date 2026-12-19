@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "10a2cfa157c110592e6a7bffa81b9aeffc21519ce85579891385cf2ea85d48ce",
+  "checksum": "e5baa90abee66f52e1098b000d45bfa3731acf470224457f59b4862b65406016",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -690,6 +690,32 @@
         "stage": 5
       },
       "next": "Owner review required before additional work."
+    },
+    {
+      "at": "2026-12-19T13:09:19.893135+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 5,
+        "run": 50490708129,
+        "parent": "5e7d1b48c42cee155145fc43586d8ac236422b03",
+        "outcome": "PASSED",
+        "receipt": "377e088f8310cf7bb543a3e6d4b03d8db38f5383773448a5ca58db060f1f135a",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 50,
+          "counts": {
+            "planning": 0,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 0
+          }
+        },
+        "cycle": 1,
+        "repair": 7867188699,
+        "stage": 5
+      },
+      "next": "Owner review required before additional work."
     }
   ],
   "state": {
@@ -881,20 +907,19 @@
     "pending": "Approved milestones complete. Owner review required.",
     "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 37,
+    "revision": 38,
     "activity": "verify",
-    "updated": "2026-12-19T12:36:15.972891+00:00",
+    "updated": "2026-12-19T13:09:19.893135+00:00",
     "next": "Owner review required before additional work.",
     "usage": {
-      "expires": 1797958800,
-      "limit": 30,
-      "remaining": 4,
+      "expires": 1798563600,
+      "limit": 50,
+      "remaining": 50,
       "counts": {
-        "planning": 2,
-        "steering": 4,
-        "replanning": 1,
-        "execution": 15,
-        "review": 4
+        "planning": 0,
+        "steering": 0,
+        "replanning": 0,
+        "execution": 0
       }
     },
     "dialogue": [
@@ -1064,6 +1089,16 @@
         "receipt": "cd7d82afa7b721d2468dd1a436d4b72ec195a7a0e1c23186fba280170f044bcc",
         "cycle": 1,
         "repair": 7866455269,
+        "stage": 5
+      },
+      {
+        "milestone": 5,
+        "run": 50490708129,
+        "parent": "5e7d1b48c42cee155145fc43586d8ac236422b03",
+        "outcome": "PASSED",
+        "receipt": "377e088f8310cf7bb543a3e6d4b03d8db38f5383773448a5ca58db060f1f135a",
+        "cycle": 1,
+        "repair": 7867188699,
         "stage": 5
       }
     ]

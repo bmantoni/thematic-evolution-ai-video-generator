@@ -1,6 +1,6 @@
 # bmantoni/thematic-evolution-ai-video-generator #69
 
-**WAITING_FOR_INPUT** · Revision 37 · 2026-12-19T12:36:15.972891+00:00
+**WAITING_FOR_INPUT** · Revision 38 · 2026-12-19T13:09:19.893135+00:00
 
 Branch task/issue-69 · PR 72
 
@@ -20,7 +20,9 @@ Review correction 7865946263 · PASSED · verification/5-50482738849-pass1.json
 
 Review correction 7866455269 · PASSED · verification/5-50487655496-pass1.json
 
-Autonomy budget — 4 of 30 calls remaining · Planning 2 · Steering 4 · Replanning 1 · Execution 15 · Review 4 · Expires 2026-12-22 17:00 UTC (at checkpoint)
+Review correction 7867188699 · PASSED · verification/5-50490708129-pass1.json
+
+Autonomy budget — 50 of 50 calls remaining · Planning 0 · Steering 0 · Replanning 0 · Execution 0 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Original request
 

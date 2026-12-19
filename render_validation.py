@@ -287,7 +287,7 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
         raise ValueError('generation_fps must reduce to a fraction with both terms at most 1001000')
     output_fps = _range(board.get('output_fps', 24), 1, limits.max_output_fps,
                         'output_fps', integer=True)
-    generated = generation_count(fps, duration)
+    generated = generation_count(fps, duration, board)
     if not 1 <= generated <= limits.max_generated_frames:
         raise ValueError('Generated frame limit exceeded')
     _effective_sampling(events, generated, fps, limits, adaptive_config(board))
