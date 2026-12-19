@@ -290,6 +290,18 @@
       "attempt": 1,
       "limit": 30,
       "expires": 1797958800
+    },
+    {
+      "pr": 72,
+      "base": "bf0c71e7f5cc9c79142162908f8900271ada5af4",
+      "cycle": 1,
+      "issue": 69,
+      "head": "5f74cb31a47d5b2cfe6f12eed0e2b84132bcccc8",
+      "purpose": "review",
+      "run": 50479445187,
+      "attempt": 1,
+      "limit": 30,
+      "expires": 1797958800
     }
   ]
 }
