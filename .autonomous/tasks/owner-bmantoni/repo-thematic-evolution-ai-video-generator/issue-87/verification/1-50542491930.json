@@ -1,0 +1,66 @@
+{
+  "report": {
+    "outcome": "PASSED",
+    "request": "395e83c282b5cfcf59669f199afc79ad4b06805e72e50d31c354528613478580",
+    "policy": "83a609c2fab19023eea0ecfc9a9b17a500da644bb26b03eb3049e7612ceee5af",
+    "handoff": "d875b85b386c50cbdcf17fb31a27b71ed3baad064f796824817f12d61338bd1e",
+    "files": {
+      "tools/stage_proof_image.py": "dbc17ea86ae295d0dd9f2996bdba048c5cf05ee371cfabe0a7cda383daf3c01e",
+      "deploy/proof/Dockerfile": "6fbc238c7b43edcc125c483208f4e3101599df638dc2bb3c9f23c7bab316830c",
+      "tools/engine_registry.py": "065e56e79c69a4f8520347e5a41ade798bd91762ef277ef4bf8b333c67a3f8f7",
+      "tools/engine_release.py": "c9886e2819ede9382047741ef2da0c2c975a9869e34bc29ca96987e458936fd9",
+      "tests/test_proof_image.py": "37dbb43e0236b7acbf5a96bfd9ae88e869fad25979956ba0189c154adfe8174a",
+      "tests/test_engine_releases.py": "27002885f393f1d3fc0d55cc26010bc4ba642880fcaf2dafd009dc7ee51331b5"
+    },
+    "blocked": false,
+    "blockers": [],
+    "image": "python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217",
+    "checks": [
+      {
+        "name": "sources",
+        "status": "passed"
+      },
+      {
+        "name": "timing",
+        "status": "passed"
+      },
+      {
+        "name": "regression",
+        "status": "passed"
+      },
+      {
+        "name": "editable-tests",
+        "status": "passed"
+      }
+    ]
+  },
+  "scope": {
+    "pr": 88,
+    "proposal": "c52532e97935f7ef2a8681d45fa9d96533fb3f64",
+    "comment": 7875091033,
+    "through": 4,
+    "milestone": 1,
+    "stage": 1,
+    "issue": 87,
+    "head": "55f39d0b50674e9de4ae695a14a770a2df61f9dd",
+    "purpose": "execution",
+    "run": 50542491930,
+    "attempt": 1,
+    "limit": 50,
+    "expires": 1798563600
+  },
+  "ledger": "c778ffd08198eaa6b00c3af720f9df11d99bd2eb",
+  "policy_revision": "bb916bf4a27186466c8959198cf0aa57d71ff8e5",
+  "usage": {
+    "expires": 1798563600,
+    "limit": 50,
+    "remaining": 46,
+    "counts": {
+      "planning": 1,
+      "steering": 0,
+      "replanning": 0,
+      "execution": 1,
+      "review": 2
+    }
+  }
+}

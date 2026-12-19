@@ -24,7 +24,119 @@ def candidate():
     return dict(reg.BASELINE, redux=job.REDUX, engine=HEAD, image="im-candidate", files=files, context=reg.digest(files))
 
 
+def private_candidate():
+    release = candidate()
+    files = dict(release["files"])
+    for name in reg.staging.PRIVATE_MODULES:
+        files[name] = hashlib.sha256(name.encode()).hexdigest()
+    return cli.candidate_manifest(HEAD, "im-private", files, reg.digest(files))
+
+
 class Releases(unittest.TestCase):
+    def test_versioned_release_requires_exact_capability_and_files(self):
+        release = private_candidate()
+        self.assertEqual(release["version"], 2)
+        self.assertEqual(release["capabilities"], ["private_jobs"])
+        self.assertEqual(reg.validate_private_release(release), reg.digest(release))
+        self.assertEqual(set(release["files"]) - reg.FILES,
+                         {"render_inputs.py", "render_settings.py", "render_validation.py",
+                          "interpolate_frames.py", "modulate_video.py"})
+        for legacy in (reg.BASELINE, candidate()):
+            self.assertEqual(reg.validate(legacy), reg.digest(legacy))
+            with self.assertRaises(ValueError):
+                reg.validate_private_release(legacy)
+            with self.assertRaises(ValueError):
+                reg.validate(dict(legacy, version=2, capabilities=["private_jobs"]))
+        for version in (None, True, 1, 2.0, "2", 3):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                reg.validate(dict(release, version=version))
+        for capabilities in (None, [], True, "private_jobs", ["unknown"],
+                             ["private_jobs", "private_jobs"], ["private_jobs", "unknown"]):
+            with self.subTest(capabilities=capabilities), self.assertRaises(ValueError):
+                reg.validate(dict(release, capabilities=capabilities))
+        for omitted in (("version",), ("capabilities",), ("version", "capabilities"), ("redux",)):
+            with self.subTest(omitted=omitted), self.assertRaises(ValueError):
+                reg.validate({k: v for k, v in release.items() if k not in omitted})
+        for name in release["files"]:
+            files = dict(release["files"])
+            del files[name]
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                reg.validate(dict(release, files=files, context=reg.digest(files)))
+        for name, value in (("extra.py", "0" * 64), ("render_inputs.py", "z" * 64),
+                            ("render_settings.py", None), ("render_validation.py", "1" * 63),
+                            (job.BOARD, "0" * 64), (job.REDUX_BOARD, "0" * 64),
+                            ("flux-fp16-image-to-image.json", "0" * 64)):
+            files = {**release["files"], name: value}
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                reg.validate(dict(release, files=files, context=reg.digest(files)))
+        changed = {**release["files"], "render_inputs.py": "0" * 64}
+        with self.assertRaises(ValueError):
+            reg.validate(dict(release, files=changed))
+        with self.assertRaises(ValueError):
+            reg.validate(dict(release, context="0" * 64))
+
+    def test_candidate_checks_staged_bytes_before_and_after_build(self):
+        def read(command, ref):
+            if command == "rev-parse":
+                self.assertEqual(ref, "HEAD")
+                return HEAD.encode()
+            self.assertEqual(command, "show")
+            revision, name = ref.split(":", 1)
+            self.assertEqual(revision, HEAD)
+            data = (cli.ROOT / name).read_bytes()
+            return data.replace(b"\r\n", b"\n") if name.endswith(".json") else data
+
+        with (tempfile.TemporaryDirectory() as tmp, patch.object(reg.staging, "git", read),
+              patch.object(reg, "read", return_value=("tip", reg.initial())),
+              patch.object(cli.build, "build", return_value="im-test") as build):
+            temp = Path(tmp)
+            prepared = cli.prepare(temp, HEAD, "candidate")
+            root = temp / "proof-context"
+            release = cli.candidate({}, temp, HEAD, prepared)
+            build.assert_called_once_with(root, {"CONTEXT_SHA256": prepared["context"]})
+            self.assertEqual(release["files"], cli.build.file_hashes(root))
+            self.assertEqual(reg.validate_private_release(release), reg.digest(release))
+            build.reset_mock()
+            with self.assertRaises(ValueError):
+                cli.candidate({}, temp, HEAD, dict(prepared, context="0" * 64))
+            extra = root / "extra.py"
+            extra.write_bytes(b"extra")
+            with self.assertRaises(ValueError):
+                cli.candidate({}, temp, HEAD, prepared)
+            extra.unlink()
+            module = root / "render_inputs.py"
+            original = module.read_bytes()
+            module.unlink()
+            with self.assertRaises(ValueError):
+                cli.candidate({}, temp, HEAD, prepared)
+            module.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                cli.candidate({}, temp, HEAD, prepared)
+            build.assert_not_called()
+            module.write_bytes(original)
+
+            def mutate(context, env):
+                self.assertEqual(context, root)
+                self.assertEqual(env["CONTEXT_SHA256"], prepared["context"])
+                module.write_bytes(b"changed during build")
+                return "im-test"
+
+            build.side_effect = mutate
+            with self.assertRaises(ValueError):
+                cli.candidate({}, temp, HEAD, prepared)
+
+    def test_new_candidate_cannot_publish_legacy_contract(self):
+        with (patch.object(reg, "read", return_value=("tip", reg.initial())),
+              patch.object(reg, "publish") as write):
+            for target in cli.BUILD_TARGETS:
+                with self.subTest(target=target), self.assertRaises(ValueError):
+                    cli.publish(dict(base="tip", release=candidate()), target, HEAD)
+            write.assert_not_called()
+            release = private_candidate()
+            key = cli.publish(dict(base="tip", release=release), "candidate", HEAD)
+            self.assertEqual(key, reg.digest(release))
+            self.assertEqual(write.call_args.args[1]["default"], OLD)
+
     def test_releases_before_and_after_resolution_module_coexist(self):
         current = candidate()
         files = dict(current["files"])
@@ -274,7 +386,7 @@ class Releases(unittest.TestCase):
         read.assert_called_once_with(bootstrap=False)
         with patch.object(reg, "read", return_value=("empty", reg.initial())), patch.object(
                 reg, "publish") as write, self.assertRaises(ValueError):
-            cli.publish(dict(base="empty", release=candidate()), "candidate", HEAD)
+            cli.publish(dict(base="empty", release=private_candidate()), "candidate", HEAD)
         write.assert_not_called()
         text = (cli.ROOT / ".github/workflows/deploy-engine.yml").read_text()
         self.assertIn("default: candidate", text)
@@ -293,7 +405,7 @@ class Releases(unittest.TestCase):
                 base, state = reg.read()
                 other, _ = reg.bind(state, "7", "default")
                 reg.publish(base, other, "Concurrent render")
-                stale = dict(base=base, release=candidate())
+                stale = dict(base=base, release=private_candidate())
                 with self.assertRaises(ValueError):
                     cli.publish(stale, "build", HEAD)
                 with self.assertRaises(subprocess.CalledProcessError):
@@ -305,11 +417,11 @@ class Releases(unittest.TestCase):
                 tip, staged = reg.read()
                 self.assertEqual(staged["default"], OLD)
                 self.assertEqual(staged["pins"], other["pins"])
-                self.assertEqual(reg.resolve(staged, registered), candidate())
+                self.assertEqual(reg.resolve(staged, registered), private_candidate())
                 self.assertEqual(reg.bind(staged, "8", "default")[1]["release"], reg.BASELINE)
-                self.assertEqual(reg.bind(staged, "9", registered)[1]["release"], candidate())
+                self.assertEqual(reg.bind(staged, "9", registered)[1]["release"], private_candidate())
                 release = cli.publish(dict(stale, base=tip), registered, HEAD)
-                self.assertEqual(release, reg.validate(candidate()))
+                self.assertEqual(release, reg.validate(private_candidate()))
                 self.assertEqual(reg.read()[1]["pins"], other["pins"])
                 self.assertEqual(cli.publish(dict(base=reg.read()[0], release=reg.BASELINE),
                                              OLD, HEAD), OLD)

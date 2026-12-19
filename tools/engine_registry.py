@@ -10,10 +10,13 @@ from tools import stage_proof_image as staging
 
 BRANCH = "refs/heads/engine-releases"
 BASELINE = json.loads((Path(__file__).resolve().parents[1] / "deploy/proof/baseline.json").read_bytes())
-FILES = set(staging.DEFINITION) | set(staging.RENDERER) | {staging.STORYBOARD}
-# Existing immutable images predate the standalone sizing module.
+# Unversioned releases retain their original serialized identity and inventory.
+FILES = frozenset(staging.DEFINITION + staging.LEGACY_RENDERER + (staging.STORYBOARD,))
 PRE_RESOLUTION_FILES = FILES - {"storyboard_resolution.py"}
 PRE_REDUX_FILES = PRE_RESOLUTION_FILES - set(staging.REDUX_ASSETS)
+RELEASE_VERSION = 2
+PRIVATE_CAPABILITY = "private_jobs"
+PRIVATE_FILES = FILES | frozenset(staging.PRIVATE_MODULES)
 BOARD = BASELINE["files"][job.BOARD]
 
 
@@ -26,24 +29,45 @@ def digest(value):
 
 
 def validate(release):
+    if not isinstance(release, dict) or not isinstance(release.get("files"), dict):
+        raise ValueError("Invalid engine release or file inventory")
     files = release["files"]
+    names = set(files)
     keys = {"engine", "image", "files", "context", "models", "inventory"}
-    if set(files) in (PRE_RESOLUTION_FILES, FILES):
+    if "version" in release or "capabilities" in release:
+        keys.update(("version", "capabilities"))
+        if (type(release.get("version")) is not int or release["version"] != RELEASE_VERSION
+                or release.get("capabilities") != [PRIVATE_CAPABILITY]
+                or names != PRIVATE_FILES):
+            raise ValueError("Incompatible release version, capabilities or private inventory")
+    elif release != BASELINE and names not in (PRE_REDUX_FILES, PRE_RESOLUTION_FILES, FILES):
+        raise ValueError("Invalid legacy engine inventory")
+    if names in (PRE_RESOLUTION_FILES, FILES, PRIVATE_FILES):
         keys.add("redux")
         if (release.get("redux") != job.REDUX
                 or any(files[k] != v for k, v in staging.REDUX_ASSETS.items())):
             raise ValueError("Incompatible Redux inventory or assets")
     if (set(release) != keys
+            or not isinstance(release["engine"], str)
             or not re.fullmatch("[0-9a-f]{40}", release["engine"])
+            or not isinstance(release["image"], str)
             or not re.fullmatch("im-[a-zA-Z0-9_-]+", release["image"])
             or release["models"] != job.MODELS or release["inventory"] != job.RECEIPT
-            or (release != BASELINE and set(files) not in (PRE_REDUX_FILES, PRE_RESOLUTION_FILES, FILES))
-            or any(not re.fullmatch("[0-9a-f]{64}", h) for h in files.values())
+            or any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h)
+                   for h in files.values())
             or release["context"] != digest(files)
             or files[job.BOARD] != staging.BOARD or files["samples/seed1.png"] != staging.STARTER
             or files["flux-fp16-image-to-image.json"] != BASELINE["files"]["flux-fp16-image-to-image.json"]):
         raise ValueError("Invalid or incompatible engine release")
     return digest(release)
+
+
+def validate_private_release(release):
+    """Require the complete versioned contract before accepting a private job."""
+    key = validate(release)
+    if release.get("capabilities") != [PRIVATE_CAPABILITY]:
+        raise ValueError("Release lacks private job capability")
+    return key
 
 
 def resolve(state, selector):
