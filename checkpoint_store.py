@@ -77,7 +77,7 @@ class Checkpoint:
         self.directory = root / '.checkpoint'
         self.manifest = root / 'checkpoint.json'
 
-    def initialize(self, compatibility, starter, *, inputs=None):
+    def initialize(self, compatibility, starter, inputs=None):
         self.size = starter.size
         self.inputs = inputs
         if inputs is not None and inputs['effective_size'] != list(self.size):
@@ -160,62 +160,65 @@ class Checkpoint:
         extra = {path.name for path in self.root.glob('frame_*.png')} - expected
         if extra:
             raise ValueError(f'Unexpected generated frame: {min(extra)}')
-        # Check all surviving identities and dimensions before publishing a staged
-        # frame or quarantining a damaged tail. A foreign frame is never repairable.
-        for index in sorted(slots):
-            target, record = self.frame(index), self.record(index)
-            if not record.is_file():
-                continue
+        # A surviving PNG can reveal an incompatible run even if its record
+        # cannot be decoded. Defer all recovery writes until the scan succeeds.
+        def check_size(path, index):
             try:
-                entry = json.loads(record.read_text(encoding='utf-8'))
-            except (OSError, ValueError):
-                continue  # Normal corruption handling below preserves damaged tails.
-            if not isinstance(entry, dict):
-                continue
-            if entry.get('identity') != self.identity:
-                raise IncompatibleFrame(f'Invalid frame {index}: checkpoint input identity mismatch')
-            candidate = target
-            name = entry.get('staged')
-            if (recover and not target.exists() and isinstance(name, str) and
-                    name.startswith(f'{index:06d}-') and Path(name).name == name):
-                candidate = self.directory / name
-            try:
-                with Image.open(candidate) as image:
+                with Image.open(path) as image:
                     if image.size != self.size:
                         raise IncompatibleFrame(
                             f'Invalid frame {index}: size {image.size} does not match {self.size}'
                         )
             except (OSError, SyntaxError):
-                continue
+                pass  # Handle unreadable images through normal tail recovery.
+
+        pending = []
+        damaged = None
+        prefix = count
         for index in range(count):
             target, record = self.frame(index), self.record(index)
+            if target.exists():
+                check_size(target, index)
             try:
                 if not record.exists():
                     if target.exists():
                         raise FileExistsError(f'Untracked frame already exists: {target}')
                     if any(slot > index for slot in slots):
                         raise ValueError('missing frame before later outputs')
-                    return index
+                    prefix = index
+                    break
                 entry = json.loads(record.read_text(encoding='utf-8'))
+                if not isinstance(entry, dict):
+                    raise ValueError('invalid checkpoint record')
+                if entry.get('identity') != self.identity:
+                    raise IncompatibleFrame('checkpoint input identity mismatch')
                 staged_name = entry['staged']
                 if not isinstance(staged_name, str) or not staged_name.startswith(f'{index:06d}-') or Path(staged_name).name != staged_name:
                     raise ValueError('invalid staging filename')
                 staged = self.directory / staged_name
                 candidate = target if target.exists() or not recover else staged
+                if candidate == staged:
+                    check_size(staged, index)
                 if digest(candidate) != entry['sha256']:
                     raise ValueError('checksum mismatch')
                 read_png(candidate, self.size)
                 if candidate == staged:
-                    publish(staged, target)
+                    pending.append((staged, target))
             except (OSError, ValueError, KeyError, TypeError, SyntaxError) as exc:
                 if isinstance(exc, IncompatibleFrame) or not recover or any(slot > index for slot in slots):
                     raise ValueError(f'Invalid frame {index}: {exc}') from exc
                 if isinstance(exc, FileExistsError):
                     raise
-                for path in (target, record):
-                    if path.exists():
-                        path.rename(self.directory / f'quarantine-{uuid4().hex}-{path.name}')
-                print(f'Frame {index} failed checkpoint validation ({exc}); retrying from this frame.', flush=True)
-                return index
-        return count
+                damaged = (target, record, str(exc))
+                prefix = index
+                break
+        for staged, target in pending:
+            publish(staged, target)
+        if damaged is not None:
+            target, record, reason = damaged
+            for path in (target, record):
+                if path.exists():
+                    path.rename(self.directory / f'quarantine-{uuid4().hex}-{path.name}')
+            print(f'Frame {prefix} failed checkpoint validation ({reason}); retrying from this frame.', flush=True)
+        return prefix
 

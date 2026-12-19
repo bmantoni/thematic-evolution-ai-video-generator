@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "84cf0add495c95aea579c8667b78335d521c659d98b9e5813891bb08e78339d2",
+  "checksum": "57a856d4fd64ce8fcc76c4850c848a20846cb27eda21ed8ecb401f93771493eb",
   "events": [
     {
       "at": "2026-12-18T08:44:38.648224+00:00",
@@ -582,6 +582,33 @@
         "stage": 5
       },
       "next": "Owner review required before additional work."
+    },
+    {
+      "at": "2026-12-19T11:08:42.033362+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 5,
+        "run": 50479445187,
+        "parent": "5729c8f1bedb46fd6baf3fd5f36ebcbba297d9d9",
+        "outcome": "PASSED",
+        "receipt": "0039f9075845e93e5cb172094782dba04740c12bd02a21a9ce2368a790a1045d",
+        "usage": {
+          "expires": 1797958800,
+          "limit": 30,
+          "remaining": 9,
+          "counts": {
+            "planning": 2,
+            "steering": 4,
+            "replanning": 1,
+            "execution": 12,
+            "review": 2
+          }
+        },
+        "cycle": 1,
+        "repair": 7865603975,
+        "stage": 5
+      },
+      "next": "Owner review required before additional work."
     }
   ],
   "state": {
@@ -773,20 +800,20 @@
     "pending": "Approved milestones complete. Owner review required.",
     "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 33,
+    "revision": 34,
     "activity": "verify",
-    "updated": "2026-12-19T10:40:01.743149+00:00",
+    "updated": "2026-12-19T11:08:42.033362+00:00",
     "next": "Owner review required before additional work.",
     "usage": {
       "expires": 1797958800,
       "limit": 30,
-      "remaining": 11,
+      "remaining": 9,
       "counts": {
         "planning": 2,
         "steering": 4,
         "replanning": 1,
-        "execution": 11,
-        "review": 1
+        "execution": 12,
+        "review": 2
       }
     },
     "dialogue": [
@@ -916,6 +943,16 @@
         "outcome": "PASSED",
         "receipt": "f4a7ea9c5ea37d8330cfb4ec8eb0dfedaad1083406ec33ba739d8f3e5a4cfc86",
         "repair": 7865306576,
+        "stage": 5
+      },
+      {
+        "milestone": 5,
+        "run": 50479445187,
+        "parent": "5729c8f1bedb46fd6baf3fd5f36ebcbba297d9d9",
+        "outcome": "PASSED",
+        "receipt": "0039f9075845e93e5cb172094782dba04740c12bd02a21a9ce2368a790a1045d",
+        "cycle": 1,
+        "repair": 7865603975,
         "stage": 5
       }
     ]

@@ -222,7 +222,12 @@ Repeat the original command with `--resume`, using the same output directory and
 python chain_flux.py --storyboard storyboard_unified_demo.json --output unified_music_demo --resume
 ```
 
-Keep `checkpoint.json`, the hidden `.checkpoint` directory, the archived workflow and plan, `starter.png`, and the generated frames together. V5 verifies the PNGs and their checksums, restores the last frame and active palette, then continues with the original per-frame seed, storyboard settings and effective denoise. Resume checks the workflow, effective plan, timing, adaptive denoise settings, server URL and starter source. The saved starter supplies the pixels on resume, and an available local starter is checked for changes. Use the same models and ComfyUI environment for visual continuity.
+Keep `checkpoint.json`, the hidden `.checkpoint` directory, `workflow.json`, `plan.json`, `starter.png` and the generated frames together. Check the `version` in `checkpoint.json` for additional requirements.
+
+- Version 2 runs also require `run_config.json`. If the starter was originally local, retain the exact original file at the same source path. A missing file or changed bytes prevent recovery, even if re-encoding preserved every pixel. Keep the original resolution setting, including whether it was omitted.
+- Historical version 1 runs can resume without `run_config.json` when `resolution` is omitted. An available local starter is checked against the saved pixels.
+
+The saved `starter.png` supplies the pixels during recovery. V5 verifies the PNGs and their checksums, restores the last frame and active palette, then continues with the original per-frame seed, storyboard settings and effective denoise. Resume checks the workflow, effective plan, timing, adaptive denoise settings, server URL and starter source. Use the same models and ComfyUI environment for visual continuity.
 
 To resume an existing checkpoint created before the root cleanup, use that run's archived storyboard and workflow so their original configuration remains available:
 

@@ -113,6 +113,13 @@ class PrivateRenderValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan()
 
+    def test_preview_rate_must_survive_ffmpeg_rational_parsing(self):
+        with self.assertRaisesRegex(ValueError, 'generation_fps'):
+            self.plan(duration=.6, generation_fps=4.000000001, output_fps=2)
+        plan = self.plan(duration=1, generation_fps=2.4, output_fps=2)
+        self.assertEqual((plan.generated_frames, plan.output_frames), (3, 3))
+        self.assertEqual(plan.duration_seconds, 1.5)
+
     def test_generated_sequence_drives_output_count(self):
         plan = self.plan(duration=1.01, generation_fps=4, output_fps=24)
         self.assertEqual((plan.generated_frames, plan.output_frames), (5, 30))

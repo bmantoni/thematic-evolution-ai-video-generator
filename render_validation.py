@@ -272,6 +272,11 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
             raise ValueError('Timeline event is outside the render duration')
     fps = float(_range(board.get('generation_fps', 4), 1, limits.max_generation_fps,
                        'generation_fps'))
+    # FFmpeg's frame-rate parser bounds both terms of the reduced rate.
+    # Keep the preflight fraction exactly representable by the image demuxer.
+    rate = Fraction(str(fps))
+    if max(rate.numerator, rate.denominator) > 1_001_000:
+        raise ValueError('generation_fps must reduce to a fraction with both terms at most 1001000')
     output_fps = _range(board.get('output_fps', 24), 1, limits.max_output_fps,
                         'output_fps', integer=True)
     generated = math.ceil(fps * duration)
@@ -280,7 +285,7 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     _effective_sampling(events, generated, fps, limits)
     # RIFE rounds the duration of the actual generated sequence, which can
     # exceed the requested duration by almost one generation interval.
-    exact_output = Fraction(generated * output_fps, 1) / Fraction(str(fps))
+    exact_output = Fraction(generated * output_fps, 1) / rate
     output_frames = round(exact_output)
     preview_frames = math.floor(exact_output + Fraction(1, 2))
     if min(output_frames, preview_frames) < 1 or max(output_frames, preview_frames) > limits.max_output_frames:

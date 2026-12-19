@@ -1,5 +1,6 @@
 """Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
 import argparse, copy, hashlib, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
+from fractions import Fraction
 from PIL import Image, ImageOps
 from storyboard_resolution import fit_starter, parse_resolution
 from storyboard_timing import (FEEDBACK_COLOR_EFFECTS, MusicalClock, generation_due, is_unified,
@@ -269,12 +270,18 @@ def main():
             if signature(json.loads((out / 'workflow.json').read_text(encoding='utf-8'))) != compatibility['workflow']:
                 raise ValueError('Archived workflow checksum mismatch')
             # Hosted continuations transfer run_config.json but omit the separate board copy.
-            archived_config = json.loads((out / 'run_config.json').read_text(encoding='utf-8-sig'))
-            if not isinstance(archived_config, dict) or not isinstance(archived_config.get('storyboard'), dict):
-                raise ValueError('Invalid archived storyboard in run_config.json')
-            archived_board = archived_config['storyboard']
-            if parse_resolution(archived_board) != resolution:
-                raise ValueError('Incompatible resume configuration: resolution changed')
+            config_path = out / 'run_config.json'
+            if checkpoint.inputs is None and resolution is not None:
+                raise ValueError('Incompatible resume configuration: historical checkpoints require omitted resolution')
+            if checkpoint.inputs is not None or config_path.exists():
+                if not config_path.is_file():
+                    raise ValueError('Missing archived run_config.json for checkpoint recovery')
+                archived_config = json.loads(config_path.read_text(encoding='utf-8-sig'))
+                if not isinstance(archived_config, dict) or not isinstance(archived_config.get('storyboard'), dict):
+                    raise ValueError('Invalid archived storyboard in run_config.json')
+                archived_board = archived_config['storyboard']
+                if parse_resolution(archived_board) != resolution:
+                    raise ValueError('Incompatible resume configuration: resolution changed')
             if resolution is not None and original.size != resolution[:2]:
                 raise ValueError('Incompatible resume configuration: effective resolution mismatch')
             if checkpoint.inputs is not None:
@@ -311,7 +318,8 @@ def main():
             }
             if visual_references is not None:
                 visual_references.save(write_json)
-            checkpoint.initialize(compatibility, original, inputs=inputs)
+            # The benchmark timing wrapper forwards positional arguments only.
+            checkpoint.initialize(compatibility, original, inputs)
             start = 0
         size = original.size
         im = checkpoint_image(checkpoint, start - 1, original)
@@ -383,7 +391,10 @@ def main():
         preview = out / 'preview.mp4'
         if shutil.which('ffmpeg') and not preview.exists():
             staged = out / f'.preview-{uuid.uuid4().hex}.mp4'
-            subprocess.run(['ffmpeg','-n','-hide_banner','-loglevel','error','-framerate',str(fps),'-i',str(out/'frame_%06d.png'),'-vf',f'fps={outfps}','-c:v','libx264','-pix_fmt','yuv420p',str(staged)],check=True)
+            rate = Fraction(str(fps))
+            # Preserve FFmpeg's historical parsing for unrestricted local boards.
+            rate_arg = str(rate) if max(rate.numerator, rate.denominator) <= 1_001_000 else str(fps)
+            subprocess.run(['ffmpeg','-n','-hide_banner','-loglevel','error','-framerate',rate_arg,'-i',str(out/'frame_%06d.png'),'-vf',f'fps={outfps}','-c:v','libx264','-pix_fmt','yuv420p',str(staged)],check=True)
             publish(staged, preview)
         if enabled and (not a.modulate or not interpolated.is_file()):
             print('Starting RIFE interpolation...', flush=True)

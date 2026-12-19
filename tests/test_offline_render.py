@@ -31,6 +31,32 @@ class OfflineRenderTests(unittest.TestCase):
                 self.assertEqual(image.size, size)
                 image.load()
 
+    def test_decoded_fractional_preview_matches_preflight_at_half_frame(self):
+        from render_validation import validate_storyboard
+
+        board = {'start_image': 'input.png', 'duration': 1,
+                 'generation_fps': 2.4, 'output_fps': 2}
+        plan = validate_storyboard(board, self.starter.read_bytes(), {})
+        self.config = dict(board, start_image=str(self.starter))
+        self.save_config()
+        output = self.root / 'fractional-preview'
+        args = ['chain_flux.py', '--storyboard', str(self.storyboard),
+                '--workflow', str(fixtures.WORKFLOW), '--output', str(output)]
+        api = fixtures.FakeComfy()
+        with patch.object(sys, 'argv', args), patch.object(
+                fixtures.renderer.urllib.request, 'urlopen', side_effect=api.request):
+            fixtures.renderer.main()
+        self.assert_generated(output, (32, 32), plan.generated_frames)
+        probe = subprocess.check_output([
+            'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames',
+            '-show_entries', 'stream=width,height,nb_read_frames,avg_frame_rate,duration',
+            '-of', 'json', str(output / 'preview.mp4')])
+        stream = json.loads(probe)['streams'][0]
+        self.assertEqual((stream['width'], stream['height']), (32, 32))
+        self.assertEqual(int(stream['nb_read_frames']), plan.output_frames)
+        self.assertEqual(Fraction(stream['avg_frame_rate']), plan.output_fps)
+        self.assertAlmostEqual(float(stream['duration']), plan.duration_seconds, places=6)
+
     def test_legacy_recursive_board_without_resolution(self):
         Image.new('RGB', (79, 47), (120, 30, 70)).save(self.starter)
         self.assertNotIn('resolution', self.config)

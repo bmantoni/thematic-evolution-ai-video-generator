@@ -207,6 +207,66 @@ class RenderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'resolution changed'):
             self.render(restored, resume=True)
 
+    def test_current_checkpoint_requires_archived_config(self):
+        output = self.root / 'missing-config'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(output, interrupt_at=2)
+        (output / 'run_config.json').unlink()
+        with self.assertRaisesRegex(ValueError, 'run_config.json'):
+            self.render(output, resume=True)
+        self.assertEqual(len(self.frames(output)), 2)
+
+    def test_wrong_size_survives_malformed_tail_record(self):
+        output = self.root / 'combined-corruption'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(output, interrupt_at=2)
+        checkpoint = checkpoint_store.Checkpoint(output)
+        checkpoint.load()
+        Image.new('RGB', (16, 32)).save(checkpoint.frame(1))
+        checkpoint.record(1).write_text('{', encoding='utf-8')
+        before = checkpoint.frame(1).read_bytes()
+        with self.assertRaisesRegex(ValueError, 'size'):
+            checkpoint.validate(8, recover=True)
+        self.assertEqual(checkpoint.frame(1).read_bytes(), before)
+        self.assertEqual(checkpoint.record(1).read_text(), '{')
+        self.assertFalse(list(checkpoint.directory.glob('quarantine-*')))
+
+    def test_pending_publication_waits_for_later_record_checks(self):
+        output = self.root / 'pending-before-untracked'
+        with self.assertRaises(KeyboardInterrupt):
+            self.render(output, interrupt_at=2)
+        checkpoint = checkpoint_store.Checkpoint(output)
+        checkpoint.load()
+        staged = checkpoint.directory / json.loads(checkpoint.record(0).read_text())['staged']
+        checkpoint.frame(0).rename(staged)
+        checkpoint.record(1).unlink()
+        before = {p.relative_to(output): p.read_bytes() for p in output.rglob('*') if p.is_file()}
+        with self.assertRaisesRegex(FileExistsError, 'Untracked frame'):
+            checkpoint.validate(8, recover=True)
+        self.assertEqual(before, {p.relative_to(output): p.read_bytes()
+                                  for p in output.rglob('*') if p.is_file()})
+
+    def test_positional_timing_wrapper_supports_both_checkpoint_versions(self):
+        initialize = checkpoint_store.Checkpoint.initialize
+        calls = []
+
+        def begin(instance, *args):
+            initialize(instance, *args)
+            calls.append(len(args))
+
+        legacy = self.root / 'legacy-wrapper'
+        legacy.mkdir()
+        current = self.root / 'current-wrapper'
+        with patch.object(checkpoint_store.Checkpoint, 'initialize', begin):
+            checkpoint_store.Checkpoint(legacy).initialize({}, Image.new('RGB', (32, 32)))
+            with self.assertRaises(KeyboardInterrupt):
+                self.render(current, interrupt_at=2)
+        self.assertEqual(calls, [2, 3])
+        self.assertEqual(json.loads((legacy / 'checkpoint.json').read_text())['version'], 1)
+        manifest = json.loads((current / 'checkpoint.json').read_text())
+        self.assertEqual(manifest['version'], 2)
+        self.assertEqual(manifest['inputs']['effective_size'], [32, 32])
+
     def test_historical_checkpoint_without_source_hash_can_resume(self):
         output = self.root / 'historical'
         with self.assertRaises(KeyboardInterrupt):
@@ -222,6 +282,13 @@ class RenderTests(unittest.TestCase):
             record.write_text(json.dumps(entry))
         transferred = self.root / 'historical-restored'
         self.copy_controller_inventory(output, transferred, 2)
+        (transferred / 'run_config.json').unlink()
+        self.config['resolution'] = {'width': 32, 'height': 32}
+        self.save_config()
+        with self.assertRaisesRegex(ValueError, 'resolution'):
+            self.render(transferred, resume=True)
+        del self.config['resolution']
+        self.save_config()
         self.assertEqual(len(self.render(transferred, resume=True).samplers), 6)
         restored = checkpoint_store.Checkpoint(transferred)
         image, _ = restored.load()
