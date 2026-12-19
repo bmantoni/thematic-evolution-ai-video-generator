@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "e84420a15d457fb7a7e3955fbdcca2b8d15c44da4a4892cbd085dc41700d2e8a",
+  "checksum": "4509d7f486757b4f81b01b3498bb6a7e09740d855411798120e818944e87d52b",
   "events": [
     {
       "at": "2026-12-19T19:37:47.022381+00:00",
@@ -148,6 +148,31 @@
         "stage": 1
       },
       "next": "Check authorization and budget for milestone 2."
+    },
+    {
+      "at": "2026-12-19T21:45:07.575048+00:00",
+      "action": "fail",
+      "data": {
+        "milestone": 2,
+        "run": 50542491930,
+        "parent": "7e0ad69fd5d44c6240bafee3b51fc299a3bed1c9",
+        "outcome": "FAILED",
+        "receipt": "694b6f6ac964baacf954403a3baf7a512197bb8713d5c88b2723aa2a1e2961f7",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 45,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 2,
+            "review": 2
+          }
+        },
+        "stage": 2
+      },
+      "next": "Inspect the failure receipt. No automatic retry."
     }
   ],
   "state": {
@@ -162,7 +187,7 @@
       "Bind each root run immutably to its release digest, creative manifest and payload hashes, model inventories, effective dimensions, generation and output timing, frame counts and resource limits. Use the existing validation contract. Keep private content, filenames and storage locations out of public records.",
       "Exercise two distinct synthetic bundles on one release, a default change during a run, and continuation with unchanged bindings. Reject a changed binding, mismatched root or unsupported release before any compute. Cover staging, legacy compatibility and rejection paths with offline tests."
     ],
-    "status": "IMPLEMENTING",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Version private-capable releases and verify the staged image inventory — Depends on none. Check: Check the exact staged inventory and Docker COPY coverage using simulated Git reads. Reject missing, extra or inconsistent files, hashes, context digests, versions and capability declarations before accepting a candidate. Risk: The historical inventory derives from staging.RENDERER. Extending it without freezing existing file sets would invalidate released engines. Review: review Scope: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py, tests/test_proof_image.py, tests/test_engine_releases.py Evidence: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py Questions: none Capabilities: edit, test",
@@ -179,7 +204,12 @@
         "title": "Preserve historical release identities and packaged dispatch behavior — Depends on 1. Check: Compare original release digests and pins across baseline, pre-Redux, pre-resolution and current unversioned inventories. Exercise default selection, rollback, packaged targets, explicit Redux selection, pause, resume and retry. Reject private dispatch on every legacy format. Risk: Adding inferred fields to historical records changes content-addressed identities. Relaxed selector handling could bypass existing Redux and continuation restrictions. Review: review Scope: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Evidence: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
         "criterion": 2,
         "status": "PLANNED",
-        "evidence": []
+        "evidence": [
+          {
+            "action": "fail",
+            "detail": "FAILED · verification/2-50542491930.json"
+          }
+        ]
       },
       {
         "title": "Create immutable private root bindings from validated bundle snapshots — Depends on 1, 2. Check: Validate synthetic bundles through validate_bundle. Compare canonical pins covering release digest, manifest and payload hashes, both model inventories, all RenderPlan fields and trusted RenderLimits. Check serialized public records for private names, paths, prompts and bytes. Risk: RenderInputs includes private filenames and output paths. Serializing the snapshot directly would disclose them. Mutable nested values could also change a stored pin. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py Evidence: render_inputs.py, render_validation.py, render_settings.py, tools/engine_registry.py Questions: none Capabilities: edit, test",
@@ -204,22 +234,22 @@
     "processed": [
       7875091033
     ],
-    "pending": null,
-    "suspended": null,
+    "pending": "Inspect verification failure. No retry.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 11,
-    "activity": "verify",
-    "updated": "2026-12-19T21:40:25.179019+00:00",
-    "next": "Check authorization and budget for milestone 2.",
+    "revision": 12,
+    "activity": "fail",
+    "updated": "2026-12-19T21:45:07.575048+00:00",
+    "next": "Inspect the failure receipt. No automatic retry.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 46,
+      "remaining": 45,
       "counts": {
         "planning": 1,
         "steering": 0,
         "replanning": 0,
-        "execution": 1,
+        "execution": 2,
         "review": 2
       }
     },
@@ -239,6 +269,14 @@
         "outcome": "PASSED",
         "receipt": "fabfb0de7256fb3c2abe1a0d24899ae41bed240bd9a6cbe9242c8bd353db5141",
         "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 50542491930,
+        "parent": "7e0ad69fd5d44c6240bafee3b51fc299a3bed1c9",
+        "outcome": "FAILED",
+        "receipt": "694b6f6ac964baacf954403a3baf7a512197bb8713d5c88b2723aa2a1e2961f7",
+        "stage": 2
       }
     ]
   }

@@ -1,0 +1,68 @@
+{
+  "report": {
+    "outcome": "FAILED",
+    "request": "51ef4df6e2d67bbe311dcb095b73012c235823c0547f6a8a599a37ca0f7faa02",
+    "policy": "83a609c2fab19023eea0ecfc9a9b17a500da644bb26b03eb3049e7612ceee5af",
+    "handoff": "eb73f5b998ff0c3668a4b6bfe36bae07dfe600f76d33846f08a2ae8875effb94",
+    "files": {
+      "tools/engine_registry.py": "622bd7d75662afb7c96bcae83262b0ecdfc01f9850e3d1ccc2fcdf68ffb653f3",
+      "tools/engine_release.py": "080bdd4d730b78269e7636d20c46e47ac6d1e4b6414250f2591a42a1e9591864",
+      "tests/test_engine_releases.py": "faaff84943f87b36cb1c7c5040eca5ea100d32442680ae3537d5dc17380073ef"
+    },
+    "blocked": false,
+    "blockers": [],
+    "image": "python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217",
+    "checks": [
+      {
+        "name": "sources",
+        "status": "passed"
+      },
+      {
+        "name": "timing",
+        "status": "passed"
+      },
+      {
+        "name": "regression",
+        "status": "passed"
+      },
+      {
+        "name": "editable-tests",
+        "status": "nonzero-exit",
+        "diagnostics": [
+          "error tests.test_engine_releases.Releases.test_historical_identity_and_packaged_dispatch_matrix ValueError L162",
+          "error tests.test_engine_releases.Releases.test_historical_identity_and_packaged_dispatch_matrix ValueError L162",
+          "error tests.test_engine_releases.Releases.test_historical_identity_and_packaged_dispatch_matrix ValueError L162"
+        ]
+      }
+    ]
+  },
+  "scope": {
+    "pr": 88,
+    "proposal": "c52532e97935f7ef2a8681d45fa9d96533fb3f64",
+    "comment": 7875091033,
+    "through": 4,
+    "milestone": 2,
+    "stage": 2,
+    "issue": 87,
+    "head": "7e0ad69fd5d44c6240bafee3b51fc299a3bed1c9",
+    "purpose": "execution",
+    "run": 50542491930,
+    "attempt": 1,
+    "limit": 50,
+    "expires": 1798563600
+  },
+  "ledger": "3f22b3934364cfe25bd540c8fc9684c7f7943510",
+  "policy_revision": "bb916bf4a27186466c8959198cf0aa57d71ff8e5",
+  "usage": {
+    "expires": 1798563600,
+    "limit": 50,
+    "remaining": 45,
+    "counts": {
+      "planning": 1,
+      "steering": 0,
+      "replanning": 0,
+      "execution": 2,
+      "review": 2
+    }
+  }
+}
