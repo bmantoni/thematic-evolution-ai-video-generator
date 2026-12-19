@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "0857c82a0d045c245ce0e8bd2a2202e75d1c1187cb0f324585c0c3315cc4f4ca",
+  "checksum": "e84420a15d457fb7a7e3955fbdcca2b8d15c44da4a4892cbd085dc41700d2e8a",
   "events": [
     {
       "at": "2026-12-19T19:37:47.022381+00:00",
@@ -123,6 +123,31 @@
         "automatic": true
       },
       "next": "Proceed within the approved scope, verification policy and shared budget."
+    },
+    {
+      "at": "2026-12-19T21:40:25.179019+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 1,
+        "run": 50542491930,
+        "parent": "55f39d0b50674e9de4ae695a14a770a2df61f9dd",
+        "outcome": "PASSED",
+        "receipt": "fabfb0de7256fb3c2abe1a0d24899ae41bed240bd9a6cbe9242c8bd353db5141",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 46,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 1,
+            "review": 2
+          }
+        },
+        "stage": 1
+      },
+      "next": "Check authorization and budget for milestone 2."
     }
   ],
   "state": {
@@ -137,13 +162,18 @@
       "Bind each root run immutably to its release digest, creative manifest and payload hashes, model inventories, effective dimensions, generation and output timing, frame counts and resource limits. Use the existing validation contract. Keep private content, filenames and storage locations out of public records.",
       "Exercise two distinct synthetic bundles on one release, a default change during a run, and continuation with unchanged bindings. Reject a changed binding, mismatched root or unsupported release before any compute. Cover staging, legacy compatibility and rejection paths with offline tests."
     ],
-    "status": "WAITING_FOR_INPUT",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Version private-capable releases and verify the staged image inventory — Depends on none. Check: Check the exact staged inventory and Docker COPY coverage using simulated Git reads. Reject missing, extra or inconsistent files, hashes, context digests, versions and capability declarations before accepting a candidate. Risk: The historical inventory derives from staging.RENDERER. Extending it without freezing existing file sets would invalidate released engines. Review: review Scope: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py, tests/test_proof_image.py, tests/test_engine_releases.py Evidence: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py Questions: none Capabilities: edit, test",
         "criterion": 1,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/1-50542491930.json"
+          }
+        ]
       },
       {
         "title": "Preserve historical release identities and packaged dispatch behavior — Depends on 1. Check: Compare original release digests and pins across baseline, pre-Redux, pre-resolution and current unversioned inventories. Exercise default selection, rollback, packaged targets, explicit Redux selection, pause, resume and retry. Reject private dispatch on every legacy format. Risk: Adding inferred fields to historical records changes content-addressed identities. Relaxed selector handling could bypass existing Redux and continuation restrictions. Review: review Scope: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Evidence: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
@@ -174,22 +204,22 @@
     "processed": [
       7875091033
     ],
-    "pending": "Approved for verified draft commits within policy and budget.",
-    "suspended": "PLANNING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 10,
-    "activity": "plan_review",
-    "updated": "2026-12-19T21:34:23.920558+00:00",
-    "next": "Proceed within the approved scope, verification policy and shared budget.",
+    "revision": 11,
+    "activity": "verify",
+    "updated": "2026-12-19T21:40:25.179019+00:00",
+    "next": "Check authorization and budget for milestone 2.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 47,
+      "remaining": 46,
       "counts": {
         "planning": 1,
         "steering": 0,
         "replanning": 0,
-        "execution": 0,
+        "execution": 1,
         "review": 2
       }
     },
@@ -200,6 +230,16 @@
       "head": "c52532e97935f7ef2a8681d45fa9d96533fb3f64",
       "through": 4,
       "changes": null
-    }
+    },
+    "handoffs": [
+      {
+        "milestone": 1,
+        "run": 50542491930,
+        "parent": "55f39d0b50674e9de4ae695a14a770a2df61f9dd",
+        "outcome": "PASSED",
+        "receipt": "fabfb0de7256fb3c2abe1a0d24899ae41bed240bd9a6cbe9242c8bd353db5141",
+        "stage": 1
+      }
+    ]
   }
 }
