@@ -14,6 +14,12 @@ Milestone 7 compares the remaining proposed work with the verification policy. O
 
 The Windows suite passed 176 tests with 14 platform skips. The registry race passed with local Git access to temporary repositories. The extended runner separately passed 44 release, packaging and simulated provider cases with Git removed from the executable search path. The existing Linux-only input tests still cause the strict runner to fail on Windows, as designed. Hosted Linux verification of this expanded policy is pending.
 
+### December 20 follow-up on #69, step 9
+
+[PR #93](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/93) assumes one owner using private local folders without concurrent writers. Windows file identity comparisons across different APIs broke ordinary uploads. We switched to Python filesystem calls and kept checks for reparse points, unexpected changes and overwrite attempts. The Docker image also needed the workflow template and the smoke storyboard needed a generation setting.
+
+The [PowerShell walkthrough](rendering.md#windows-transfers-with-simulated-storage) checks Windows links before a read-only mount. The optional Python session sends captured bytes over stdin. Both passed synthetic Windows and Docker Desktop checks, including junction rejection. The Docker shortcut now checks NTFS link counts before mounting because hard links lack the reparse attribute. Windows symlink creation was unavailable. Retrieval, overwrite protection, preview and confirmed cleanup passed with simulated storage. No live upload or render occurred.
+
 ## December 18, 2026 · Issue #69 offline sizing and private bundles
 
 The accepted milestone receipts record `sources`, `timing` and `regression` for milestones 1–4, with `editable-tests` also recorded for milestones 2–4. The work introduced optional storyboard sizing, bounded private input snapshots, recursive size and checkpoint checks, and matched offline render fixtures.

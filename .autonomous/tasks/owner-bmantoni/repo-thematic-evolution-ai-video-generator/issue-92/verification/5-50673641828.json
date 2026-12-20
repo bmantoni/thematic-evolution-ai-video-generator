@@ -1,0 +1,65 @@
+{
+  "report": {
+    "outcome": "PASSED",
+    "request": "b7a59b02f84d8ce6189f0e3779484ac80da8535d1533206f74ae19c0dfd1d9cc",
+    "policy": "ecfc8685e495cb9680b5a7d73ff0f4ae9fbcbb13b360a3eae21a11b335f0058e",
+    "handoff": "9e3e51b12bf88825539df82fbffc5b1ffc1e80628a043a0b30c2a2187ccdf3a7",
+    "files": {
+      "README.md": "0cb5b6acb2e61ed5fe860e60966a93e7d94ef73c02392d01f24d4573b13b00ba",
+      "docs/rendering.md": "f9f35519977904b770509f4c55c660fdd79a2a18f492c98e664adb9a6dd1f817",
+      "docs/project-context.md": "beb48b9fbf1fe979a87c6362bcece016cec0233f9427b2538328d593415d51b0",
+      "docs/development-journal.md": "2d5dac4b0cc29868b38084ec2052f1da7f851aa2834bfd69bdae15f97398efc5",
+      "tests/test_private_inputs.py": "bf25dc80b63342559c4458e16f8ede6c085b6109f868f43fd21781559ef13bad"
+    },
+    "blocked": false,
+    "blockers": [],
+    "image": "python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217",
+    "checks": [
+      {
+        "name": "sources",
+        "status": "passed"
+      },
+      {
+        "name": "timing",
+        "status": "passed"
+      },
+      {
+        "name": "regression",
+        "status": "passed"
+      },
+      {
+        "name": "editable-tests",
+        "status": "passed"
+      }
+    ]
+  },
+  "scope": {
+    "pr": 93,
+    "proposal": "608ff191073be8f2c9814d6d40647fb3c47f54dc",
+    "comment": 7891665585,
+    "through": 5,
+    "milestone": 5,
+    "stage": 5,
+    "issue": 92,
+    "head": "7636428ee52c7c254967bd8a9c2205141648c571",
+    "purpose": "execution",
+    "run": 50673641828,
+    "attempt": 1,
+    "limit": 50,
+    "expires": 1798563600
+  },
+  "ledger": "e8a7ade7ee53db4cd0d53d683acdda65aecc527a",
+  "policy_revision": "3e56a31f13a44c1a4fecace3f88240a6efe68382",
+  "usage": {
+    "expires": 1798563600,
+    "limit": 50,
+    "remaining": 33,
+    "counts": {
+      "planning": 2,
+      "steering": 1,
+      "replanning": 0,
+      "execution": 10,
+      "review": 4
+    }
+  }
+}
