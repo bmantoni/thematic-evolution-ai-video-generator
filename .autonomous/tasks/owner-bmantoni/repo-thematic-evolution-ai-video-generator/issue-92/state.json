@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "eb8c8a6bfd978051663b4a02432af8504b0ef612e2745e4fa8ce8891f5043007",
+  "checksum": "a59550759f05ba126460e762429b6cc2374dc72989cdb93665e83c6d8919b89e",
   "events": [
     {
       "at": "2026-12-20T12:41:50.554495+00:00",
@@ -205,6 +205,31 @@
         "stage": 3
       },
       "next": "Check authorization and budget for milestone 4."
+    },
+    {
+      "at": "2026-12-20T19:52:03.374898+00:00",
+      "action": "fail",
+      "data": {
+        "milestone": 4,
+        "run": 50659875244,
+        "parent": "bbdd1b5907823a6c1d3edc5915157ff4838d4a7a",
+        "outcome": "CHECK_ERROR",
+        "receipt": "dd8d737cf73d93ab660ebeee533ca95071639e267b6caab339f7ad940d532159",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 35,
+          "counts": {
+            "planning": 2,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 8,
+            "review": 4
+          }
+        },
+        "stage": 4
+      },
+      "next": "Inspect the failure receipt. No automatic retry."
     }
   ],
   "state": {
@@ -220,7 +245,7 @@
       "Preview cleanup by default. Require explicit confirmation tied to the exact selection. Fail safely if the selection changes. Prove that unrelated jobs, shared inputs and sanitized receipts survive.",
       "Document the Windows commands and required private storage permissions. Add offline regression coverage in `tests/test_private_inputs.py` for `tools/private_inputs.py`. Run the existing offline Linux suite. Provide a separate owner-run Windows smoke check for anything hosted verification cannot exercise. Keep private filenames, content, credentials and storage locations out of public reports."
     ],
-    "status": "IMPLEMENTING",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Validate Windows bundles and capture verified upload bytes — Depends on none. Check: Test synthetic bundles through the existing Linux validator. Simulate Windows reparse points, junctions, hard links, unsafe ancestors, reserved names, missing and extra files, hash failures and source replacement. Confirm only verified bytes and the matching original manifest reach the transfer interface. Risk: Docker mounts can conceal Windows link semantics. Check host handles and file identity before copying into an isolated snapshot. Fail closed on uncertain containment or changes. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: render_inputs.py, docs/rendering.md, tests/test_render_inputs.py, .engineering/verification.json Questions: none Capabilities: edit, test",
@@ -259,7 +284,12 @@
         "title": "Preview cleanup and protect shared files from deletion — Depends on 2, 3. Check: Preview the exact private store, selection and inventory by default. Bind confirmation to their digest and versions. Simulate changed selections, concurrent updates, stale confirmations and shared references. Assert zero unintended removals and unchanged unrelated jobs, shared inputs and receipts. Risk: A fresh listing can become stale before deletion. Require conditional removal in the simulator and refuse input cleanup when references cannot be established. Keep receipts outside cleanup scope. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: docs/rendering.md, AGENTS.md, tools/private_render.py Questions: none Capabilities: edit, test",
         "criterion": 4,
         "status": "PLANNED",
-        "evidence": []
+        "evidence": [
+          {
+            "action": "fail",
+            "detail": "CHECK_ERROR · verification/4-50659875244.json"
+          }
+        ]
       },
       {
         "title": "Document Windows transfers and verify the offline workflow — Depends on 1, 2, 3, 4. Check: Run configured sources, timing, regression and extended editable tests offline within 240 seconds, 2 CPUs, 2 GiB RAM and 512 MiB temporary space. Retain guard tests and the separate Git concurrency case. Check sanitized diagnostics and document an owner-run synthetic Windows smoke check. Risk: Hosted Linux cannot verify Docker Desktop mounts or actual Windows junction handling. Report that boundary separately. Keep private names, content, locations and credentials out of all public evidence. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py, README.md, docs/rendering.md, docs/project-context.md, docs/development-journal.md Evidence: .engineering/verification.json, .engineering/editable_tests.py, docs/project-context.md, AGENTS.md Questions: none Capabilities: edit, test",
@@ -284,22 +314,22 @@
       7891472223,
       7891665585
     ],
-    "pending": null,
-    "suspended": null,
+    "pending": "Inspect verification failure. No retry.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 13,
-    "activity": "verify",
-    "updated": "2026-12-20T18:11:06.558704+00:00",
-    "next": "Check authorization and budget for milestone 4.",
+    "revision": 14,
+    "activity": "fail",
+    "updated": "2026-12-20T19:52:03.374898+00:00",
+    "next": "Inspect the failure receipt. No automatic retry.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 36,
+      "remaining": 35,
       "counts": {
         "planning": 2,
         "steering": 1,
         "replanning": 0,
-        "execution": 7,
+        "execution": 8,
         "review": 4
       }
     },
@@ -345,6 +375,14 @@
         "outcome": "PASSED",
         "receipt": "e7ce905f8fec114a5f43e1b35ddca709bac4cbfba993bf2e07f4217632c99da6",
         "stage": 3
+      },
+      {
+        "milestone": 4,
+        "run": 50659875244,
+        "parent": "bbdd1b5907823a6c1d3edc5915157ff4838d4a7a",
+        "outcome": "CHECK_ERROR",
+        "receipt": "dd8d737cf73d93ab660ebeee533ca95071639e267b6caab339f7ad940d532159",
+        "stage": 4
       }
     ]
   }

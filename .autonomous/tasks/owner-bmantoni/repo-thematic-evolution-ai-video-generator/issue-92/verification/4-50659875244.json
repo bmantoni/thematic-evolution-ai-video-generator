@@ -1,0 +1,43 @@
+{
+  "scope": {
+    "pr": 93,
+    "proposal": "608ff191073be8f2c9814d6d40647fb3c47f54dc",
+    "comment": 7891665585,
+    "through": 5,
+    "milestone": 4,
+    "stage": 4,
+    "issue": 92,
+    "head": "bbdd1b5907823a6c1d3edc5915157ff4838d4a7a",
+    "purpose": "execution",
+    "run": 50659875244,
+    "attempt": 1,
+    "limit": 50,
+    "expires": 1798563600
+  },
+  "ledger": "f278d3c01024e72697682c18a6214b5bb79133d0",
+  "report": {
+    "outcome": "CHECK_ERROR",
+    "blocked": true,
+    "interruption": "check",
+    "checks": [
+      {
+        "name": "worker",
+        "status": "incomplete"
+      }
+    ],
+    "files": {}
+  },
+  "usage": {
+    "expires": 1798563600,
+    "limit": 50,
+    "remaining": 35,
+    "counts": {
+      "planning": 2,
+      "steering": 1,
+      "replanning": 0,
+      "execution": 8,
+      "review": 4
+    }
+  },
+  "policy_revision": "3e56a31f13a44c1a4fecace3f88240a6efe68382"
+}
