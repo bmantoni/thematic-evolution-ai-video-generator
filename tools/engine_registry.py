@@ -1,4 +1,5 @@
 """Content-addressed engine releases and immutable render bindings on a data-only branch."""
+from dataclasses import asdict
 import hashlib
 import json
 import re
@@ -135,6 +136,48 @@ def bind(state, run, selection):
     if action == "pause":
         config["pause"] = True
     return updated, config
+
+
+def _private_binding(release, root, inputs, limits):
+    """Project a verified snapshot onto the public registry schema.
+
+    The manifest commits to roles and names. Keep duplicate payload digests
+    but omit their private keys and any ordering derived from those keys.
+    """
+    job.job_id(root)
+    return dict(root=root, release=validate_private_release(release),
+                inventory=release["inventory"],
+                redux_inventory=release["redux"]["inventory"],
+                private=dict(version=1, manifest_sha256=inputs.manifest_sha256,
+                             payload_sha256=sorted(inputs.hashes.values()),
+                             plan=asdict(inputs.plan), limits=asdict(limits)))
+
+
+def bind_private(state, run, selector, directory, output, *, limits=None):
+    """Bind a fresh private root and return state, public config and local inputs.
+
+    Only the state and config are serializable public records. The caller
+    retains the verified inputs locally and must never publish them.
+    """
+    job.job_id(run)
+    if run in state["pins"]:
+        raise ValueError("Run already bound")
+    release = resolve_private(state, selector)
+
+    # Keep image validation dependencies optional for packaged registry use.
+    from render_inputs import validate_bundle
+    from render_settings import DEFAULT_LIMITS, RenderLimits
+
+    if limits is None:
+        limits = DEFAULT_LIMITS
+    if type(limits) is not RenderLimits:
+        raise ValueError("Expected trusted RenderLimits")
+    inputs = validate_bundle(directory, output, limits=limits)
+    pin = _private_binding(release, run, inputs, limits)
+    updated = dict(state, pins={**state["pins"], run: pin})
+    # Do not give config consumers mutable aliases into the registry.
+    config = json.loads(encode(dict(release=release, pin=pin, resume=None)))
+    return updated, config, inputs
 
 
 def binding(release, root):

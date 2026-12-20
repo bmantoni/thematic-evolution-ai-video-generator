@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "6dcd9445870bc77ce566873174fa88008f6257aed04f7dfb1a4c6a491f205b05",
+  "checksum": "c4e13b51f1904c02c06505a72edaade22e5e8c40a992d2fb72a0ab558f19ab9b",
   "events": [
     {
       "at": "2026-12-19T19:37:47.022381+00:00",
@@ -211,6 +211,31 @@
         "stage": 2
       },
       "next": "Check authorization and budget for milestone 3."
+    },
+    {
+      "at": "2026-12-20T10:49:28.206937+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 3,
+        "run": 50614611255,
+        "parent": "404bce908e6689918b6177d2ce01b1a6061876ea",
+        "outcome": "PASSED",
+        "receipt": "0389f97f648779439431241392d006c711932d8ed88f5f30b8a53892e7425aab",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 44,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 3,
+            "review": 2
+          }
+        },
+        "stage": 3
+      },
+      "next": "Check authorization and budget for milestone 4."
     }
   ],
   "state": {
@@ -256,8 +281,13 @@
       {
         "title": "Create immutable private root bindings from validated bundle snapshots — Depends on 1, 2. Check: Validate synthetic bundles through validate_bundle. Compare canonical pins covering release digest, manifest and payload hashes, both model inventories, all RenderPlan fields and trusted RenderLimits. Check serialized public records for private names, paths, prompts and bytes. Risk: RenderInputs includes private filenames and output paths. Serializing the snapshot directly would disclose them. Mutable nested values could also change a stored pin. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py Evidence: render_inputs.py, render_validation.py, render_settings.py, tools/engine_registry.py Questions: none Capabilities: edit, test",
         "criterion": 3,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/3-50614611255.json"
+          }
+        ]
       },
       {
         "title": "Verify independent bundles and fail-closed continuation across default changes — Depends on 2, 3. Check: Bind two synthetic bundles to one engine, change the simulated default and continue each original root. Mutate each binding category, swap roots and try unsupported releases. Assert zero compute calls and unchanged registry state on rejection. Run configured offline checks and retain regression guards. Risk: Comparing only the immediately preceding pin could allow a substituted root. The real Git concurrency regression requires a separate Git-equipped environment. Review: review Scope: tools/engine_registry.py, tests/test_engine_releases.py, tests/test_proof_image.py Evidence: tests/test_engine_releases.py, tests/test_proof_image.py, tools/engine_registry.py, .engineering/verification.json Questions: none Capabilities: edit, test",
@@ -285,19 +315,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 14,
+    "revision": 15,
     "activity": "verify",
-    "updated": "2026-12-20T10:44:59.676766+00:00",
-    "next": "Check authorization and budget for milestone 3.",
+    "updated": "2026-12-20T10:49:28.206937+00:00",
+    "next": "Check authorization and budget for milestone 4.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 45,
+      "remaining": 44,
       "counts": {
         "planning": 1,
         "steering": 0,
         "replanning": 0,
-        "execution": 2,
+        "execution": 3,
         "review": 2
       }
     },
@@ -325,6 +355,14 @@
         "outcome": "PASSED",
         "receipt": "bcdc5fe3f8440913416884fa245e41509951eee4ec012e6ea4a24b168458710c",
         "stage": 2
+      },
+      {
+        "milestone": 3,
+        "run": 50614611255,
+        "parent": "404bce908e6689918b6177d2ce01b1a6061876ea",
+        "outcome": "PASSED",
+        "receipt": "0389f97f648779439431241392d006c711932d8ed88f5f30b8a53892e7425aab",
+        "stage": 3
       }
     ],
     "failures": [

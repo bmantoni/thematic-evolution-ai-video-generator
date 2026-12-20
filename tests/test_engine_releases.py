@@ -32,7 +32,101 @@ def private_candidate():
     return cli.candidate_manifest(HEAD, "im-private", files, reg.digest(files))
 
 
+def private_bundle(parent):
+    import io
+    from PIL import Image
+
+    directory = parent / "unpublished-creative"
+    directory.mkdir()
+    starter = "secret-starter.png"
+    reference = "secret-reference.png"
+    board_name = "secret-storyboard.json"
+    board = dict(duration=1, start_image=starter,
+                 timeline=[dict(seconds=0, prompt="unpublished violet spiral",
+                                reference_image=reference)])
+    buffer = io.BytesIO()
+    Image.new("RGB", (64, 32), "purple").save(buffer, "PNG")
+    # Identical assets must still contribute two payload entries.
+    payloads = {starter: buffer.getvalue(), reference: buffer.getvalue(),
+                board_name: json.dumps(board).encode()}
+    for name, data in payloads.items():
+        (directory / name).write_bytes(data)
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in payloads.items()}
+    manifest = dict(version=1, storyboard=board_name, starter=starter,
+                    references=[reference], sha256=hashes)
+    (directory / "manifest.json").write_bytes(reg.encode(manifest))
+    return directory, parent / "unpublished-output"
+
+
 class Releases(unittest.TestCase):
+    def test_private_root_canonical_public_pin_and_snapshot(self):
+        from dataclasses import asdict, replace
+        from render_inputs import validate_bundle
+        from render_settings import DEFAULT_LIMITS
+
+        release = private_candidate()
+        state = reg.promote(reg.initial(), release)
+        limits = replace(DEFAULT_LIMITS, max_generated_frames=100, max_steps=49)
+        with tempfile.TemporaryDirectory() as temporary:
+            directory, output = private_bundle(Path(temporary).resolve())
+            verified = validate_bundle(directory, output, limits=limits)
+            updated, config, inputs = reg.bind_private(
+                state, "101", "default", directory, output, limits=limits)
+            self.assertEqual(inputs, verified)
+            self.assertFalse(output.exists())
+            self.assertEqual(state["pins"], {})
+            expected = dict(root="101", release=reg.digest(release),
+                            inventory=release["inventory"],
+                            redux_inventory=release["redux"]["inventory"],
+                            private=dict(version=1, manifest_sha256=verified.manifest_sha256,
+                                         payload_sha256=sorted(verified.hashes.values()),
+                                         plan=asdict(verified.plan), limits=asdict(limits)))
+            self.assertEqual(reg.encode(updated["pins"]["101"]), reg.encode(expected))
+            self.assertEqual(config, dict(release=release, pin=expected, resume=None))
+            self.assertEqual(len(expected["private"]["payload_sha256"]), 3)
+            public = reg.encode([updated, config])
+            for value in (*verified.hashes, str(directory), str(output), directory.name,
+                          output.name, "unpublished violet spiral"):
+                self.assertNotIn(value.encode(), public)
+            for data in (inputs.storyboard_bytes, inputs.starter_bytes,
+                         *inputs.references.values()):
+                self.assertNotIn(data, public)
+            config["pin"]["private"]["plan"]["width"] = 0
+            config["pin"]["private"]["limits"].clear()
+            config["pin"]["private"]["payload_sha256"].clear()
+            config["release"]["files"].clear()
+            self.assertEqual(updated["pins"]["101"], expected)
+            self.assertEqual(reg.validate(updated["releases"][expected["release"]]),
+                             expected["release"])
+            self.assertEqual(json.loads(reg.encode(updated)), updated)
+            with self.assertRaisesRegex(ValueError, "already bound"):
+                reg.bind_private(updated, "101", "default", directory, output)
+
+    def test_private_root_rejects_bad_payload_and_enforces_trusted_limits(self):
+        from dataclasses import replace
+        from render_settings import DEFAULT_LIMITS
+
+        release = private_candidate()
+        state = reg.register(reg.initial(), release)
+        selector = reg.digest(release)
+        with tempfile.TemporaryDirectory() as temporary:
+            directory, output = private_bundle(Path(temporary).resolve())
+            with self.assertRaisesRegex(ValueError, "private job capability"):
+                reg.bind_private(state, "102", "default", directory, output)
+            with self.assertRaisesRegex(ValueError, "RenderLimits"):
+                reg.bind_private(state, "102", selector, directory, output, limits={})
+            with self.assertRaises(ValueError):
+                reg.bind_private(state, "102", selector, directory, output,
+                                 limits=replace(DEFAULT_LIMITS, max_source_pixels=1))
+            updated, _, _ = reg.bind_private(state, "102", selector, directory, output)
+            from dataclasses import asdict
+            self.assertEqual(updated["pins"]["102"]["private"]["limits"], asdict(DEFAULT_LIMITS))
+            (directory / "secret-starter.png").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                reg.bind_private(state, "102", selector, directory, output)
+            self.assertEqual(state["pins"], {})
+            self.assertFalse(output.exists())
+
     def test_versioned_release_requires_exact_capability_and_files(self):
         release = private_candidate()
         self.assertEqual(release["version"], 2)
