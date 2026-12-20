@@ -16,6 +16,167 @@ from PIL import Image
 from tools import private_inputs as inputs
 
 
+class RetrievalTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.parent = Path(temp.name).resolve()
+        self.dest = self.parent / 'download'
+        self.storage = inputs.PrivateStorage()
+        self.store = self.storage.outputs
+        self.prefix = 'jobs/demo/'
+        self.storage.inputs.create('snapshots/shared/source', b'private')
+        self.store.create('jobs/demo2/video.mp4', b'other')
+        self.store.create('receipts/demo.json', b'public')
+        self.original = self.parent / 'original'
+        self.original.write_bytes(b'original')
+        self.receipt = self.parent / 'receipt.json'
+        self.receipt.write_bytes(b'receipt')
+        self.files = {'video.mp4': b'video', 'frames/one.png': b'frame'}
+        self.prepare(self.files)
+
+    def tearDown(self):
+        self.assertEqual(self.original.read_bytes(), b'original')
+        self.assertEqual(self.receipt.read_bytes(), b'receipt')
+        self.assertEqual(self.storage.inputs.inventory(''), {'snapshots/shared/source': b'private'})
+        self.assertEqual(self.store.read('jobs/demo2/video.mp4'), b'other')
+        self.assertEqual(self.store.read('receipts/demo.json'), b'public')
+
+    def prepare(self, files, job='demo'):
+        for key in list(self.store._objects):
+            if key.startswith(self.prefix):
+                del self.store._objects[key]
+        self.records = {}
+        for name, data in files.items():
+            self.store.create(self.prefix + name, data)
+            self.records[name] = {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+        self.inventory = {'version': 1, 'job_id': job, 'files': self.records}
+        self.pin_inventory()
+
+    def pin_inventory(self, raw=None):
+        if raw is None:
+            raw = json.dumps(self.inventory).encode()
+        self.store._objects[self.prefix + 'inventory.json'] = raw
+        self.pin = hashlib.sha256(raw).hexdigest()
+
+    def reject(self, **kwargs):
+        args = dict(job_id='demo', inventory_sha256=self.pin, destination=self.dest)
+        args.update(kwargs)
+        with self.assertRaisesRegex(ValueError, '^Private job retrieval failed$'):
+            inputs.retrieve_job(self.storage, **args)
+        self.assertFalse(any(self.parent.glob('private-job-*')))
+
+    def test_only_selected_payloads_and_no_overwrite(self):
+        before = self.store.inventory('')
+        self.assertEqual(inputs.retrieve_job(self.storage, 'demo', self.pin, self.dest), self.dest)
+        self.reject()
+        actual = {path.relative_to(self.dest).as_posix(): path.read_bytes()
+                  for path in self.dest.rglob('*') if path.is_file()}
+        self.assertEqual(actual, self.files)
+        self.assertEqual(self.store.inventory(''), before)
+        self.reject(destination=self.original)
+        self.reject(destination=self.receipt)
+
+    def test_trusted_pin_exact_job_and_strict_inventory(self):
+        self.reject(inventory_sha256='0' * 64)
+        for job in ('../demo', 'demo/', 'demo2', 'NUL', 'demo:stream'):
+            self.reject(job_id=job)
+        self.prepare(self.files, job='other')
+        self.reject()
+        self.prepare({})
+        self.reject()
+        self.prepare(self.files)
+        self.pin_inventory(json.dumps(self.inventory).replace('"version": 1',
+                           '"version": 2, "version": 1').encode())
+        self.reject()
+        for field, value in [('size', 4), ('size', True), ('sha256', '0' * 64)]:
+            self.prepare(self.files)
+            self.records['video.mp4'][field] = value
+            self.pin_inventory()
+            self.reject()
+        self.assertFalse(self.dest.exists())
+
+    def test_unportable_paths_and_aliases(self):
+        for name in ('../original', '/absolute', 'a/../b', 'a//b', './x', 'C:/x',
+                     'a\\b', 'x:stream', 'NUL.mp4', 'COM¹.txt', 'aux /x', 'x.',
+                     'name ', 'SHORT~1', 'INVENTORY.JSON', 'inventory.json/x',
+                     'VIDEO.mp4', 'Frames/two.png', 'video.mp4/child', 'frames'):
+            with self.subTest(name=name):
+                self.prepare({**self.files, name: b'bad'})
+                self.reject()
+                self.assertFalse(self.dest.exists())
+
+    def test_incomplete_extra_or_changed_objects(self):
+        for name, data in [('frames/one.png', None), ('inventory.json', None),
+                           ('video.mp4', b'VIDEO'), ('extra', b'unknown')]:
+            self.prepare(self.files)
+            if data is None:
+                del self.store._objects[self.prefix + name]
+            else:
+                self.store._objects[self.prefix + name] = data
+            self.reject()
+        self.assertFalse(self.dest.exists())
+
+    def test_interrupted_read_and_change_after_read(self):
+        read = self.store.read
+        def interrupted(key):
+            if key.endswith('one.png'):
+                raise OSError('sensitive diagnostic')
+            return read(key)
+        with patch.object(self.store, 'read', side_effect=interrupted):
+            self.reject()
+        def changed(key):
+            data = read(key)
+            if key.endswith('one.png'):
+                self.store._objects[key] = b'other'
+            return data
+        with patch.object(self.store, 'read', side_effect=changed):
+            self.reject()
+        self.assertFalse(self.dest.exists())
+
+    def test_linked_parent_dangling_target_and_existing_empty_directory(self):
+        alias = self.parent / 'alias'
+        alias.symlink_to(self.parent, target_is_directory=True)
+        self.reject(destination=alias / 'download')
+        self.dest.symlink_to(self.parent / 'absent')
+        self.reject()
+        self.assertTrue(self.dest.is_symlink())
+        self.dest.unlink()
+        self.dest.mkdir()
+        self.reject()
+        self.assertEqual(list(self.dest.iterdir()), [])
+
+    def test_target_created_at_publication_is_preserved(self):
+        publish = inputs._publish_job
+        identities = []
+        def race(stage, target):
+            self.dest.mkdir()
+            identities.append(self.dest.stat().st_ino)
+            publish(stage, target)
+        with patch.object(inputs, '_publish_job', side_effect=race):
+            self.reject()
+        self.assertEqual(identities, [self.dest.stat().st_ino])
+        self.assertEqual(list(self.dest.iterdir()), [])
+
+    def test_staged_corruption_and_link_substitution(self):
+        write = inputs._stage_job
+        for kind in ('changed', 'link', 'extra'):
+            def corrupt(stage, files):
+                result = write(stage, files)
+                path = stage / 'video.mp4'
+                if kind == 'changed':
+                    path.write_bytes(b'VIDEO')
+                elif kind == 'link':
+                    path.unlink()
+                    path.symlink_to(self.original)
+                else:
+                    (stage / 'extra').write_bytes(b'extra')
+                return result
+            with patch.object(inputs, '_stage_job', side_effect=corrupt):
+                self.reject()
+            self.assertFalse(self.dest.exists())
+
+
 class CaptureTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

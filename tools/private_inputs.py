@@ -350,6 +350,176 @@ def select_snapshot(storage, digest, *, image=None):
         raise ValueError('Private snapshot unavailable or invalid') from None
 
 
+def _unique_fields(pairs):
+    result = dict(pairs)
+    _check(len(result) == len(pairs))
+    return result
+
+
+def _output_name(name):
+    # Restrict simulated keys to portable ASCII, excluding DOS short-name aliases.
+    _check(type(name) is str and len(name) <= 1024)
+    parts = name.split('/')
+    for part in parts:
+        _check(re.fullmatch(r'[A-Za-z0-9_.-]{1,255}', part))
+        _component(part)
+    return parts
+
+
+def _job_files(store, prefix, job_id, pin):
+    objects = store.inventory(prefix)
+    raw = store.read(prefix + 'inventory.json')
+    _check(type(raw) is bytes and len(raw) <= 4 * 1024 * 1024
+           and _digest(raw) == pin and objects.get('inventory.json') == raw)
+    inventory = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_fields)
+    _check(type(inventory) is dict and set(inventory) == {'version', 'job_id', 'files'}
+           and type(inventory['version']) is int and inventory['version'] == 1
+           and inventory['job_id'] == job_id)
+    files = inventory['files']
+    _check(type(files) is dict and files and set(objects) == set(files) | {'inventory.json'})
+    seen = {'inventory.json': ('inventory.json', False)}
+    payloads = {}
+    for name, record in files.items():
+        parts = _output_name(name)
+        # Reject case aliases even in intermediate directories, and file/dir conflicts.
+        for i in range(1, len(parts) + 1):
+            path = '/'.join(parts[:i])
+            entry = (path, i < len(parts))
+            prior = seen.setdefault(path.lower(), entry)
+            _check(prior == entry and path.lower() != 'inventory.json')
+        _check(type(record) is dict and set(record) == {'size', 'sha256'}
+               and type(record['size']) is int and record['size'] >= 0)
+        data = store.read(prefix + name)
+        _check(type(data) is bytes and data == objects[name]
+               and len(data) == record['size'] and _digest(data) == record['sha256'])
+        payloads[name] = data
+    return objects, payloads
+
+
+def _destination_parent(destination, stack):
+    _check(destination.is_absolute() and destination.parent != destination
+           and '..' not in destination.parts)
+    _component(destination.name)
+    if os.name == 'nt':
+        _host_path(str(destination))
+    fd = None
+    chain = []
+    for path in reversed(destination.parents):
+        info = path.lstat()
+        _safe(info, True)
+        if os.name == 'nt':
+            _windows_open(path, True, stack, info)
+        else:
+            fd = os.open(path if fd is None else path.name,
+                         os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            stack.callback(os.close, fd)
+            _check(_identity(os.fstat(fd)) == _identity(info))
+        chain.append((path, _identity(info)))
+    # Keep Linux staging and publication relative to the pinned parent even if
+    # an ancestor is renamed. Unsupported platforms fail closed.
+    parent = destination.parent if fd is None else Path('/proc/self/fd') / str(fd)
+    return parent, chain
+
+
+def _publish_job(stage, target):
+    if os.name == 'nt':
+        # Windows rename fails when the target already exists.
+        os.rename(stage, target)
+        return
+    import ctypes
+    rename = ctypes.CDLL(None, use_errno=True).renameat2
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int,
+                       ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    # AT_FDCWD, RENAME_NOREPLACE. Never fall back to replacing an empty directory.
+    if rename(-100, os.fsencode(stage), -100, os.fsencode(target), 1):
+        raise OSError(ctypes.get_errno(), 'Private publication failed')
+
+
+def _stage_job(stage, payloads):
+    directories = {stage: _identity(stage.lstat())}
+    written = {}
+    for name, data in payloads.items():
+        path = stage / name
+        for folder in reversed(path.parents):
+            if folder == stage or stage not in folder.parents:
+                continue
+            if folder not in directories:
+                folder.mkdir(mode=0o700)
+                info = folder.lstat()
+                _safe(info, True)
+                directories[folder] = _identity(info)
+        with path.open('xb') as stream:
+            _check(stream.write(data) == len(data))
+            stream.flush()
+            info = os.fstat(stream.fileno())
+            _safe(info, False)
+            written[path] = (_identity(info), data)
+    return directories, written
+
+
+def _verify_stage(stage, directories, written):
+    pending = [stage]
+    found = set()
+    while pending:
+        folder = pending.pop()
+        info = folder.lstat()
+        _safe(info, True)
+        _check(_identity(info) == directories[folder])
+        for path in folder.iterdir():
+            found.add(path)
+            if path in directories:
+                pending.append(path)
+                continue
+            identity, data = written[path]
+            before = path.lstat()
+            _safe(before, False)
+            _check(_identity(before) == identity and before.st_size == len(data))
+            with path.open('rb') as stream:
+                _check(_identity(os.fstat(stream.fileno())) == identity
+                       and hashlib.file_digest(stream, 'sha256').hexdigest() == _digest(data))
+            _check(_stamp(path.lstat()) == _stamp(before))
+    _check(found == (set(directories) - {stage}) | set(written))
+
+
+def retrieve_job(storage, job_id, inventory_sha256, destination):
+    """Retrieve one simulated job into a fresh absolute path in an owner-only parent.
+
+    Supply a trusted digest independently of the output store. Under jobs/<id>/,
+    inventory.json is UTF-8 JSON with version 1, job_id and a nonempty files map
+    from relative slash paths to {size, sha256}. Only payloads are published.
+    The parent must already exist on Windows or Linux with /proc and renameat2.
+    """
+    try:
+        _check(type(job_id) is str and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}', job_id))
+        _component(job_id)
+        _check(type(inventory_sha256) is str and re.fullmatch(r'[0-9a-f]{64}', inventory_sha256))
+        store = storage.outputs
+        _check(store is not storage.inputs)
+        prefix = 'jobs/' + job_id + '/'
+        destination = Path(destination)
+        with ExitStack() as stack:
+            parent, chain = _destination_parent(destination, stack)
+            target = parent / destination.name
+            _check(not os.path.lexists(target))
+            with store._lock:
+                objects, payloads = _job_files(store, prefix, job_id, inventory_sha256)
+                with tempfile.TemporaryDirectory(dir=parent, prefix='private-job-') as temp:
+                    stage = Path(temp) / 'result'
+                    stage.mkdir(mode=0o700)
+                    directories, written = _stage_job(stage, payloads)
+                    _check(store.inventory(prefix) == objects)
+                    _verify_stage(stage, directories, written)
+                    for path, identity in chain:
+                        info = path.lstat()
+                        _safe(info, True)
+                        _check(_identity(info) == identity)
+                    _publish_job(stage, target)
+        return destination
+    except Exception:
+        raise ValueError('Private job retrieval failed') from None
+
+
 if __name__ == '__main__':
     try:
         _check(sys.argv[1:] == ['--validate-stdin'])
