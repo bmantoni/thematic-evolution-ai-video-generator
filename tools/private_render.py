@@ -12,27 +12,101 @@ sys.path.insert(0, str(ROOT))
 from deploy.proof import render_job as job
 
 
-def run_private(storage, digest, state, run_id, selector, output, worker, *, limits=None):
-    """Validate a new stored job on Linux CPU before invoking an injected worker.
+def _private_checkpoint(storage, source, inventory_sha256, inputs, pin):
+    """Read a trusted output inventory and verify a private frame prefix.
 
-    The worker receives (RenderInputs, config). Only the updated registry and
-    worker result are returned. The worker must consume the in-memory payloads.
+    The source job contains a version 2 Checkpoint initialized with the full
+    private pin as compatibility and the validated starter identity as inputs.
+    The inventory digest comes from independent job metadata.
+    """
+    import io
+    import tempfile
+    from checkpoint_store import Checkpoint
+    from storyboard_resolution import fit_starter, parse_resolution
+    from tools import engine_registry, private_inputs
+
+    prefix = f'jobs/{source}/'
+    store = storage.outputs
+    if store is storage.inputs or type(inventory_sha256) is not str:
+        raise ValueError('Invalid checkpoint source')
+    with store._lock:
+        _, files = private_inputs._job_files(store, prefix, source, inventory_sha256)
+
+    count = sum(name.startswith('frame_') for name in files)
+    if not 0 < count <= inputs.plan.generated_frames:
+        raise ValueError('Invalid checkpoint length')
+    expected = {'checkpoint.json', 'starter.png'}
+    for index in range(count):
+        expected.add(f'frame_{index:06d}.png')
+        expected.add(f'.checkpoint/{index:06d}.json')
+    if set(files) != expected:
+        raise ValueError('Invalid checkpoint contents')
+
+    resolution = parse_resolution(json.loads(inputs.storyboard_bytes.decode('utf-8-sig')))
+    identity = dict(source_sha256=hashlib.sha256(inputs.starter_bytes).hexdigest(),
+                    local=True, resolution=list(resolution) if resolution is not None else None,
+                    effective_size=[inputs.plan.width, inputs.plan.height])
+    manifest = json.loads(files['checkpoint.json'], object_pairs_hook=private_inputs._unique_fields)
+    if (engine_registry.encode(manifest.get('compatibility')) != engine_registry.encode(pin)
+            or engine_registry.encode(manifest.get('inputs')) != engine_registry.encode(identity)
+            or engine_registry.encode(manifest.get('size')) != engine_registry.encode(identity['effective_size'])
+            or type(manifest.get('version')) is not int or manifest['version'] != 2):
+        raise ValueError('Checkpoint binding mismatch')
+
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        checkpoint = Checkpoint(root)
+        checkpoint.directory.mkdir()
+        # Only materialize names generated above, never arbitrary store keys.
+        for name in expected:
+            if name.startswith('.checkpoint/'):
+                json.loads(files[name], object_pairs_hook=private_inputs._unique_fields)
+            with (root / name).open('xb') as stream:
+                stream.write(files[name])
+        starter, _ = checkpoint.load(pin)
+        original = fit_starter(io.BytesIO(inputs.starter_bytes), resolution)
+        if starter.tobytes() != original.tobytes() or checkpoint.validate(count) != count:
+            raise ValueError('Invalid checkpoint prefix')
+    return dict(files=files, completed_frames=count, inventory_sha256=inventory_sha256)
+
+
+def run_private(storage, digest, state, run_id, selector, output, worker, *, limits=None,
+                expected_root=None, checkpoint_sha256=None):
+    """Validate a new or resumed stored job on Linux CPU before worker startup.
+
+    For resume:<run>, supply the original root and trusted source job inventory
+    SHA-256 independently of storage. The worker receives (RenderInputs, config)
+    and consumes the in-memory payloads, including config['checkpoint'] on resume.
+    Only the updated registry and worker result are returned.
     """
     from render_settings import DEFAULT_LIMITS, RenderLimits
     from tools import engine_registry, private_inputs
 
     try:
-        if not sys.platform.startswith('linux') or not isinstance(selector, str) or ':' in selector:
-            raise ValueError('Expected a Linux root job')
+        if not sys.platform.startswith('linux') or not isinstance(selector, str):
+            raise ValueError('Expected a Linux private job')
+        action, separator, source = selector.partition(':')
+        if separator:
+            if action != 'resume' or expected_root is None or checkpoint_sha256 is None:
+                raise ValueError('Missing private resume metadata')
+            job.job_id(source)
+            job.job_id(expected_root)
+            if limits is None:
+                limits = RenderLimits(**state['pins'][expected_root]['private']['limits'])
+        elif expected_root is not None or checkpoint_sha256 is not None:
+            raise ValueError('Unexpected continuation metadata')
         if limits is None:
             limits = DEFAULT_LIMITS
         if type(limits) is not RenderLimits:
             raise ValueError('Invalid limits')
         with private_inputs.staged_snapshot(storage, digest, limits) as (root, inventory):
             updated, config, inputs = engine_registry.bind_private(
-                state, run_id, selector, root, output, limits=limits)
+                state, run_id, selector, root, output, limits=limits, expected_root=expected_root)
             if inventory != {'manifest.json': inputs.manifest_sha256, **inputs.hashes}:
                 raise ValueError('Stored inventory changed')
+        if separator:
+            config['checkpoint'] = _private_checkpoint(
+                storage, config['resume'], checkpoint_sha256, inputs, config['pin'])
     except Exception:
         raise ValueError('Private render preflight failed') from None
 

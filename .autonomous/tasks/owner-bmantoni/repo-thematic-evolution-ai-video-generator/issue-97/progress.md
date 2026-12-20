@@ -1,21 +1,21 @@
 # bmantoni/thematic-evolution-ai-video-generator #97
 
-**IMPLEMENTING** · Revision 8 · 2026-12-20T21:48:28.459736+00:00
+**IMPLEMENTING** · Revision 9 · 2026-12-20T21:53:20.272686+00:00
 
 Branch task/issue-97 · PR 98
 
 Latest activity — verify
 
-Next — Check authorization and budget for milestone 2.
+Next — Check authorization and budget for milestone 3.
 
-Autonomy budget — 28 of 50 calls remaining · Planning 3 · Steering 1 · Replanning 0 · Execution 11 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 27 of 50 calls remaining · Planning 3 · Steering 1 · Replanning 0 · Execution 12 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | 1 | Validate stored inputs before starting the render worker | 1 | VERIFIED | verify — PASSED · verification/1-50683934137.json |
-| 2 | Resume only matching jobs with their original engine | 2 | PLANNED |  |
+| 2 | Resume only matching jobs with their original engine | 2 | VERIFIED | verify — PASSED · verification/2-50683934137.json |
 | 3 | Verify packaged renders and document the private handoff | 3 | PLANNED |  |
 
 <details><summary>Milestone 1 details</summary>
