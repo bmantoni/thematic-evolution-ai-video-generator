@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "bf2f093eb4ee7683348599dcd28580109c67156d1ba27c1ad11ecba445876625",
+  "checksum": "2c505eb52a5229e54712853940a199bb7936846c0b612ff2031f0afb064050be",
   "events": [
     {
       "at": "2026-12-20T12:41:50.554495+00:00",
@@ -130,6 +130,31 @@
         "automatic": true
       },
       "next": "Proceed within the approved scope, verification policy and shared budget."
+    },
+    {
+      "at": "2026-12-20T18:02:26.610949+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 1,
+        "run": 50659875244,
+        "parent": "2c587bda20536ae26c6269b4fbc21ea1f805ea96",
+        "outcome": "PASSED",
+        "receipt": "10a289b9adaad4769bb2fa652f42d6782b97e9ac55e9e5f0878053c515a662f7",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 38,
+          "counts": {
+            "planning": 2,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 5,
+            "review": 4
+          }
+        },
+        "stage": 1
+      },
+      "next": "Check authorization and budget for milestone 2."
     }
   ],
   "state": {
@@ -145,13 +170,18 @@
       "Preview cleanup by default. Require explicit confirmation tied to the exact selection. Fail safely if the selection changes. Prove that unrelated jobs, shared inputs and sanitized receipts survive.",
       "Document the Windows commands and required private storage permissions. Add offline regression coverage in `tests/test_private_inputs.py` for `tools/private_inputs.py`. Run the existing offline Linux suite. Provide a separate owner-run Windows smoke check for anything hosted verification cannot exercise. Keep private filenames, content, credentials and storage locations out of public reports."
     ],
-    "status": "WAITING_FOR_INPUT",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Validate Windows bundles and capture verified upload bytes — Depends on none. Check: Test synthetic bundles through the existing Linux validator. Simulate Windows reparse points, junctions, hard links, unsafe ancestors, reserved names, missing and extra files, hash failures and source replacement. Confirm only verified bytes and the matching original manifest reach the transfer interface. Risk: Docker mounts can conceal Windows link semantics. Check host handles and file identity before copying into an isolated snapshot. Fail closed on uncertain containment or changes. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: render_inputs.py, docs/rendering.md, tests/test_render_inputs.py, .engineering/verification.json Questions: none Capabilities: edit, test",
         "criterion": 1,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/1-50659875244.json"
+          }
+        ]
       },
       {
         "title": "Publish complete private snapshots without overwriting earlier uploads — Depends on 1. Check: Use distinct simulated input and output stores. Key snapshots by the original manifest SHA-256. Verify persisted payloads before conditional manifest creation. Inject interruptions at each write, conflicting uploads and identical retries. Confirm only complete verified snapshots are selectable. Risk: A manifest alone cannot establish completeness. Concurrent writers and stale partial data must never replace committed bytes. Simulated storage cannot establish live provider guarantees. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: render_inputs.py, tools/private_render.py, docs/rendering.md, tests/test_private_render.py Questions: none Capabilities: edit, test",
@@ -194,22 +224,22 @@
       7891472223,
       7891665585
     ],
-    "pending": "Approved for verified draft commits within policy and budget.",
-    "suspended": "PLANNING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 10,
-    "activity": "plan_review",
-    "updated": "2026-12-20T17:57:46.918326+00:00",
-    "next": "Proceed within the approved scope, verification policy and shared budget.",
+    "revision": 11,
+    "activity": "verify",
+    "updated": "2026-12-20T18:02:26.610949+00:00",
+    "next": "Check authorization and budget for milestone 2.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 39,
+      "remaining": 38,
       "counts": {
         "planning": 2,
         "steering": 1,
         "replanning": 0,
-        "execution": 4,
+        "execution": 5,
         "review": 4
       }
     },
@@ -230,6 +260,16 @@
       "head": "608ff191073be8f2c9814d6d40647fb3c47f54dc",
       "through": 5,
       "changes": null
-    }
+    },
+    "handoffs": [
+      {
+        "milestone": 1,
+        "run": 50659875244,
+        "parent": "2c587bda20536ae26c6269b4fbc21ea1f805ea96",
+        "outcome": "PASSED",
+        "receipt": "10a289b9adaad4769bb2fa652f42d6782b97e9ac55e9e5f0878053c515a662f7",
+        "stage": 1
+      }
+    ]
   }
 }

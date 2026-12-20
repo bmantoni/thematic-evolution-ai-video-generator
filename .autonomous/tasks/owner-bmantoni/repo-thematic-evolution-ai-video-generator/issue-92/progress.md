@@ -1,22 +1,20 @@
 # bmantoni/thematic-evolution-ai-video-generator #92
 
-**WAITING_FOR_INPUT** · Revision 10 · 2026-12-20T17:57:46.918326+00:00
+**IMPLEMENTING** · Revision 11 · 2026-12-20T18:02:26.610949+00:00
 
 Branch task/issue-92 · PR 93
 
-Latest activity — plan_review
+Latest activity — verify
 
-Next — Proceed within the approved scope, verification policy and shared budget.
+Next — Check authorization and budget for milestone 2.
 
-Attention — Approved for verified draft commits within policy and budget.
-
-Autonomy budget — 39 of 50 calls remaining · Planning 2 · Steering 1 · Replanning 0 · Execution 4 · Review 4 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 38 of 50 calls remaining · Planning 2 · Steering 1 · Replanning 0 · Execution 5 · Review 4 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Validate Windows bundles and capture verified upload bytes | 1 | PLANNED |  |
+| 1 | Validate Windows bundles and capture verified upload bytes | 1 | VERIFIED | verify — PASSED · verification/1-50659875244.json |
 | 2 | Publish complete private snapshots without overwriting earlier uploads | 2 | PLANNED |  |
 | 3 | Retrieve one verified job into a fresh directory | 3 | PLANNED |  |
 | 4 | Preview cleanup and protect shared files from deletion | 4 | PLANNED |  |
