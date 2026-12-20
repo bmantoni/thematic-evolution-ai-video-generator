@@ -32,7 +32,7 @@ def private_candidate():
     return cli.candidate_manifest(HEAD, "im-private", files, reg.digest(files))
 
 
-def private_bundle(parent):
+def private_bundle(parent, *, prompt="unpublished violet spiral", color="purple"):
     import io
     from PIL import Image
 
@@ -42,10 +42,10 @@ def private_bundle(parent):
     reference = "secret-reference.png"
     board_name = "secret-storyboard.json"
     board = dict(duration=1, start_image=starter,
-                 timeline=[dict(seconds=0, prompt="unpublished violet spiral",
+                 timeline=[dict(seconds=0, prompt=prompt,
                                 reference_image=reference)])
     buffer = io.BytesIO()
-    Image.new("RGB", (64, 32), "purple").save(buffer, "PNG")
+    Image.new("RGB", (64, 32), color).save(buffer, "PNG")
     # Identical assets must still contribute two payload entries.
     payloads = {starter: buffer.getvalue(), reference: buffer.getvalue(),
                 board_name: json.dumps(board).encode()}
@@ -126,6 +126,159 @@ class Releases(unittest.TestCase):
                 reg.bind_private(state, "102", selector, directory, output)
             self.assertEqual(state["pins"], {})
             self.assertFalse(output.exists())
+
+    def test_private_bundles_continue_independently_after_default_change(self):
+        from dataclasses import replace
+        from render_settings import DEFAULT_LIMITS
+
+        engine = private_candidate()
+        replacement = dict(engine, image="im-next", engine="b" * 40)
+        state = reg.promote(reg.initial(), engine)
+        limits = replace(DEFAULT_LIMITS, max_steps=49)
+        compute = MagicMock()
+        with tempfile.TemporaryDirectory() as temporary:
+            parent = Path(temporary).resolve()
+            bundles = {}
+            snapshots = {}
+            for root, prompt, color in (("201", "violet spiral", "purple"),
+                                        ("202", "amber lattice", "orange")):
+                folder = parent / root
+                folder.mkdir()
+                bundles[root] = private_bundle(folder, prompt=prompt, color=color)
+                state, config, inputs = reg.bind_private(
+                    state, root, "default", *bundles[root], limits=limits)
+                self.assertEqual(config["release"], engine)
+                self.assertIsNone(config["resume"])
+                snapshots[root] = inputs
+                compute(config, inputs)
+            first, second = (state["pins"][root] for root in bundles)
+            self.assertEqual(first["release"], second["release"])
+            self.assertNotEqual(first["private"]["manifest_sha256"],
+                                second["private"]["manifest_sha256"])
+            self.assertNotEqual(first["private"]["payload_sha256"],
+                                second["private"]["payload_sha256"])
+            state = reg.promote(state, replacement)
+            self.assertEqual(reg.resolve_private(state, "default"), replacement)
+            roots = reg.encode(state["pins"])
+            # Round-trip through the same public representation as the registry.
+            state = json.loads(reg.encode(state))
+            for root, resumed, retried in (("201", "203", "205"), ("202", "204", "206")):
+                for run, selector, resume in ((resumed, "resume:" + root, root),
+                                              (retried, "retry:" + resumed, None)):
+                    before = reg.encode(state)
+                    updated, config, inputs = reg.bind_private(
+                        state, run, selector, *bundles[root], limits=limits,
+                        expected_root=root)
+                    self.assertEqual(reg.encode(state), before)
+                    self.assertEqual(updated["default"], reg.digest(replacement))
+                    self.assertEqual(updated["pins"][run], state["pins"][root])
+                    self.assertEqual(config, dict(release=engine, pin=state["pins"][root],
+                                                  resume=resume))
+                    self.assertEqual(inputs, snapshots[root])
+                    compute(config, inputs)
+                    config["pin"]["private"]["plan"].clear()
+                    self.assertEqual(updated["pins"][run], state["pins"][root])
+                    state = updated
+            self.assertEqual(compute.call_count, 6)
+            self.assertEqual(reg.encode({root: state["pins"][root] for root in bundles}), roots)
+            public = reg.encode(state)
+            for value in (str(parent), "violet spiral", "amber lattice", "secret-starter.png",
+                          "secret-reference.png", "secret-storyboard.json"):
+                self.assertNotIn(value.encode(), public)
+
+    def test_private_continuation_rejects_changes_before_compute(self):
+        from dataclasses import replace
+        from render_settings import DEFAULT_LIMITS
+
+        engine = private_candidate()
+        state = reg.promote(reg.initial(), engine)
+        compute = MagicMock()
+        with tempfile.TemporaryDirectory() as temporary:
+            parent = Path(temporary).resolve()
+            bundle = private_bundle(parent)
+            other = parent / "other"
+            other.mkdir()
+            alternate = private_bundle(other, prompt="amber lattice", color="orange")
+            state, _, _ = reg.bind_private(state, "301", "default", *bundle)
+            state, _, _ = reg.bind_private(state, "302", "default", *alternate)
+            state, _, _ = reg.bind_private(state, "303", "resume:301", *bundle)
+            state, _ = reg.bind(state, "304", OLD)
+            state = reg.promote(state, reg.BASELINE)
+            saved = reg.encode(state)
+
+            def reject(registry, selector="resume:303", files=bundle, run="305", **kwargs):
+                before = reg.encode(registry)
+                with self.assertRaises(ValueError):
+                    updated, config, inputs = reg.bind_private(
+                        registry, run, selector, *files, **kwargs)
+                    compute(config, inputs)
+                compute.assert_not_called()
+                self.assertEqual(reg.encode(registry), before)
+                self.assertFalse(files[1].exists())
+
+            for selector in ("default", OLD, "resume:304", "retry:999", "resume:0",
+                             "pause:301", "redux:301", "resume:301:302"):
+                with self.subTest(selector=selector):
+                    reject(state, selector)
+            reject(state, run="303")
+            reject(state, files=alternate)
+            reject(state, "retry:302", files=bundle)
+            reject(state, expected_root="302")
+            reject(state, "resume:302", files=alternate, expected_root="301")
+            reject(state, limits=replace(DEFAULT_LIMITS, max_steps=49))
+            reject(state, limits={})
+
+            # A valid preceding pin alone cannot authorize a missing or changed root.
+            broken = json.loads(saved)
+            del broken["pins"]["301"]
+            reject(broken)
+            broken = json.loads(saved)
+            broken["pins"]["301"] = broken["pins"]["302"]
+            reject(broken)
+            broken = json.loads(saved)
+            broken["pins"]["303"]["root"] = "302"
+            reject(broken)
+            broken = json.loads(saved)
+            broken["pins"]["303"] = broken["pins"]["302"]
+            reject(broken, files=alternate, expected_root="301")
+            broken = json.loads(saved)
+            del broken["releases"][reg.digest(engine)]
+            reject(broken)
+            broken = json.loads(saved)
+            broken["releases"][reg.digest(engine)]["image"] = "im-changed"
+            reject(broken)
+
+            # Change both stored copies to exercise reconstruction from verified inputs,
+            # in addition to checking disagreement between individual history entries.
+            private = state["pins"]["301"]["private"]
+            changes = [(('release',), OLD), (('release',), 'default'),
+                       (('inventory',), '0' * 64), (('redux_inventory',), '0' * 64),
+                       (('private', 'version'), True),
+                       (('private', 'manifest_sha256'), '0' * 64),
+                       (('private', 'payload_sha256'), private['payload_sha256'][:-1])]
+            for section in ("plan", "limits"):
+                for field, value in private[section].items():
+                    changed = value + 1 if type(value) in (int, float) else None
+                    if changed == value:
+                        changed = "changed"
+                    changes.append((("private", section, field), changed))
+            for path, value in changes:
+                for affected in (("301",), ("303",), ("301", "303")):
+                    with self.subTest(path=path, affected=affected):
+                        broken = json.loads(saved)
+                        for key in affected:
+                            record = broken["pins"][key]
+                            for field in path[:-1]:
+                                record = record[field]
+                            record[path[-1]] = value
+                        reject(broken)
+            self.assertEqual(reg.encode(state), saved)
+            # A historical private engine remains usable with an unsupported default.
+            updated, config, _ = reg.bind_private(state, "305", "resume:303", *bundle)
+            self.assertEqual(config["release"], engine)
+            self.assertEqual(config["resume"], "303")
+            self.assertEqual(updated["pins"]["305"], state["pins"]["301"])
+            self.assertEqual(reg.encode(state), saved)
 
     def test_versioned_release_requires_exact_capability_and_files(self):
         release = private_candidate()

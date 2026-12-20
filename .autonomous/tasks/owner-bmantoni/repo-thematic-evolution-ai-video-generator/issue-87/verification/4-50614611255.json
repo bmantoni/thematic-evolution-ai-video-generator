@@ -1,0 +1,62 @@
+{
+  "report": {
+    "outcome": "PASSED",
+    "request": "9801c666e1efb97e74a00044c0247baa63f752bf981c7a4a7a405b28e518484f",
+    "policy": "acba2ebbb6d50f2397ca6680672accdef04a6c9d3c566ccb0ad83d12dc562c34",
+    "handoff": "3e79e0188c3160f0ab810367ae017994245979043141f6fc5ffef969f6e4917a",
+    "files": {
+      "tools/engine_registry.py": "01a86db9601920136cf42807b2e3db85a349702f4700d25d419debcbb90abf31",
+      "tests/test_engine_releases.py": "d650b5c09d1dff0b1367d3a68c6353b3786149996a00fd4c967df17aff448a34"
+    },
+    "blocked": false,
+    "blockers": [],
+    "image": "python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217",
+    "checks": [
+      {
+        "name": "sources",
+        "status": "passed"
+      },
+      {
+        "name": "timing",
+        "status": "passed"
+      },
+      {
+        "name": "regression",
+        "status": "passed"
+      },
+      {
+        "name": "editable-tests",
+        "status": "passed"
+      }
+    ]
+  },
+  "scope": {
+    "pr": 88,
+    "proposal": "c52532e97935f7ef2a8681d45fa9d96533fb3f64",
+    "comment": 7875091033,
+    "through": 4,
+    "milestone": 4,
+    "stage": 4,
+    "issue": 87,
+    "head": "796dfc066d6b8864a57bb8f0c349853a78682749",
+    "purpose": "execution",
+    "run": 50614611255,
+    "attempt": 1,
+    "limit": 50,
+    "expires": 1798563600
+  },
+  "ledger": "da887d600208a04a795482a5bdbc648ca2c469d7",
+  "policy_revision": "45a268bf6f01caaf8606d55b05c69d6d00553ee8",
+  "usage": {
+    "expires": 1798563600,
+    "limit": 50,
+    "remaining": 43,
+    "counts": {
+      "planning": 1,
+      "steering": 0,
+      "replanning": 0,
+      "execution": 4,
+      "review": 2
+    }
+  }
+}

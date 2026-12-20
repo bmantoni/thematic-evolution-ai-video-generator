@@ -153,8 +153,11 @@ def _private_binding(release, root, inputs, limits):
                              plan=asdict(inputs.plan), limits=asdict(limits)))
 
 
-def bind_private(state, run, selector, directory, output, *, limits=None):
-    """Bind a fresh private root and return state, public config and local inputs.
+def bind_private(state, run, selector, directory, output, *, limits=None, expected_root=None):
+    """Bind a private root or continue it with resume:<run> or retry:<run>.
+
+    Continuations resolve the original engine independently of the default.
+    Callers can supply expected_root to check an independently known root.
 
     Only the state and config are serializable public records. The caller
     retains the verified inputs locally and must never publish them.
@@ -162,7 +165,32 @@ def bind_private(state, run, selector, directory, output, *, limits=None):
     job.job_id(run)
     if run in state["pins"]:
         raise ValueError("Run already bound")
-    release = resolve_private(state, selector)
+    if not isinstance(selector, str):
+        raise ValueError("Invalid private selector")
+    action, sep, source = selector.partition(":")
+    root = run
+    if sep:
+        if action not in ("resume", "retry"):
+            raise ValueError("Unknown private continuation")
+        job.job_id(source)
+        previous = state["pins"].get(source)
+        if not isinstance(previous, dict) or not isinstance(previous.get("private"), dict):
+            raise ValueError("Expected a prior private render binding")
+        root = previous.get("root")
+        if not isinstance(root, str):
+            raise ValueError("Invalid private root")
+        job.job_id(root)
+        original = state["pins"].get(root)
+        if not isinstance(original, dict) or encode(original) != encode(previous):
+            raise ValueError("Inconsistent private root binding")
+        key = original.get("release")
+        if not isinstance(key, str) or not re.fullmatch("[0-9a-f]{64}", key):
+            raise ValueError("Invalid pinned private release")
+        release = resolve_private(state, key)
+    else:
+        release = resolve_private(state, selector)
+    if expected_root is not None and expected_root != root:
+        raise ValueError("Unexpected private root")
 
     # Keep image validation dependencies optional for packaged registry use.
     from render_inputs import validate_bundle
@@ -173,10 +201,13 @@ def bind_private(state, run, selector, directory, output, *, limits=None):
     if type(limits) is not RenderLimits:
         raise ValueError("Expected trusted RenderLimits")
     inputs = validate_bundle(directory, output, limits=limits)
-    pin = _private_binding(release, run, inputs, limits)
+    pin = _private_binding(release, root, inputs, limits)
+    if sep and encode(pin) != encode(original):
+        raise ValueError("Changed private render binding")
     updated = dict(state, pins={**state["pins"], run: pin})
     # Do not give config consumers mutable aliases into the registry.
-    config = json.loads(encode(dict(release=release, pin=pin, resume=None)))
+    resume = source if sep and action == "resume" else None
+    config = json.loads(encode(dict(release=release, pin=pin, resume=resume)))
     return updated, config, inputs
 
 
