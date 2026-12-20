@@ -51,21 +51,28 @@ def prepare(temp, head, target):
         if build.staging.stage(root) != head:
             raise ValueError("Unexpected checkout")
         files = build.file_hashes(root)
-        graph = "flux-fp16-image-to-image.json"
-        if files[graph] != registry.BASELINE["files"][graph]:
-            raise ValueError("Unreviewed model graph")
-        return dict(base=base, context=registry.digest(files))
+        context = registry.digest(files)
+        # Validate the complete staged contract before handing it to the builder.
+        candidate_manifest(head, "im-pending", files, context)
+        return dict(base=base, context=context)
     release = registry.BASELINE if target == "baseline" else registry.resolve(state, target)
     return dict(base=base, release=release)
 
 
+def candidate_manifest(head, image, files, context):
+    release = dict(version=registry.RELEASE_VERSION, capabilities=[registry.PRIVATE_CAPABILITY],
+                   engine=head, image=image, files=files, context=context,
+                   inventory=job.RECEIPT, models=job.MODELS, redux=job.REDUX)
+    registry.validate_private_release(release)
+    return release
+
+
 def candidate(env, temp, head, prepared):
     root = temp / "proof-context"
-    image = build.build(root, dict(env, CONTEXT_SHA256=prepared["context"]))
-    release = dict(engine=head, image=image, files=build.file_hashes(root),
-                   context=prepared["context"], inventory=job.RECEIPT, models=job.MODELS, redux=job.REDUX)
-    registry.validate(release)
-    return release
+    context = prepared["context"]
+    candidate_manifest(head, "im-pending", build.file_hashes(root), context)
+    image = build.build(root, dict(env, CONTEXT_SHA256=context))
+    return candidate_manifest(head, image, build.file_hashes(root), context)
 
 
 def rehearse(modal, release, head, run):
@@ -81,7 +88,8 @@ def publish(verified, target, head):
         raise ValueError("Registry advanced during verification")
     release = verified["release"]
     if target in BUILD_TARGETS:
-        if release["engine"] != head or release.get("redux") != job.REDUX:
+        registry.validate_private_release(release)
+        if release["engine"] != head:
             raise ValueError("Candidate revision mismatch")
     elif release != (registry.BASELINE if target == "baseline" else registry.resolve(state, target)):
         raise ValueError("Rollback target changed")
@@ -109,6 +117,10 @@ def main(operation, env):
         import modal
         prepared = json.loads(env["PREPARED"])
         release = json.loads(env["BUILT"]) if target in BUILD_TARGETS else prepared["release"]
+        if target in BUILD_TARGETS:
+            registry.validate_private_release(release)
+            if release["engine"] != head or release["context"] != prepared["context"]:
+                raise ValueError("Candidate differs from prepared context")
         checked = rehearse(modal, release, head, run)
         emit(env, "verified", dict(base=prepared["base"], release=checked))
     elif operation == "publish":
@@ -131,6 +143,15 @@ def main(operation, env):
         import modal
         selection = json.loads(env["SELECTION"])
         key = registry.validate(selection["release"])
+        action, sep, source = target.partition(":")
+        if sep and action in ("resume", "retry"):
+            job.job_id(source)
+            if (selection["resume"] != (source if action == "resume" else None)
+                    or selection["pin"]["root"] == run):
+                raise ValueError("Continuation approval mismatch")
+        elif (target not in ("default", key, "redux:" + key, "pause:" + key)
+              or selection["pin"]["root"] != run or selection["resume"] is not None):
+            raise ValueError("Packaged render approval mismatch")
         if target.startswith("redux:") or selection["pin"]["storyboard"] != registry.BOARD:
             if (target != "redux:" + key or selection["pin"]["root"] != run
                     or selection["pin"]["storyboard"] != registry.staging.REDUX_ASSETS[job.REDUX_BOARD]):

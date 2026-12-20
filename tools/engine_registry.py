@@ -1,4 +1,5 @@
 """Content-addressed engine releases and immutable render bindings on a data-only branch."""
+from dataclasses import asdict
 import hashlib
 import json
 import re
@@ -10,10 +11,14 @@ from tools import stage_proof_image as staging
 
 BRANCH = "refs/heads/engine-releases"
 BASELINE = json.loads((Path(__file__).resolve().parents[1] / "deploy/proof/baseline.json").read_bytes())
-FILES = set(staging.DEFINITION) | set(staging.RENDERER) | {staging.STORYBOARD}
-# Existing immutable images predate the standalone sizing module.
-PRE_RESOLUTION_FILES = FILES - {"storyboard_resolution.py"}
-PRE_REDUX_FILES = PRE_RESOLUTION_FILES - set(staging.REDUX_ASSETS)
+# Reconstruct historical layouts forward from the frozen baseline. Never
+# infer a deployed image's contents by subtracting files from today's build.
+PRE_REDUX_FILES = frozenset(BASELINE["files"]) | {"precision_feedback.py", "redux_reference.py"}
+PRE_RESOLUTION_FILES = PRE_REDUX_FILES | frozenset(staging.REDUX_ASSETS)
+FILES = PRE_RESOLUTION_FILES | {"storyboard_resolution.py"}
+RELEASE_VERSION = 2
+PRIVATE_CAPABILITY = "private_jobs"
+PRIVATE_FILES = frozenset(staging.DEFINITION + staging.RENDERER + (staging.STORYBOARD,))
 BOARD = BASELINE["files"][job.BOARD]
 
 
@@ -26,19 +31,33 @@ def digest(value):
 
 
 def validate(release):
+    if not isinstance(release, dict) or not isinstance(release.get("files"), dict):
+        raise ValueError("Invalid engine release or file inventory")
     files = release["files"]
+    names = set(files)
     keys = {"engine", "image", "files", "context", "models", "inventory"}
-    if set(files) in (PRE_RESOLUTION_FILES, FILES):
+    versioned = "version" in release or "capabilities" in release
+    if versioned:
+        keys.update(("version", "capabilities"))
+        if (type(release.get("version")) is not int or release["version"] != RELEASE_VERSION
+                or release.get("capabilities") != [PRIVATE_CAPABILITY]
+                or names != PRIVATE_FILES):
+            raise ValueError("Incompatible release version, capabilities or private inventory")
+    elif release != BASELINE and names not in (PRE_REDUX_FILES, PRE_RESOLUTION_FILES, FILES):
+        raise ValueError("Invalid legacy engine inventory")
+    if versioned or names in (PRE_RESOLUTION_FILES, FILES):
         keys.add("redux")
         if (release.get("redux") != job.REDUX
                 or any(files[k] != v for k, v in staging.REDUX_ASSETS.items())):
             raise ValueError("Incompatible Redux inventory or assets")
     if (set(release) != keys
+            or not isinstance(release["engine"], str)
             or not re.fullmatch("[0-9a-f]{40}", release["engine"])
+            or not isinstance(release["image"], str)
             or not re.fullmatch("im-[a-zA-Z0-9_-]+", release["image"])
             or release["models"] != job.MODELS or release["inventory"] != job.RECEIPT
-            or (release != BASELINE and set(files) not in (PRE_REDUX_FILES, PRE_RESOLUTION_FILES, FILES))
-            or any(not re.fullmatch("[0-9a-f]{64}", h) for h in files.values())
+            or any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h)
+                   for h in files.values())
             or release["context"] != digest(files)
             or files[job.BOARD] != staging.BOARD or files["samples/seed1.png"] != staging.STARTER
             or files["flux-fp16-image-to-image.json"] != BASELINE["files"]["flux-fp16-image-to-image.json"]):
@@ -46,11 +65,26 @@ def validate(release):
     return digest(release)
 
 
+def validate_private_release(release):
+    """Require the complete versioned contract before accepting a private job."""
+    key = validate(release)
+    if release.get("capabilities") != [PRIVATE_CAPABILITY]:
+        raise ValueError("Release lacks private job capability")
+    return key
+
+
 def resolve(state, selector):
     key = state["default"] if selector == "default" else selector
     release = state["releases"].get(key)
     if release is None or validate(release) != key:
         raise ValueError("Missing or changed release")
+    return release
+
+
+def resolve_private(state, selector):
+    """Resolve a private job's engine without upgrading historical records."""
+    release = resolve(state, selector)
+    validate_private_release(release)
     return release
 
 
@@ -81,12 +115,13 @@ def bind(state, run, selection):
         if action not in ("resume", "retry"):
             raise ValueError("Unknown continuation")
         job.job_id(source)
-        previous = state["pins"][source]
-        release = resolve(state, previous["release"])
-        root = previous["root"]
-        if previous["storyboard"] != BOARD:
-            raise ValueError("Creative proofs require a fresh explicit dispatch")
-        if previous != binding(release, root) or state["pins"][root] != previous:
+        previous = state["pins"].get(source)
+        if not isinstance(previous, dict) or previous.get("storyboard") != BOARD:
+            raise ValueError("Expected a prior packaged render binding")
+        release = resolve(state, previous.get("release"))
+        root = previous.get("root")
+        if (not isinstance(root, str) or previous != binding(release, root)
+                or state["pins"].get(root) != previous):
             raise ValueError("Inconsistent prior binding")
     else:
         release = resolve(state, selection)
@@ -101,6 +136,81 @@ def bind(state, run, selection):
     if action == "pause":
         config["pause"] = True
     return updated, config
+
+
+def _private_binding(release, root, inputs, limits):
+    """Project a verified snapshot onto the public registry schema.
+
+    The manifest commits to roles and names. Keep duplicate payload digests
+    but omit their private keys and any ordering derived from those keys.
+    """
+    job.job_id(root)
+    return dict(root=root, release=validate_private_release(release),
+                inventory=release["inventory"],
+                redux_inventory=release["redux"]["inventory"],
+                private=dict(version=1, manifest_sha256=inputs.manifest_sha256,
+                             payload_sha256=sorted(inputs.hashes.values()),
+                             plan=asdict(inputs.plan), limits=asdict(limits)))
+
+
+def bind_private(state, run, selector, directory, output, *, limits=None, expected_root=None):
+    """Bind a private root or continue it with resume:<run> or retry:<run>.
+
+    Continuations resolve the original engine independently of the default.
+    For resume and retry, supply expected_root from independent job metadata.
+
+    Only the state and config are serializable public records. The caller
+    retains the verified inputs locally and must never publish them.
+    """
+    job.job_id(run)
+    if run in state["pins"]:
+        raise ValueError("Run already bound")
+    if not isinstance(selector, str):
+        raise ValueError("Invalid private selector")
+    action, sep, source = selector.partition(":")
+    root = run
+    if sep:
+        if action not in ("resume", "retry"):
+            raise ValueError("Unknown private continuation")
+        job.job_id(source)
+        if expected_root is None:
+            raise ValueError("Private continuation requires an expected root")
+        previous = state["pins"].get(source)
+        if not isinstance(previous, dict) or not isinstance(previous.get("private"), dict):
+            raise ValueError("Expected a prior private render binding")
+        root = previous.get("root")
+        if not isinstance(root, str):
+            raise ValueError("Invalid private root")
+        job.job_id(root)
+        original = state["pins"].get(root)
+        if not isinstance(original, dict) or encode(original) != encode(previous):
+            raise ValueError("Inconsistent private root binding")
+        key = original.get("release")
+        if not isinstance(key, str) or not re.fullmatch("[0-9a-f]{64}", key):
+            raise ValueError("Invalid pinned private release")
+        release = resolve_private(state, key)
+    else:
+        release = resolve_private(state, selector)
+    if expected_root is not None and expected_root != root:
+        raise ValueError("Unexpected private root")
+
+    # Keep image validation dependencies optional for packaged registry use.
+    from render_inputs import validate_bundle
+    from render_settings import DEFAULT_LIMITS, RenderLimits
+
+    if limits is None:
+        limits = DEFAULT_LIMITS
+    if type(limits) is not RenderLimits:
+        raise ValueError("Expected trusted RenderLimits")
+    inputs = validate_bundle(directory, output, limits=limits)
+    pin = _private_binding(release, root, inputs, limits)
+    if sep and encode(pin) != encode(original):
+        raise ValueError("Changed private render binding")
+    updated = dict(state, pins={**state["pins"], run: pin})
+    # Do not give config consumers mutable aliases into the registry.
+    resume = source if sep and action == "resume" else None
+    config = json.loads(encode(dict(release=release, pin=pin, resume=resume)))
+    return updated, config, inputs
 
 
 def binding(release, root):

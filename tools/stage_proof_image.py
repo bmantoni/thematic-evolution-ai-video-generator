@@ -19,9 +19,13 @@ REDUX_ASSETS = {
     "references/fractal_colors_1.jpg": "c150f63e84209813459d2fc35a3bcfb7a081ecc2bd6bb5a8b33549666e74302d",
     "references/iridescent_bubbles.jpg": "c29ae0f4ca05cd53865a5cc1fcb7d29874092a20f8f8541336643a191e8ad716",
 }
-RENDERER = ("precision_feedback.py", "redux_reference.py",
+# Preserve the file set of immutable releases created before private jobs.
+LEGACY_RENDERER = ("precision_feedback.py", "redux_reference.py",
             "chain_flux.py", "checkpoint_store.py", "storyboard_timing.py", "storyboard_resolution.py",
             "flux-fp16-image-to-image.json", "samples/seed1.png", *REDUX_ASSETS)
+PRIVATE_MODULES = ("render_inputs.py", "render_settings.py", "render_validation.py",
+                   "interpolate_frames.py", "modulate_video.py")
+RENDERER = LEGACY_RENDERER + PRIVATE_MODULES
 STORYBOARD = "samples/storyboard_modal_proof.json"
 
 
@@ -31,9 +35,13 @@ def git(*args):
 
 def stage(destination):
     head = git("rev-parse", "HEAD").decode().strip()
+    if len(head) != 40 or any(c not in "0123456789abcdef" for c in head):
+        raise ValueError("Unexpected checkout revision")
     files = {name: git("show", f"{head}:deploy/proof/{name}") for name in DEFINITION}
     files.update({name: git("show", f"{head}:{name}") for name in RENDERER})
     files[STORYBOARD] = git("show", f"{head}:{STORYBOARD}")
+    if any(not data for data in files.values()):
+        raise ValueError("Empty proof input")
     for name, digest in [(STORYBOARD, BOARD), ("samples/seed1.png", STARTER), *REDUX_ASSETS.items()]:
         if hashlib.sha256(files[name]).hexdigest() != digest:
             raise ValueError(f"Unexpected proof input: {name}")

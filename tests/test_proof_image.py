@@ -42,6 +42,8 @@ class ProofImage(unittest.TestCase):
                 expected = {"redux_reference.py", "precision_feedback.py", "Dockerfile", "install_comfy.py", "launch_comfy.py", "requirements.in",
                             "requirements.lock", "chain_flux.py", "checkpoint_store.py",
                             "storyboard_timing.py", "storyboard_resolution.py", "flux-fp16-image-to-image.json",
+                            "render_inputs.py", "render_settings.py", "render_validation.py",
+                            "interpolate_frames.py", "modulate_video.py",
                             "samples/seed1.png", "samples/storyboard_modal_proof.json", *image.REDUX_ASSETS}
                 self.assertEqual({p.relative_to(dest).as_posix() for p in dest.rglob("*")
                                   if p.is_file()}, expected)
@@ -52,7 +54,9 @@ class ProofImage(unittest.TestCase):
         import ast
         copied = {name for line in (PROOF / "Dockerfile").read_text().splitlines()
                   if line.startswith("COPY ") for name in line.split()[1:-1]}
-        required = {"chain_flux.py", "storyboard_resolution.py"}
+        required = {"chain_flux.py", "storyboard_resolution.py", "render_inputs.py",
+                    "render_settings.py", "render_validation.py", "interpolate_frames.py",
+                    "modulate_video.py"}
         seen = set()
         while required - seen:
             name = (required - seen).pop()
@@ -66,6 +70,47 @@ class ProofImage(unittest.TestCase):
                     path = module.split(".")[0] + ".py"
                     if (image.ROOT / path).is_file():
                         required.add(path)
+
+    def test_private_modules_are_required_before_creating_context(self):
+        import subprocess
+
+        def read(command, ref):
+            if command == "rev-parse":
+                self.assertEqual(ref, "HEAD")
+                return b"a" * 40
+            self.assertEqual(command, "show")
+            self.assertTrue(ref.startswith("a" * 40 + ":"))
+            if ref.split(":", 1)[1] == missing:
+                if empty:
+                    return b""
+                raise subprocess.CalledProcessError(128, ["git", command, ref])
+            return b"synthetic"
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(image, "git", read):
+            dest = Path(tmp) / "context"
+            for missing in image.PRIVATE_MODULES:
+                for empty in (True, False):
+                    error = ValueError if empty else subprocess.CalledProcessError
+                    with self.subTest(module=missing, empty=empty), self.assertRaises(error):
+                        image.stage(dest)
+                    self.assertFalse(dest.exists())
+
+    def test_docker_copies_exact_context_payload(self):
+        files = {*image.DEFINITION, *image.RENDERER, image.STORYBOARD} - {"Dockerfile"}
+        copied = []
+        for line in (PROOF / "Dockerfile").read_text().splitlines():
+            if not line.startswith("COPY "):
+                continue
+            *sources, destination = line.split()[1:]
+            for source in sources:
+                if source.endswith("/"):
+                    self.assertIn(source, ("samples/", "references/"))
+                    self.assertEqual(destination, source)
+                    copied.extend(name for name in files if name.startswith(source))
+                else:
+                    self.assertEqual(destination, str(Path(source).parent) + "/")
+                    copied.append(source)
+        self.assertCountEqual(copied, files)
 
     def test_dependency_and_build_boundaries(self):
         docker = (PROOF / "Dockerfile").read_text()
