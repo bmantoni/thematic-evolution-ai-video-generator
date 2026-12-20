@@ -1,0 +1,69 @@
+{
+  "report": {
+    "outcome": "PASSED",
+    "request": "c00c26b8b4b5cf3f723b6744585bd0b12cb2171207dd4c9f8e1ad5b80befeca5",
+    "policy": "62bb45ad4b15719115eb0cc07a83ef44fd9c120f85fb77fb4b7822d05c776c1e",
+    "handoff": "4f89be7cd88ac12013e16726ddb528a00f25cbafb42646a89aa1d50f570c2185",
+    "files": {
+      "README.md": "20b97a44f723eced5c6a3f7684e1e69dda54ce2d4051219fb603ba485fd66d02",
+      "docs/development-journal.md": "38c29223ac0032780e66d361b6f3c6b1a34d496fd4c1efc2c89facd424a7ffee",
+      "docs/project-context.md": "be0b932d91ed0ef9d95f2cee352c3c53f3cf3417a683a6782f891e20d37420c5",
+      "docs/rendering.md": "d3cadf668cbe8b22c38e6adb25161832c9f376a1c928d2f5551d3cd0eb94fcaf",
+      "tests/test_private_inputs.py": "5e455ed66063d2358b2180576403e4a6e2b7558052ba091507be87def02014c8",
+      "tools/private_inputs.py": "ef016c2e2b9e2df20924a4f66477b21cdf2034b97e34b0983e9a288cf5a63578"
+    },
+    "blocked": false,
+    "blockers": [],
+    "image": "python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217",
+    "checks": [
+      {
+        "name": "sources",
+        "status": "passed"
+      },
+      {
+        "name": "timing",
+        "status": "passed"
+      },
+      {
+        "name": "regression",
+        "status": "passed"
+      },
+      {
+        "name": "editable-tests",
+        "status": "passed"
+      }
+    ]
+  },
+  "scope": {
+    "pr": 93,
+    "proposal": "608ff191073be8f2c9814d6d40647fb3c47f54dc",
+    "comment": 7891665585,
+    "through": 5,
+    "milestone": 5,
+    "stage": 5,
+    "repair": 7893999776,
+    "manual": "858825d9b7224d89837115f231ed7bd60c2fec1d",
+    "cycle": 1,
+    "issue": 92,
+    "head": "c20c7fe15b99d028a43e5b1cad0ee9dee9c7aee0",
+    "purpose": "execution",
+    "run": 50678828742,
+    "attempt": 1,
+    "limit": 50,
+    "expires": 1798563600
+  },
+  "ledger": "6d563506b1c1bdfe4344d02b4cacee99c329b8c2",
+  "policy_revision": "a0c3b373d77ddc93519c0e7b91d52a0bc15f37de",
+  "usage": {
+    "expires": 1798563600,
+    "limit": 50,
+    "remaining": 32,
+    "counts": {
+      "planning": 2,
+      "steering": 1,
+      "replanning": 0,
+      "execution": 10,
+      "review": 5
+    }
+  }
+}

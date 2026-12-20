@@ -1,7 +1,7 @@
 """Capture private transfer bytes and simulate private snapshot publication offline.
 
-On Windows use a trusted local Linux image with the project as its working
- directory and Python on PATH. Only the captured bytes cross Docker stdin.
+Use owner-controlled local folders without concurrent writers. Windows
+Python sends captured bytes on stdin. The container CLI reads /bundle.
 """
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -63,57 +63,7 @@ def _identity(info):
 
 
 def _stamp(info):
-    return _identity(info), info.st_size, info.st_mtime_ns, info.st_ctime_ns
-
-
-def _windows_open(path, directory, stack, expected):
-    # Keep every ancestor open without FILE_SHARE_DELETE. OPEN_REPARSE_POINT
-    # applies to the final component, so acquire the chain from the drive down.
-    import ctypes as c
-    from ctypes import wintypes as w
-    import msvcrt
-
-    class Information(c.Structure):
-        _fields_ = [('attributes', w.DWORD), ('created', w.FILETIME),
-                    ('accessed', w.FILETIME), ('written', w.FILETIME),
-                    ('volume', w.DWORD), ('high', w.DWORD), ('low', w.DWORD),
-                    ('links', w.DWORD), ('index_high', w.DWORD), ('index_low', w.DWORD)]
-
-    api = c.WinDLL('kernel32', use_last_error=True)
-    create = api.CreateFileW
-    create.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE]
-    create.restype = w.HANDLE
-    handle = create(str(path), 0x80 if directory else 0x80000000,
-                    3 if directory else 1, None, 3, 0x02200000, None)
-    if handle == w.HANDLE(-1).value:
-        raise c.WinError(c.get_last_error())
-    close = api.CloseHandle
-    close.argtypes = [w.HANDLE]
-    try:
-        query = api.GetFileInformationByHandle
-        query.argtypes = [w.HANDLE, c.POINTER(Information)]
-        info = Information()
-        _check(query(handle, c.byref(info)))
-        _check(not info.attributes & 0x400 and bool(info.attributes & 0x10) == directory)
-        _check(directory or info.links == 1)
-        _check((info.volume, (info.index_high << 32) | info.index_low) == _identity(expected))
-        final = api.GetFinalPathNameByHandleW
-        final.argtypes = [w.HANDLE, w.LPWSTR, w.DWORD, w.DWORD]
-        final.restype = w.DWORD
-        buf = c.create_unicode_buffer(32768)
-        _check(0 < final(handle, buf, len(buf), 0) < len(buf))
-        _check(buf.value.removeprefix('\\\\?\\').lower() == str(path).lower())
-        if directory:
-            stack.callback(close, handle)
-            handle = None
-            return None
-        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
-        handle = None
-        stack.callback(os.close, fd)
-        return fd
-    finally:
-        if handle is not None:
-            close(handle)
+    return _identity(info), info.st_size, info.st_mtime_ns, (info.st_birthtime_ns if os.name == "nt" else info.st_ctime_ns)
 
 
 def _capture(directory):
@@ -129,12 +79,13 @@ def _capture(directory):
             before = path.lstat()
             _safe(before, is_dir)
             if os.name == 'nt':
-                fd = _windows_open(path, is_dir, stack, before)
+                fd = None if is_dir else os.open(path, os.O_RDONLY | os.O_BINARY)
             else:
                 flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
                 if is_dir:
                     flags |= os.O_DIRECTORY
                 fd = os.open(path if parent is None else path.name, flags, dir_fd=parent)
+            if fd is not None:
                 stack.callback(os.close, fd)
                 opened = os.fstat(fd)
                 _safe(opened, is_dir)
@@ -431,9 +382,7 @@ def _destination_parent(destination, stack):
     for path in reversed(destination.parents):
         info = path.lstat()
         _safe(info, True)
-        if os.name == 'nt':
-            _windows_open(path, True, stack, info)
-        else:
+        if os.name != 'nt':
             fd = os.open(path if fd is None else path.name,
                          os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
             stack.callback(os.close, fd)
@@ -466,13 +415,16 @@ def _stage_job(stage, payloads):
     for name, data in payloads.items():
         path = stage / name
         for folder in reversed(path.parents):
-            if folder == stage or stage not in folder.parents:
+            if folder != stage and stage not in folder.parents:
                 continue
             if folder not in directories:
                 folder.mkdir(mode=0o700)
                 info = folder.lstat()
                 _safe(info, True)
                 directories[folder] = _identity(info)
+            current = folder.lstat()
+            _safe(current, True)
+            _check(_identity(current) == directories[folder])
         with path.open('xb') as stream:
             _check(stream.write(data) == len(data))
             stream.flush()
@@ -591,9 +543,20 @@ def retrieve_job(storage, job_id, inventory_sha256, destination):
         raise ValueError('Private job retrieval failed') from None
 
 
+def simulate_upload(directory):
+    storage = PrivateStorage()
+    pin = upload_bundle(directory, storage)
+    _check(select_snapshot(storage, pin).manifest_sha256 == pin)
+    _check(upload_bundle(directory, storage) == pin)
+
+
 if __name__ == '__main__':
     try:
-        _check(sys.argv[1:] == ['--validate-stdin'])
-        print(json.dumps(_worker(sys.stdin.buffer)))
+        if sys.argv[1:] == ['simulate-upload']:
+            simulate_upload('/bundle')
+            print('Simulated upload, selection and repeat passed. No remote upload or render.')
+        else:
+            _check(sys.argv[1:] == ['--validate-stdin'])
+            print(json.dumps(_worker(sys.stdin.buffer)))
     except Exception:
         raise SystemExit('Private input validation failed') from None
