@@ -1,12 +1,128 @@
 # bmantoni/thematic-evolution-ai-video-generator #92
 
-**PLANNING** · Revision 2 · 2026-12-20T12:41:53.863628+00:00
+**WAITING_FOR_INPUT** · Revision 8 · 2026-12-20T12:43:48.135634+00:00
 
 Branch task/issue-92 · PR 93
 
-Latest activity — attach_pr
+Latest activity — ask
 
-Next — Plan milestones against the criteria.
+Next — Owner review required. No execution or spending authorized.
+
+Attention — Review proposed plan from run 50626497443. What should change?
+
+Autonomy budget — 40 of 50 calls remaining · Planning 2 · Steering 0 · Replanning 0 · Execution 4 · Review 4 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+
+## Milestones
+
+| # | Work | Criterion | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| 1 | Validate Windows bundles and capture verified upload bytes | 1 | PLANNED |  |
+| 2 | Publish complete private snapshots without overwriting earlier uploads | 2 | PLANNED |  |
+| 3 | Retrieve one verified job into a fresh directory | 3 | PLANNED |  |
+| 4 | Preview cleanup and protect shared files from deletion | 4 | PLANNED |  |
+| 5 | Document Windows transfers and verify the offline workflow | 5 | PLANNED |  |
+
+<details><summary>Milestone 1 details</summary>
+
+Depends on none.
+
+Check: Test synthetic bundles through the existing Linux validator. Simulate Windows reparse points, junctions, hard links, unsafe ancestors, reserved names, missing and extra files, hash failures and source replacement. Confirm only verified bytes and the matching original manifest reach the transfer interface.
+
+Risk: Docker mounts can conceal Windows link semantics. Check host handles and file identity before copying into an isolated snapshot. Fail closed on uncertain containment or changes.
+
+Review: review
+
+Scope: tools/private_inputs.py, tests/test_private_inputs.py
+
+Evidence: render_inputs.py, docs/rendering.md, tests/test_render_inputs.py, .engineering/verification.json
+
+Questions: none
+
+Capabilities: edit, test
+
+</details>
+
+<details><summary>Milestone 2 details</summary>
+
+Depends on 1.
+
+Check: Use distinct simulated input and output stores. Key snapshots by the original manifest SHA-256. Verify persisted payloads before conditional manifest creation. Inject interruptions at each write, conflicting uploads and identical retries. Confirm only complete verified snapshots are selectable.
+
+Risk: A manifest alone cannot establish completeness. Concurrent writers and stale partial data must never replace committed bytes. Simulated storage cannot establish live provider guarantees.
+
+Review: review
+
+Scope: tools/private_inputs.py, tests/test_private_inputs.py
+
+Evidence: render_inputs.py, tools/private_render.py, docs/rendering.md, tests/test_private_render.py
+
+Questions: none
+
+Capabilities: edit, test
+
+</details>
+
+<details><summary>Milestone 3 details</summary>
+
+Depends on 2.
+
+Check: Use synthetic job inventories pinned to a trusted digest. Check the exact job, file set, sizes and hashes before publishing a fresh destination. Test traversal, Windows aliases, links, existing targets, interrupted reads and changed objects. Compare original inputs and public receipts afterward.
+
+Risk: The existing proof retriever assumes packaged inputs and a fixed preview. Keep the simulated output contract explicit and reject untrusted completeness claims or destination races.
+
+Review: review
+
+Scope: tools/private_inputs.py, tests/test_private_inputs.py
+
+Evidence: tools/private_render.py, tests/test_private_render.py, docs/rendering.md, AGENTS.md
+
+Questions: none
+
+Capabilities: edit, test
+
+</details>
+
+<details><summary>Milestone 4 details</summary>
+
+Depends on 2, 3.
+
+Check: Preview the exact private store, selection and inventory by default. Bind confirmation to their digest and versions. Simulate changed selections, concurrent updates, stale confirmations and shared references. Assert zero unintended removals and unchanged unrelated jobs, shared inputs and receipts.
+
+Risk: A fresh listing can become stale before deletion. Require conditional removal in the simulator and refuse input cleanup when references cannot be established. Keep receipts outside cleanup scope.
+
+Review: review
+
+Scope: tools/private_inputs.py, tests/test_private_inputs.py
+
+Evidence: docs/rendering.md, AGENTS.md, tools/private_render.py
+
+Questions: none
+
+Capabilities: edit, test
+
+</details>
+
+<details><summary>Milestone 5 details</summary>
+
+Depends on 1, 2, 3, 4.
+
+Check: Run configured sources, timing, regression and extended editable tests offline within 240 seconds, 2 CPUs, 2 GiB RAM and 512 MiB temporary space. Retain guard tests and the separate Git concurrency case. Check sanitized diagnostics and document an owner-run synthetic Windows smoke check.
+
+Risk: Hosted Linux cannot verify Docker Desktop mounts or actual Windows junction handling. Report that boundary separately. Keep private names, content, locations and credentials out of all public evidence.
+
+Review: review
+
+Scope: tools/private_inputs.py, tests/test_private_inputs.py, README.md, docs/rendering.md, docs/project-context.md, docs/development-journal.md
+
+Evidence: .engineering/verification.json, .engineering/editable_tests.py, docs/project-context.md, AGENTS.md
+
+Questions: none
+
+Capabilities: edit, test
+
+</details>
+
+<details><summary>Request and acceptance criteria</summary>
 
 ## Original request
 
@@ -20,9 +136,6 @@ Step 9 · Transfer private render inputs and retrieve results from Windows  Part
 4. Preview cleanup by default. Require explicit confirmation tied to the exact selection. Fail safely if the selection changes. Prove that unrelated jobs, shared inputs and sanitized receipts survive.
 5. Document the Windows commands and required private storage permissions. Add offline regression coverage in `tests/test_private_inputs.py` for `tools/private_inputs.py`. Run the existing offline Linux suite. Provide a separate owner-run Windows smoke check for anything hosted verification cannot exercise. Keep private filenames, content, credentials and storage locations out of public reports.
 
-## Milestones
-
-| # | Work | Criterion | Status | Evidence |
-| --- | --- | --- | --- | --- |
+</details>
 
 ## Decisions
