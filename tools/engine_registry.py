@@ -157,7 +157,7 @@ def bind_private(state, run, selector, directory, output, *, limits=None, expect
     """Bind a private root or continue it with resume:<run> or retry:<run>.
 
     Continuations resolve the original engine independently of the default.
-    Callers can supply expected_root to check an independently known root.
+    For resume and retry, supply expected_root from independent job metadata.
 
     Only the state and config are serializable public records. The caller
     retains the verified inputs locally and must never publish them.
@@ -173,6 +173,8 @@ def bind_private(state, run, selector, directory, output, *, limits=None, expect
         if action not in ("resume", "retry"):
             raise ValueError("Unknown private continuation")
         job.job_id(source)
+        if expected_root is None:
+            raise ValueError("Private continuation requires an expected root")
         previous = state["pins"].get(source)
         if not isinstance(previous, dict) or not isinstance(previous.get("private"), dict):
             raise ValueError("Expected a prior private render binding")
