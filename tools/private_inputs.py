@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 from threading import RLock
+from uuid import uuid4
 from types import MappingProxyType
 from typing import Mapping
 
@@ -261,12 +262,17 @@ class MemoryStore:
     def __init__(self):
         self._objects = {}
         self._lock = RLock()
+        self._store_id = uuid4().hex
+        self._versions = {}
+        self._generation = 0
 
     def create(self, key, data):
         _check(type(data) is bytes)
         with self._lock:
             if key in self._objects:
                 return False
+            self._generation += 1
+            self._versions[key] = self._generation
             self._objects[key] = data
             return True
 
@@ -278,6 +284,24 @@ class MemoryStore:
         with self._lock:
             return {key[len(prefix):]: data for key, data in self._objects.items()
                     if key.startswith(prefix)}
+
+
+    def _job_inventory(self, prefix):
+        # Read directly under the store lock so the final comparison and removal
+        # have no intervening listing, callback or release of the lock.
+        with self._lock:
+            return tuple(sorted(
+                (key, self._versions[key], len(data), _digest(data))
+                for key, data in self._objects.items() if key.startswith(prefix)))
+
+    def _remove_job_if_unchanged(self, preview):
+        with self._lock:
+            prefix = 'jobs/' + preview.job_id + '/'
+            _check(preview.store_id == self._store_id and preview.objects
+                   and self._job_inventory(prefix) == preview.objects)
+            for key, _, _, _ in preview.objects:
+                del self._objects[key]
+                del self._versions[key]
 
 
 class PrivateStorage:
@@ -480,6 +504,53 @@ def _verify_stage(stage, directories, written):
                        and hashlib.file_digest(stream, 'sha256').hexdigest() == _digest(data))
             _check(_stamp(path.lstat()) == _stamp(before))
     _check(found == (set(directories) - {stage}) | set(written))
+
+
+@dataclass(frozen=True)
+class CleanupPreview:
+    """Private owner-only listing. Each object is (key, version, size, sha256)."""
+
+    store_id: str
+    job_id: str
+    inventory_sha256: str
+    objects: tuple
+
+    @property
+    def confirmation(self):
+        selection = ['delete-private-output-job-v1', self.store_id, self.job_id,
+                     self.inventory_sha256, self.objects]
+        return _digest(json.dumps(selection, separators=(',', ':')).encode('utf-8'))
+
+
+def cleanup_job(storage, job_id, inventory_sha256, *, confirm=None):
+    """Preview one output job, or remove it with the exact preview.confirmation.
+
+    Use the same trusted inventory digest as retrieval. Keep the returned listing
+    private. Success with confirmation returns the listing of removed objects.
+    Inputs are never eligible because no authoritative reference index exists.
+    Public receipts live outside jobs/ and are never selected.
+    """
+    try:
+        _check(type(job_id) is str and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}', job_id))
+        _component(job_id)
+        _check(type(inventory_sha256) is str and re.fullmatch(r'[0-9a-f]{64}', inventory_sha256))
+        store = storage.outputs
+        _check(store is not storage.inputs)
+        prefix = 'jobs/' + job_id + '/'
+        with store._lock:
+            listing = store._job_inventory(prefix)
+            objects, _ = _job_files(store, prefix, job_id, inventory_sha256)
+            _check(listing and listing == store._job_inventory(prefix))
+            _check({key[len(prefix):]: (size, digest) for key, _, size, digest in listing}
+                   == {name: (len(data), _digest(data)) for name, data in objects.items()})
+            preview = CleanupPreview(store._store_id, job_id, inventory_sha256, listing)
+        if confirm is not None:
+            _check(type(confirm) is str and confirm == preview.confirmation)
+            _check(storage.outputs is store and storage.inputs is not store)
+            store._remove_job_if_unchanged(preview)
+        return preview
+    except Exception:
+        raise ValueError('Private job cleanup failed') from None
 
 
 def retrieve_job(storage, job_id, inventory_sha256, destination):

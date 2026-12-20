@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #92
 
-**IMPLEMENTING** · Revision 15 · 2026-12-20T20:07:21.915943+00:00
+**IMPLEMENTING** · Revision 16 · 2026-12-20T20:12:17.072833+00:00
 
 Branch task/issue-92 · PR 93
 
-Latest activity — dialogue
+Latest activity — verify
 
-Next — Recheck authorization before continuing.
+Next — Check authorization and budget for milestone 5.
 
-Autonomy budget — 35 of 50 calls remaining · Planning 2 · Steering 1 · Replanning 0 · Execution 8 · Review 4 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 34 of 50 calls remaining · Planning 2 · Steering 1 · Replanning 0 · Execution 9 · Review 4 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
@@ -17,7 +17,7 @@ Autonomy budget — 35 of 50 calls remaining · Planning 2 · Steering 1 · Repl
 | 1 | Validate Windows bundles and capture verified upload bytes | 1 | VERIFIED | verify — PASSED · verification/1-50659875244.json |
 | 2 | Publish complete private snapshots without overwriting earlier uploads | 2 | VERIFIED | verify — PASSED · verification/2-50659875244.json |
 | 3 | Retrieve one verified job into a fresh directory | 3 | VERIFIED | verify — PASSED · verification/3-50659875244.json |
-| 4 | Preview cleanup and protect shared files from deletion | 4 | PLANNED | fail — CHECK_ERROR · verification/4-50659875244.json |
+| 4 | Preview cleanup and protect shared files from deletion | 4 | VERIFIED | fail — CHECK_ERROR · verification/4-50659875244.json · verify — PASSED · verification/4-50673641828.json |
 | 5 | Document Windows transfers and verify the offline workflow | 5 | PLANNED |  |
 
 <details><summary>Milestone 1 details</summary>

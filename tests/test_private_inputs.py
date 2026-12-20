@@ -56,7 +56,9 @@ class RetrievalTests(unittest.TestCase):
     def pin_inventory(self, raw=None):
         if raw is None:
             raw = json.dumps(self.inventory).encode()
-        self.store._objects[self.prefix + 'inventory.json'] = raw
+        key = self.prefix + 'inventory.json'
+        self.store._objects.pop(key, None)
+        self.assertTrue(self.store.create(key, raw))
         self.pin = hashlib.sha256(raw).hexdigest()
 
     def reject(self, **kwargs):
@@ -65,6 +67,127 @@ class RetrievalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '^Private job retrieval failed$'):
             inputs.retrieve_job(self.storage, **args)
         self.assertFalse(any(self.parent.glob('private-job-*')))
+
+    def test_cleanup_preview_and_exact_conditional_removal(self):
+        before = self.store.inventory('')
+        preview = inputs.cleanup_job(self.storage, 'demo', self.pin)
+        self.assertEqual(self.store.inventory(''), before)
+        self.assertEqual(preview.store_id, self.store._store_id)
+        self.assertEqual(preview.job_id, 'demo')
+        self.assertEqual(preview.inventory_sha256, self.pin)
+        self.assertEqual(preview.objects, tuple(sorted(
+            (key, self.store._versions[key], len(data), hashlib.sha256(data).hexdigest())
+            for key, data in before.items() if key.startswith(self.prefix))))
+        self.assertEqual(preview, inputs.cleanup_job(self.storage, 'demo', self.pin))
+        self.assertRegex(preview.confirmation, r'^[0-9a-f]{64}$')
+        for bad in ('', True, self.pin, 'demo', preview.confirmation + '0'):
+            with self.assertRaises(ValueError):
+                inputs.cleanup_job(self.storage, 'demo', self.pin, confirm=bad)
+            self.assertEqual(self.store.inventory(''), before)
+        removed = inputs.cleanup_job(self.storage, 'demo', self.pin,
+                                     confirm=preview.confirmation)
+        self.assertEqual(removed, preview)
+        self.assertEqual(self.store.inventory(''), {
+            key: data for key, data in before.items() if not key.startswith(self.prefix)})
+        with self.assertRaises(ValueError):
+            inputs.cleanup_job(self.storage, 'demo', self.pin, confirm=preview.confirmation)
+        self.prepare(self.files)
+        recreated = self.store.inventory('')
+        self.assertEqual(recreated, before)
+        with self.assertRaises(ValueError):
+            inputs.cleanup_job(self.storage, 'demo', self.pin, confirm=preview.confirmation)
+        self.assertEqual(self.store.inventory(''), recreated)
+
+    def test_cleanup_is_bound_to_store_and_exact_selection(self):
+        preview = inputs.cleanup_job(self.storage, 'demo', self.pin)
+        other = inputs.PrivateStorage()
+        for key, data in self.store.inventory('').items():
+            other.outputs.create(key, data)
+        self.assertEqual(other.outputs._versions, self.store._versions)
+        before = other.outputs.inventory('')
+        with self.assertRaises(ValueError):
+            inputs.cleanup_job(other, 'demo', self.pin, confirm=preview.confirmation)
+        self.assertEqual(other.outputs.inventory(''), before)
+        raw = json.dumps(dict(self.inventory, job_id='second')).encode()
+        for name, data in self.files.items():
+            self.store.create('jobs/second/' + name, data)
+        self.store.create('jobs/second/inventory.json', raw)
+        second_pin = hashlib.sha256(raw).hexdigest()
+        inputs.cleanup_job(self.storage, 'second', second_pin)
+        before = self.store.inventory('')
+        for job, pin in [('second', second_pin), ('demo', second_pin),
+                         ('../receipts', self.pin), ('demo/', self.pin),
+                         ('../snapshots/shared', self.pin), ('', self.pin)]:
+            with self.assertRaises(ValueError):
+                inputs.cleanup_job(self.storage, job, pin, confirm=preview.confirmation)
+            self.assertEqual(self.store.inventory(''), before)
+        with patch.object(self.storage, 'inputs', self.store):
+            with self.assertRaises(ValueError):
+                inputs.cleanup_job(self.storage, 'demo', self.pin, confirm=preview.confirmation)
+        self.assertEqual(self.store.inventory(''), before)
+
+    def test_cleanup_refuses_changed_or_incomplete_inventory(self):
+        for change in ('missing', 'extra', 'corrupt', 'new_inventory'):
+            with self.subTest(change=change):
+                self.prepare(self.files)
+                preview = inputs.cleanup_job(self.storage, 'demo', self.pin)
+                key = self.prefix + 'video.mp4'
+                if change == 'missing':
+                    del self.store._objects[key]
+                elif change == 'extra':
+                    self.store.create(self.prefix + 'extra', b'unlisted')
+                elif change == 'corrupt':
+                    self.store._objects[key] = b'wrong'
+                else:
+                    self.prepare({'other.mp4': b'other'})
+                before = self.store.inventory('')
+                with self.assertRaises(ValueError):
+                    inputs.cleanup_job(self.storage, 'demo', self.pin,
+                                       confirm=preview.confirmation)
+                self.assertEqual(self.store.inventory(''), before)
+
+    def test_cleanup_conditional_remove_rechecks_concurrent_changes(self):
+        remove = self.store._remove_job_if_unchanged
+        for change in ('added', 'removed', 'changed', 'recreated'):
+            with self.subTest(change=change):
+                self.prepare(self.files)
+                preview = inputs.cleanup_job(self.storage, 'demo', self.pin)
+                expected = {}
+
+                def race(selection):
+                    key = self.prefix + 'video.mp4'
+                    with self.store._lock:
+                        if change == 'added':
+                            self.store.create(self.prefix + 'late', b'late')
+                        elif change == 'removed':
+                            del self.store._objects[key]
+                        elif change == 'changed':
+                            self.store._objects[key] = b'newer'
+                        else:
+                            data = self.store._objects.pop(key)
+                            self.store.create(key, data)
+                        expected.update(self.store.inventory(''))
+                    remove(selection)
+
+                with patch.object(self.store, '_remove_job_if_unchanged', side_effect=race) as call:
+                    with self.assertRaises(ValueError):
+                        inputs.cleanup_job(self.storage, 'demo', self.pin,
+                                           confirm=preview.confirmation)
+                    call.assert_called_once_with(preview)
+                self.assertEqual(self.store.inventory(''), expected)
+
+    def test_cleanup_preserves_shared_inputs_and_separate_receipts(self):
+        # Both jobs use the same private source. No reference information is
+        # available in the output inventory, so cleanup must retain every input.
+        shared = self.storage.inputs.inventory('')
+        self.store.create('receipts/demo2.json', b'public second')
+        preview = inputs.cleanup_job(self.storage, 'demo', self.pin)
+        self.store.create('jobs/demo2/later', b'unrelated')
+        inputs.cleanup_job(self.storage, 'demo', self.pin, confirm=preview.confirmation)
+        self.assertEqual(self.storage.inputs.inventory(''), shared)
+        self.assertEqual(self.store.read('jobs/demo2/later'), b'unrelated')
+        self.assertEqual(self.store.read('receipts/demo2.json'), b'public second')
+        self.assertEqual(self.store.inventory(self.prefix), {})
 
     def test_only_selected_payloads_and_no_overwrite(self):
         before = self.store.inventory('')

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "aacf9e7ccc08e4b3c3f155415322707670e1237815de3b9f3a0b442cc1bc743c",
+  "checksum": "87e8906aa6140726930a255cc3f8949369272bfc6e17799622a8fb041e783965",
   "events": [
     {
       "at": "2026-12-20T12:41:50.554495+00:00",
@@ -243,6 +243,31 @@
         "reply": "Try again"
       },
       "next": "Recheck authorization before continuing."
+    },
+    {
+      "at": "2026-12-20T20:12:17.072833+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 4,
+        "run": 50673641828,
+        "parent": "45473671c14c1a928581a8d32fb1c42582b061e3",
+        "outcome": "PASSED",
+        "receipt": "2f26f8c289e40d9c498ac45462166ec4da2de136e2436680fc4f4f5928c1c716",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 34,
+          "counts": {
+            "planning": 2,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 9,
+            "review": 4
+          }
+        },
+        "stage": 4
+      },
+      "next": "Check authorization and budget for milestone 5."
     }
   ],
   "state": {
@@ -296,11 +321,15 @@
       {
         "title": "Preview cleanup and protect shared files from deletion — Depends on 2, 3. Check: Preview the exact private store, selection and inventory by default. Bind confirmation to their digest and versions. Simulate changed selections, concurrent updates, stale confirmations and shared references. Assert zero unintended removals and unchanged unrelated jobs, shared inputs and receipts. Risk: A fresh listing can become stale before deletion. Require conditional removal in the simulator and refuse input cleanup when references cannot be established. Keep receipts outside cleanup scope. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: docs/rendering.md, AGENTS.md, tools/private_render.py Questions: none Capabilities: edit, test",
         "criterion": 4,
-        "status": "PLANNED",
+        "status": "VERIFIED",
         "evidence": [
           {
             "action": "fail",
             "detail": "CHECK_ERROR · verification/4-50659875244.json"
+          },
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/4-50673641828.json"
           }
         ]
       },
@@ -336,19 +365,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 15,
-    "activity": "dialogue",
-    "updated": "2026-12-20T20:07:21.915943+00:00",
-    "next": "Recheck authorization before continuing.",
+    "revision": 16,
+    "activity": "verify",
+    "updated": "2026-12-20T20:12:17.072833+00:00",
+    "next": "Check authorization and budget for milestone 5.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 35,
+      "remaining": 34,
       "counts": {
         "planning": 2,
         "steering": 1,
         "replanning": 0,
-        "execution": 8,
+        "execution": 9,
         "review": 4
       }
     },
@@ -402,6 +431,14 @@
         "outcome": "PASSED",
         "receipt": "e7ce905f8fec114a5f43e1b35ddca709bac4cbfba993bf2e07f4217632c99da6",
         "stage": 3
+      },
+      {
+        "milestone": 4,
+        "run": 50673641828,
+        "parent": "45473671c14c1a928581a8d32fb1c42582b061e3",
+        "outcome": "PASSED",
+        "receipt": "2f26f8c289e40d9c498ac45462166ec4da2de136e2436680fc4f4f5928c1c716",
+        "stage": 4
       }
     ],
     "failures": [
