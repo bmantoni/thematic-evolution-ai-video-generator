@@ -1,5 +1,9 @@
 # Development journal
 
+## December 20, 2026 · Recovering a private transfer worker
+
+[PR #93](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/93) verified the first three milestones offline. The fourth worker stopped before verification when AE mistook a function call for a credential. No cleanup edits reached the draft. The standard AE upgrade adds a recovery notice and an owner-controlled retry. The policy accepts the previous main revision `b61fc5f` so AE can authenticate the first three receipts. A recovered checkpoint does not prove cleanup or Windows behavior. Both still require verification.
+
 ## December 19, 2026 · Issue #69 review convergence and milestones 6–7
 
 [PR #72](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/72) merged at `ab041c4` after three owner-assisted corrections. AE reconstructed each local commit on a separate branch, ran its four verification checks, published the verified edits and used one independent review call. No implementation model call was charged for the handoffs. The follow-up reviews exposed a legacy checkpoint regression, musical duration rounding and a reference selected too late to affect a generated frame. The [last review](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/72#issuecomment-7867821931) confirmed the fixes through milestone 5. No findings needed an owner override.
