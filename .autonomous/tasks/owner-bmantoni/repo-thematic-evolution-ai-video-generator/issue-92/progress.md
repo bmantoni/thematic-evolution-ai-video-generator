@@ -1,16 +1,16 @@
 # bmantoni/thematic-evolution-ai-video-generator #92
 
-**WAITING_FOR_INPUT** · Revision 8 · 2026-12-20T12:43:48.135634+00:00
+**WAITING_FOR_INPUT** · Revision 9 · 2026-12-20T17:46:21.168600+00:00
 
 Branch task/issue-92 · PR 93
 
-Latest activity — ask
+Latest activity — dialogue
 
-Next — Owner review required. No execution or spending authorized.
+Next — Review the latest owner discussion on the draft.
 
-Attention — Review proposed plan from run 50626497443. What should change?
+Attention — Waiting for owner guidance on the draft.
 
-Autonomy budget — 40 of 50 calls remaining · Planning 2 · Steering 0 · Replanning 0 · Execution 4 · Review 4 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 39 of 50 calls remaining · Planning 2 · Steering 1 · Replanning 0 · Execution 4 · Review 4 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
@@ -139,3 +139,5 @@ Step 9 · Transfer private render inputs and retrieve results from Windows  Part
 </details>
 
 ## Decisions
+
+- Comment 7891472223 · Owner feedback — clarify
