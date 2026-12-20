@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "9758a868712f707834cfafa16ed8019c08b9be8c516872af616e686b6f28f751",
+  "checksum": "14e633a2db529b37ad6a1ccee7a90c218358d785cb4f99775b31226064bc335f",
   "events": [
     {
       "at": "2026-12-20T21:31:26.035452+00:00",
@@ -135,6 +135,31 @@
         "stage": 2
       },
       "next": "Check authorization and budget for milestone 3."
+    },
+    {
+      "at": "2026-12-20T21:57:16.761944+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 3,
+        "run": 50683934137,
+        "parent": "e3b6f2135e15e149a8a0afefda65ed24315d4514",
+        "outcome": "PASSED",
+        "receipt": "50a91fe1b98314d70618f54d51b4b18fed44267428be6ec7f5f83ad0ee243eae",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 26,
+          "counts": {
+            "planning": 3,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 13,
+            "review": 7
+          }
+        },
+        "stage": 3
+      },
+      "next": "Review the completed draft."
     }
   ],
   "state": {
@@ -148,7 +173,7 @@
       "Resume only from a matching checkpoint using the original job settings, release and model pins. Show a successful resume and a mismatched resume that stops before compute.",
       "Reuse the existing validator, simulated storage and release selection where possible. Keep packaged renders working. Cover the above with offline tests and briefly document how the next step uses the result."
     ],
-    "status": "IMPLEMENTING",
+    "status": "READY_FOR_REVIEW",
     "milestones": [
       {
         "title": "Validate stored inputs before starting the render worker — Depends on none. Check: Use synthetic bundles in simulated storage on Linux CPU. Confirm the mock worker receives the validated bytes, plan and release pins exactly once. Missing, altered, extra or incompatible inputs must produce zero worker calls. Check that errors reveal no private content or paths. Risk: Reopening mutable storage after validation could send different inputs to the worker. Passing raw validation errors through public logs could expose private filenames or storyboard content. Review: review Scope: tools/private_render.py, tools/private_inputs.py, tools/engine_registry.py, tests/test_private_render.py Evidence: tools/private_inputs.py, render_inputs.py, tools/engine_registry.py, tests/test_private_inputs.py Questions: none Capabilities: inspect, edit, test",
@@ -175,8 +200,13 @@
       {
         "title": "Verify packaged renders and document the private handoff — Depends on 1, 2. Check: Run the existing sources, timing, regression and editable-tests checks in the configured offline Linux environment. Verify packaged selection and checkpoint behavior remain intact. Document the validated worker inputs, resume checks and Step 11 handoff. Record only verified outcomes. Risk: Sharing private validation code could introduce new dependencies or change packaged renders. Documentation that implies live execution could lead the owner to expect GPU or video checks that remain outside this step. Review: review Scope: tests/test_private_render.py, tests/test_engine_releases.py, README.md, docs/project-context.md, docs/development-journal.md Evidence: .engineering/verification.json, tests/test_private_render.py, docs/project-context.md, AGENTS.md Questions: none Capabilities: inspect, edit, test",
         "criterion": 3,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/3-50683934137.json"
+          }
+        ]
       }
     ],
     "decisions": [
@@ -192,19 +222,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 9,
+    "revision": 10,
     "activity": "verify",
-    "updated": "2026-12-20T21:53:20.272686+00:00",
-    "next": "Check authorization and budget for milestone 3.",
+    "updated": "2026-12-20T21:57:16.761944+00:00",
+    "next": "Review the completed draft.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 27,
+      "remaining": 26,
       "counts": {
         "planning": 3,
         "steering": 1,
         "replanning": 0,
-        "execution": 12,
+        "execution": 13,
         "review": 7
       }
     },
@@ -232,6 +262,14 @@
         "outcome": "PASSED",
         "receipt": "cfa1070896f01d0282052a63a8677c1c94c225e2df5cb012b8b93f94c287b26a",
         "stage": 2
+      },
+      {
+        "milestone": 3,
+        "run": 50683934137,
+        "parent": "e3b6f2135e15e149a8a0afefda65ed24315d4514",
+        "outcome": "PASSED",
+        "receipt": "50a91fe1b98314d70618f54d51b4b18fed44267428be6ec7f5f83ad0ee243eae",
+        "stage": 3
       }
     ]
   }

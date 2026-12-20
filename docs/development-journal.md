@@ -1,5 +1,9 @@
 # Development journal
 
+## December 20, 2026 · Issue #97 private render CPU handoff
+
+The accepted Step 10 milestone 1 and 2 receipts record successful `sources`, `timing`, `regression` and `editable-tests` checks for stored snapshot validation and checkpoint continuation. The synthetic worker receives validated bytes after temporary staging ends. Continuations bind the original job independently of the current default and require a trusted source inventory digest. The packaged renderer retains its existing checkpoint flow. These offline results establish no hosted execution, GPU performance or visual outcome. Step 11 owns execution limits and video checks.
+
 ## December 20, 2026 · Recovering a private transfer worker
 
 [PR #93](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/93) verified the first three milestones offline. The fourth worker stopped before verification when AE mistook a function call for a credential. No cleanup edits reached the draft. The standard AE upgrade adds a recovery notice and an owner-controlled retry. The policy accepts the previous main revision `b61fc5f` so AE can authenticate the first three receipts. A recovered checkpoint does not prove cleanup or Windows behavior. Both still require verification.
