@@ -1,6 +1,7 @@
 import contextlib
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -58,7 +59,37 @@ def private_bundle(parent, *, prompt="unpublished violet spiral", color="purple"
     return directory, parent / "unpublished-output"
 
 
+requires_bundle_io = unittest.skipUnless(
+    all(hasattr(os, flag) for flag in ("O_NOFOLLOW", "O_DIRECTORY", "O_NONBLOCK")),
+    "Private bundle validation requires Linux-style directory access",
+)
+
+
 class Releases(unittest.TestCase):
+    def test_private_continuations_require_independent_root_before_bundle_io(self):
+        state = reg.promote(reg.initial(), private_candidate())
+        pin = {"root": "302", "private": {}, "release": state["default"]}
+        state["pins"].update({"302": pin, "303": pin.copy()})
+        with patch("render_inputs.validate_bundle") as validate:
+            for selector in ("resume:303", "retry:303"):
+                args = (state, "305", selector, Path("in"), Path("out"))
+                with self.subTest(selector=selector):
+                    with self.assertRaisesRegex(ValueError, "requires an expected root"):
+                        reg.bind_private(*args)
+                    with self.assertRaisesRegex(ValueError, "Unexpected private root"):
+                        reg.bind_private(*args, expected_root="301")
+            validate.assert_not_called()
+        self.assertNotIn("305", state["pins"])
+
+    def test_unsupported_bundle_access_fails_closed(self):
+        import render_inputs
+
+        state = reg.promote(reg.initial(), private_candidate())
+        with patch.object(render_inputs, "os", spec=[]), self.assertRaisesRegex(ValueError, "no-follow"):
+            reg.bind_private(state, "101", "default", Path("in"), Path("out"))
+        self.assertEqual(state["pins"], {})
+
+    @requires_bundle_io
     def test_private_root_canonical_public_pin_and_snapshot(self):
         from dataclasses import asdict, replace
         from render_inputs import validate_bundle
@@ -102,6 +133,7 @@ class Releases(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "already bound"):
                 reg.bind_private(updated, "101", "default", directory, output)
 
+    @requires_bundle_io
     def test_private_root_rejects_bad_payload_and_enforces_trusted_limits(self):
         from dataclasses import replace
         from render_settings import DEFAULT_LIMITS
@@ -127,6 +159,7 @@ class Releases(unittest.TestCase):
             self.assertEqual(state["pins"], {})
             self.assertFalse(output.exists())
 
+    @requires_bundle_io
     def test_private_bundles_continue_independently_after_default_change(self):
         from dataclasses import replace
         from render_settings import DEFAULT_LIMITS
@@ -186,6 +219,7 @@ class Releases(unittest.TestCase):
                           "secret-reference.png", "secret-storyboard.json"):
                 self.assertNotIn(value.encode(), public)
 
+    @requires_bundle_io
     def test_private_continuation_rejects_changes_before_compute(self):
         from dataclasses import replace
         from render_settings import DEFAULT_LIMITS
@@ -201,12 +235,13 @@ class Releases(unittest.TestCase):
             alternate = private_bundle(other, prompt="amber lattice", color="orange")
             state, _, _ = reg.bind_private(state, "301", "default", *bundle)
             state, _, _ = reg.bind_private(state, "302", "default", *alternate)
-            state, _, _ = reg.bind_private(state, "303", "resume:301", *bundle)
+            state, _, _ = reg.bind_private(state, "303", "resume:301", *bundle, expected_root="301")
             state, _ = reg.bind(state, "304", OLD)
             state = reg.promote(state, reg.BASELINE)
             saved = reg.encode(state)
 
             def reject(registry, selector="resume:303", files=bundle, run="305", **kwargs):
+                kwargs.setdefault("expected_root", "301")
                 before = reg.encode(registry)
                 with self.assertRaises(ValueError):
                     updated, config, inputs = reg.bind_private(
@@ -222,7 +257,7 @@ class Releases(unittest.TestCase):
                     reject(state, selector)
             reject(state, run="303")
             reject(state, files=alternate)
-            reject(state, "retry:302", files=bundle)
+            reject(state, "retry:302", files=bundle, expected_root="302")
             reject(state, expected_root="302")
             reject(state, "resume:302", files=alternate, expected_root="301")
             reject(state, limits=replace(DEFAULT_LIMITS, max_steps=49))
@@ -240,7 +275,11 @@ class Releases(unittest.TestCase):
             reject(broken)
             broken = json.loads(saved)
             broken["pins"]["303"] = broken["pins"]["302"]
-            reject(broken, files=alternate, expected_root="301")
+            for selector in ("resume:303", "retry:303"):
+                with self.subTest(substitution=selector):
+                    reject(broken, selector, files=alternate, expected_root="301")
+                    with self.assertRaisesRegex(ValueError, "requires an expected root"):
+                        reg.bind_private(broken, "305", selector, *alternate)
             broken = json.loads(saved)
             del broken["releases"][reg.digest(engine)]
             reject(broken)
@@ -274,7 +313,7 @@ class Releases(unittest.TestCase):
                         reject(broken)
             self.assertEqual(reg.encode(state), saved)
             # A historical private engine remains usable with an unsupported default.
-            updated, config, _ = reg.bind_private(state, "305", "resume:303", *bundle)
+            updated, config, _ = reg.bind_private(state, "305", "resume:303", *bundle, expected_root="301")
             self.assertEqual(config["release"], engine)
             self.assertEqual(config["resume"], "303")
             self.assertEqual(updated["pins"]["305"], state["pins"]["301"])
