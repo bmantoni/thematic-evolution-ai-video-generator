@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "87e8906aa6140726930a255cc3f8949369272bfc6e17799622a8fb041e783965",
+  "checksum": "3ac33d5b22ef1e38b8c636967fc3fc040c7d27a0e3d23d2a23e97c0821c04ce5",
   "events": [
     {
       "at": "2026-12-20T12:41:50.554495+00:00",
@@ -268,6 +268,31 @@
         "stage": 4
       },
       "next": "Check authorization and budget for milestone 5."
+    },
+    {
+      "at": "2026-12-20T20:17:49.055573+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 5,
+        "run": 50673641828,
+        "parent": "7636428ee52c7c254967bd8a9c2205141648c571",
+        "outcome": "PASSED",
+        "receipt": "4798ba82dedab2cc6bf6f332b2106a418b89d6cf417de0e5c2ca578eb5d3db31",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 33,
+          "counts": {
+            "planning": 2,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 10,
+            "review": 4
+          }
+        },
+        "stage": 5
+      },
+      "next": "Review the completed draft."
     }
   ],
   "state": {
@@ -283,7 +308,7 @@
       "Preview cleanup by default. Require explicit confirmation tied to the exact selection. Fail safely if the selection changes. Prove that unrelated jobs, shared inputs and sanitized receipts survive.",
       "Document the Windows commands and required private storage permissions. Add offline regression coverage in `tests/test_private_inputs.py` for `tools/private_inputs.py`. Run the existing offline Linux suite. Provide a separate owner-run Windows smoke check for anything hosted verification cannot exercise. Keep private filenames, content, credentials and storage locations out of public reports."
     ],
-    "status": "IMPLEMENTING",
+    "status": "READY_FOR_REVIEW",
     "milestones": [
       {
         "title": "Validate Windows bundles and capture verified upload bytes — Depends on none. Check: Test synthetic bundles through the existing Linux validator. Simulate Windows reparse points, junctions, hard links, unsafe ancestors, reserved names, missing and extra files, hash failures and source replacement. Confirm only verified bytes and the matching original manifest reach the transfer interface. Risk: Docker mounts can conceal Windows link semantics. Check host handles and file identity before copying into an isolated snapshot. Fail closed on uncertain containment or changes. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: render_inputs.py, docs/rendering.md, tests/test_render_inputs.py, .engineering/verification.json Questions: none Capabilities: edit, test",
@@ -336,8 +361,13 @@
       {
         "title": "Document Windows transfers and verify the offline workflow — Depends on 1, 2, 3, 4. Check: Run configured sources, timing, regression and extended editable tests offline within 240 seconds, 2 CPUs, 2 GiB RAM and 512 MiB temporary space. Retain guard tests and the separate Git concurrency case. Check sanitized diagnostics and document an owner-run synthetic Windows smoke check. Risk: Hosted Linux cannot verify Docker Desktop mounts or actual Windows junction handling. Report that boundary separately. Keep private names, content, locations and credentials out of all public evidence. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py, README.md, docs/rendering.md, docs/project-context.md, docs/development-journal.md Evidence: .engineering/verification.json, .engineering/editable_tests.py, docs/project-context.md, AGENTS.md Questions: none Capabilities: edit, test",
         "criterion": 5,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/5-50673641828.json"
+          }
+        ]
       }
     ],
     "decisions": [
@@ -365,19 +395,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 16,
+    "revision": 17,
     "activity": "verify",
-    "updated": "2026-12-20T20:12:17.072833+00:00",
-    "next": "Check authorization and budget for milestone 5.",
+    "updated": "2026-12-20T20:17:49.055573+00:00",
+    "next": "Review the completed draft.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 34,
+      "remaining": 33,
       "counts": {
         "planning": 2,
         "steering": 1,
         "replanning": 0,
-        "execution": 9,
+        "execution": 10,
         "review": 4
       }
     },
@@ -439,6 +469,14 @@
         "outcome": "PASSED",
         "receipt": "2f26f8c289e40d9c498ac45462166ec4da2de136e2436680fc4f4f5928c1c716",
         "stage": 4
+      },
+      {
+        "milestone": 5,
+        "run": 50673641828,
+        "parent": "7636428ee52c7c254967bd8a9c2205141648c571",
+        "outcome": "PASSED",
+        "receipt": "4798ba82dedab2cc6bf6f332b2106a418b89d6cf417de0e5c2ca578eb5d3db31",
+        "stage": 5
       }
     ],
     "failures": [

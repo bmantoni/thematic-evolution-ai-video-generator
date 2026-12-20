@@ -68,6 +68,31 @@ class RetrievalTests(unittest.TestCase):
             inputs.retrieve_job(self.storage, **args)
         self.assertFalse(any(self.parent.glob('private-job-*')))
 
+    def test_storage_failures_do_not_disclose_private_details(self):
+        import contextlib
+        import traceback
+
+        detail = 'synthetic-sensitive-storage-detail'
+        for operation, message in (
+                (lambda: inputs.retrieve_job(self.storage, 'demo', self.pin, self.dest),
+                 'Private job retrieval failed'),
+                (lambda: inputs.cleanup_job(self.storage, 'demo', self.pin),
+                 'Private job cleanup failed')):
+            with self.subTest(message=message):
+                output = io.StringIO()
+                with patch.object(self.store, 'read', side_effect=OSError(detail)) as read, \
+                        contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    try:
+                        operation()
+                    except ValueError as error:
+                        self.assertEqual(str(error), message)
+                        self.assertNotIn(detail, traceback.format_exc())
+                    else:
+                        self.fail('Storage failure was ignored')
+                read.assert_called()
+                self.assertEqual(output.getvalue(), '')
+                self.assertFalse(self.dest.exists())
+
     def test_cleanup_preview_and_exact_conditional_removal(self):
         before = self.store.inventory('')
         preview = inputs.cleanup_job(self.storage, 'demo', self.pin)
@@ -586,6 +611,38 @@ class CaptureTests(unittest.TestCase):
             run.assert_called_once()
         self.assertEqual(snapshot.payloads, self.files)
         self.assertEqual(snapshot.manifest, self.raw)
+
+    def test_validator_failure_is_sanitized_before_publication(self):
+        import contextlib
+        import traceback
+
+        storage = inputs.PrivateStorage()
+        detail = 'synthetic-sensitive-validator-detail'
+        output = io.StringIO()
+
+        def fail(command, **kwargs):
+            self.assertEqual(command[-1], '--validate-stdin')
+            self.assertIs(kwargs['stderr'], subprocess.DEVNULL)
+            self.assertIs(kwargs['stdout'], subprocess.PIPE)
+            self.assertNotIn(str(self.root), ' '.join(command))
+            raise subprocess.CalledProcessError(1, command, output=detail.encode(),
+                                                stderr=detail.encode())
+
+        with patch.object(subprocess, 'run', side_effect=fail) as run, \
+                contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            try:
+                inputs.upload_bundle(self.root, storage, image=detail)
+            except ValueError as error:
+                self.assertEqual(str(error), 'Private input capture or validation failed')
+                report = traceback.format_exc()
+                self.assertNotIn(detail, report)
+                self.assertNotIn(str(self.root), report)
+            else:
+                self.fail('Validator failure was ignored')
+        run.assert_called_once()
+        self.assertEqual(output.getvalue(), '')
+        self.assertEqual(storage.inputs.inventory(''), {})
+        self.assertEqual(storage.outputs.inventory(''), {})
 
     def test_mismatched_validator_response_fails_closed(self):
         hashes = dict(self.manifest['sha256'], **{'manifest.json': '0' * 64})

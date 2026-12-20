@@ -8,7 +8,7 @@ The local recursive renderer supports optional [storyboard resolution](storyboar
 
 The accepted offline fixtures exercise 1024 × 576 and 1536 × 864 with 120 generated frames and 720 decoded frames at 24 FPS. Inference and interpolation are simulated. See [private render preparation](rendering.md) for manifest construction, limitations, planning estimates and owner handoffs.
 
-The released-engine workflow retains packaged inputs. Dedicated private Volumes, owner dispatch for custom bundles, hosted continuation pins, cleanup and live L40S comparisons remain proposed. No live result or visual acceptance is established by the offline checks.
+The released-engine workflow retains packaged inputs. [Step 9 Windows transfers](rendering.md#windows-transfers-with-simulated-storage) use host capture, a Linux validator over Docker standard input, distinct in-memory stores, manifest-last publication, pinned job retrieval and version-bound output cleanup. Storage lasts one Python session. Actual Windows junction handling and Docker Desktop operation require the separate synthetic owner smoke check. Dedicated private Volumes, live cleanup, owner dispatch, independent pre-compute validation in step 10, hosted continuation pins and live L40S comparisons remain proposed. No live result or visual acceptance is established by the offline checks.
 
 ## Release and Modal verification
 
@@ -19,7 +19,7 @@ The [policy](../.engineering/verification.json) names 14 additional files. The p
 | Work | Added editable paths | Offline evidence |
 | --- | --- | --- |
 | Release packaging and binding | `tools/stage_proof_image.py`, `deploy/proof/Dockerfile`, `tools/engine_registry.py`, `tools/engine_release.py`, `tests/test_proof_image.py`, `tests/test_engine_releases.py` | Staged files, imports, pinned assets, release selection, older releases, checkpoint continuation and dispatch guards |
-| Private storage and worker | `tools/private_inputs.py`, `tools/private_render.py`, `deploy/proof/render_job.py`, `tests/test_private_inputs.py`, `tests/test_private_render.py` | Mocked Modal calls, owner approvals, timeouts and failure without retry. Adding the input tool requires a nonempty test module. Future storage changes need synthetic upload, retention and cleanup tests. |
+| Private storage and worker | `tools/private_inputs.py`, `tools/private_render.py`, `deploy/proof/render_job.py`, `tests/test_private_inputs.py`, `tests/test_private_render.py` | Synthetic capture and Docker boundary tests, immutable publication, retrieval, retention, conditional cleanup and sanitized failures. Worker tests cover mocked Modal calls, owner approvals, timeouts and failure without retry. |
 | Video checks and documentation | `tools/verify_proof_video.py`, `deploy/proof/README.md`, `deploy/proof/releases.md` | FFmpeg decode and rejection cases, plus the existing offline render tests. Review documentation manually. |
 
 The four checks cover compilation and JSON, baseline timing, fixed regressions and the extended media suite. The extended runner uses pinned wheels, performs no inference and rejects skipped tests. It requires selected integration test names to remain present. Inspect the assertions during review because the test files are editable. If Git is unavailable, only the real registry race is reserved for the Git-equipped pre-merge suite. Run that test before accepting registry changes.

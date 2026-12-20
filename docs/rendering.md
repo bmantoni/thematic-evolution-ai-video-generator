@@ -2,7 +2,125 @@
 
 ## Available today
 
-The local renderer supports [portable sizing](storyboards.md). `render_inputs.validate_bundle` validates a data-only private bundle offline and returns an in-memory snapshot and render plan. It creates no output. The [released-engine workflow](../deploy/proof/README.md) continues to use its packaged inputs. There is no owner-dispatched private bundle workflow, upload command or cleanup command in this milestone.
+The local renderer supports [portable sizing](storyboards.md). `render_inputs.validate_bundle` validates a data-only private bundle offline and returns an in-memory snapshot and render plan. It creates no output. The [released-engine workflow](../deploy/proof/README.md) continues to use its packaged inputs. The [Windows transfer walkthrough](#windows-transfers-with-simulated-storage) exercises the offline transfer APIs. Live storage and owner dispatch for custom bundles remain future work.
+
+## Windows transfers with simulated storage
+
+Use 64-bit Python 3.12 on Windows and Docker Desktop running Linux containers on the same trusted laptop. Run PowerShell from the project root. The commands below call `tools.private_inputs` directly. Keep one Python session open because each `PrivateStorage` instance holds two independent stores in memory. Exiting loses both stores. Downloaded files remain on disk. No engine rebuild, Modal account, GPU or storage credentials are needed.
+
+### Prepare the validator once
+
+Use a trusted local Docker context without credential or proxy injection. Build a small validator image from the same reviewed source revision as the host tool. This one-time preparation requires access to the Python base image and Pillow package unless already supplied locally. Use a fresh build directory containing only the listed public sources. Never use a bundle, home directory or working tree containing private data as the build context. Rebuild when validator code or dependencies change.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$build = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $build | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $build 'tools') | Out-Null
+Copy-Item -LiteralPath render_inputs.py,render_settings.py,render_validation.py,storyboard_resolution.py,storyboard_timing.py,chain_flux.py,checkpoint_store.py -Destination $build
+Copy-Item -LiteralPath tools/private_inputs.py -Destination (Join-Path $build 'tools')
+@'
+FROM python:3.12-slim
+WORKDIR /validator
+RUN python -m pip install --no-cache-dir Pillow
+COPY . .
+'@ | docker build -q -f - $build
+if ($LASTEXITCODE -ne 0) { throw 'Validator build failed' }
+```
+
+Keep the resulting local image ID (`sha256:` followed by hexadecimal digits) for the next command. Use a trusted image and local daemon because both can see selected bytes. The host rejects unsafe components, links and reparse points, including junctions, and captures the selected tree before starting Docker. Only captured names and bytes travel on standard input. There are no host bind mounts. The container runs with networking disabled, no image pull, a read-only root filesystem and temporary scratch space. The host checks the returned digest map against the captured bytes. The validator needs no storage access. Do not pass secrets through the image, Docker configuration or environment. Keep the input directory free of unrelated files because validation must inspect the entire captured inventory before publication.
+
+### Upload and select a snapshot
+
+Prepare the [bundle](#assemble-a-private-bundle) outside the repository. Use a local absolute drive path with ordinary directories throughout. Avoid synced folders, device paths, mapped shares and junctions. In PowerShell start `py -3.12 -B` and enter the following Python commands at the prompt. Enter paths without surrounding quotes when prompted. Keep the session and all identifiers private.
+
+```python
+from pathlib import Path
+from tools.private_inputs import PrivateStorage, upload_bundle, select_snapshot, retrieve_job, cleanup_job
+storage = PrivateStorage()
+image = input('Trusted local validator image ID: ')
+source = Path(input('Absolute bundle directory: '))
+pin = upload_bundle(source, storage, image=image)
+snapshot = select_snapshot(storage, pin, image=image)
+assert snapshot.manifest_sha256 == pin
+assert upload_bundle(source, storage, image=image) == pin
+```
+
+`pin` is the lowercase SHA-256 of the original manifest bytes. Keep it in trusted private job state. Payloads are created conditionally under `snapshots/<pin>/`, checked against the complete payload inventory and committed with `manifest.json` last. An interrupted upload without the marker cannot be selected. Retry unchanged bytes to resume a matching partial upload or reuse a complete snapshot. A conflict fails without replacing stored objects. Changing the manifest produces a different pin. Step 10 must independently validate the pinned inputs on Linux before compute. Laptop validation alone cannot authorize a render.
+
+### Retrieve one synthetic job
+
+The simulator has no worker. In the same Python session create a tiny synthetic result and its trusted inventory pin. In a future integration obtain this pin independently from trusted job state. Never trust an inventory digest supplied only by the output store.
+
+```python
+import hashlib, json
+job = 'smoke'
+prefix = 'jobs/' + job + '/'
+data = b'synthetic result'
+record = {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+raw = json.dumps({'version': 1, 'job_id': job, 'files': {'result.txt': record}}).encode('utf-8')
+output_pin = hashlib.sha256(raw).hexdigest()
+created = storage.outputs.create(prefix + 'result.txt', data)
+assert created
+created = storage.outputs.create(prefix + 'inventory.json', raw)
+assert created
+parent = Path(input('Existing absolute private output parent: '))
+destination = parent / 'smoke-result'
+result = retrieve_job(storage, job, output_pin, destination)
+assert (result / 'result.txt').read_bytes() == data
+```
+
+Choose an owner-only parent outside the bundle with no links or junctions. The destination must be fresh. Retrieval checks the exact job inventory, relative paths, lengths and SHA-256 values, stages payloads beside the destination and publishes without replacement. The inventory stays in storage. If retrieval fails, investigate privately and choose a fresh destination before retrying. Preserve existing results.
+
+### Preview and confirm cleanup
+
+Run the preview alone first. Inspect the listing only in a private terminal. Each entry includes the object key, version, size and digest. Confirm the store, job, inventory pin and every object before proceeding.
+
+```python
+preview = cleanup_job(storage, job, output_pin)
+print(preview)
+```
+
+Only after deciding to remove that exact simulated output job, run this separate command in the same session.
+
+```python
+removed = cleanup_job(storage, job, output_pin, confirm=preview.confirmation)
+```
+
+The confirmation binds the store identity and full versioned selection. Changes invalidate it, including replacement with identical bytes at a new version. Stop and review a new preview on failure. Do not automate reconfirmation. Cleanup excludes inputs, other jobs, receipts outside `jobs/` and the downloaded copy. Shared inputs have no authoritative reference index and are ineligible for cleanup.
+
+### Private storage permissions
+
+For any future live adapter, restrict both private stores to the owner and explicitly authorized service identities. Give the uploader read, list and conditional create access to input snapshots, with no overwrite or delete permission. Give the worker read-only access to selected inputs and scoped creation of its own output payloads and inventory. Retrieval and preview need list and read access to the selected output job and its versions. Grant conditional removal only to the separately authorized cleanup identity for that job. Require atomic selection checks before removal. Keep sanitized receipts in a separate retention scope without cleanup access. Keep provider credentials on the trusted storage client outside validation. The in-memory locks and versions demonstrate these semantics locally and do not establish provider guarantees.
+
+### Owner-run Windows smoke check
+
+Hosted Linux checks simulate the Docker subprocess and Windows boundary. They cannot establish actual Windows handle behavior, junction rejection or Docker Desktop operation. Use only synthetic data on a local NTFS drive. Prepare a fresh owner-only working directory outside the repository. Install Pillow in the host Python environment for fixture creation only. Start `py -3.12 -B` from the project root and run the following before the upload example.
+
+```python
+from pathlib import Path
+from PIL import Image
+import hashlib, json
+work = Path(input('Existing absolute synthetic working directory: '))
+source = work / 'bundle'
+source.mkdir()
+Image.new('RGB', (64, 32), 'blue').save(source / 'start.png')
+board = {'duration': 1, 'start_image': 'start.png', 'timeline': [{'seconds': 0}]}
+with (source / 'board.json').open('x', encoding='utf-8') as f:
+    f.write(json.dumps(board))
+
+hashes = {name: hashlib.sha256((source / name).read_bytes()).hexdigest() for name in ('board.json', 'start.png')}
+manifest = {'version': 1, 'storyboard': 'board.json', 'starter': 'start.png', 'references': [], 'sha256': hashes}
+with (source / 'manifest.json').open('x', encoding='utf-8') as f:
+    f.write(json.dumps(manifest))
+
+```
+
+1. Run the upload and selection example in this session, supplying the synthetic bundle path. Expect successful repeated publication with the same pin. Confirm Docker Desktop used the local Linux image without a host mount.
+2. In a second PowerShell window set `$work` to the same synthetic working directory and run `New-Item -ItemType Junction -Path (Join-Path $work 'alias') -Target (Join-Path $work 'bundle')`. In Python try `upload_bundle(work / 'alias', storage, image=image)`. Expect `Private input capture or validation failed`. The alias points to an otherwise valid bundle, so a successful upload indicates a host boundary failure. Repeat with a directory symbolic link where Windows permits it.
+3. Run the synthetic retrieval example with the working directory as parent. Repeat `retrieve_job(storage, job, output_pin, destination)` and expect `Private job retrieval failed`. Verify the original downloaded bytes remain unchanged.
+4. Preview cleanup, then try `cleanup_job(storage, job, output_pin, confirm='wrong')`. Expect `Private job cleanup failed` and an unchanged preview. Review and confirm the original selection. Check `storage.outputs.inventory(prefix) == {}`, `select_snapshot(storage, pin, image=image).manifest_sha256 == pin` and `(result / 'result.txt').read_bytes() == data`.
+5. Keep all transcripts private. Report only the platform, check categories and pass or fail. Exclude filenames, paths, object keys, identifiers, hashes, tokens, content, credentials, storage locations and raw diagnostics. No live storage or compute is part of this check.
 
 ## Assemble a private bundle
 
@@ -102,7 +220,7 @@ Preview encoding rounds a half-frame upward. Interpolation uses nearest-even rou
 
 The future dispatcher should freeze the release digest, model inventories, manifest and payload hashes, effective dimensions, timing and policy for the entire job, including continuations. Require a matching checkpoint and original pins on recovery. Preserve existing packaged targets and older releases. Do not silently switch to a newer release or retry a paid attempt.
 
-Retain inputs and outputs separately until the owner explicitly deletes them. A future cleanup tool should list the selected private Volume, exact ID and affected files, preview deletion and require explicit confirmation for that ID. Keep non-sensitive execution receipts indefinitely, separate from media. Exclude raw paths, prompts, private links and credentials from public evidence. Provide authenticated review access privately. Storage retention incurs costs beyond GPU runtime.
+Retain inputs and outputs separately until the owner explicitly deletes them. A live cleanup adapter must preserve the simulator's preview and exact versioned confirmation guarantees for the selected private output job. Keep non-sensitive execution receipts indefinitely, separate from media. Exclude raw paths, prompts, private links and credentials from public evidence. Provide authenticated review access privately. Storage retention incurs costs beyond GPU runtime.
 
 ## Proposed L40S comparison
 

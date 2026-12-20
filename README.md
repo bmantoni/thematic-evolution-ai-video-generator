@@ -132,7 +132,7 @@ Add a top-level `resolution` object alongside `start_image` to choose the starte
 
 Use an engine version that supports `resolution`. The renderer keeps the effective dimensions through recursive generation and checks them during checkpoint recovery. Larger images can require more GPU memory and render time. A dry run validates the settings, while aspect ratio and upscaling checks require opening the starter. Private bundle preflight performs those checks offline.
 
-See [portable storyboard sizing and timing](docs/storyboards.md) for the two experiment sizes and [private render preparation](docs/rendering.md) for the manifest, resource limits and proposed Modal experiment. Custom private bundles currently have an offline validation API. The released-engine workflow still uses its packaged inputs.
+See [portable storyboard sizing and timing](docs/storyboards.md) for the two experiment sizes and [private render preparation](docs/rendering.md) for the manifest, resource limits and proposed Modal experiment. For a private bundle on Windows, follow [Windows transfers with simulated storage](docs/rendering.md#windows-transfers-with-simulated-storage). PowerShell and Docker Desktop reuse the Linux validator. Upload, retrieval and confirmed cleanup use temporary in-memory stores. The released-engine workflow still uses its packaged inputs.
 
 The demo enables adaptive denoise and RIFE interpolation. It writes generated frames and `unified_music_demo/interpolated_24fps.mp4`. Use a new output directory for another render, or pass `--skip-interpolation` to generate without RIFE.
 

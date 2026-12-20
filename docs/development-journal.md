@@ -1,5 +1,11 @@
 # Development journal
 
+## December 20, 2026 · Issue #92, step 9 of #69
+
+[PR #93](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/93) uses captured bytes over Docker standard input to reuse Linux validation without mounting a Windows directory. Input publication commits the manifest last. Retrieval and cleanup share a trusted output inventory pin. Cleanup additionally binds object versions so replacement with identical bytes invalidates a preview. The simulator cannot establish live provider permissions or atomicity.
+
+The supplied acceptance records for milestones 1–4 list sources, timing, regression and editable tests. Milestone 5 adds the [PowerShell walkthrough and synthetic Windows smoke check](rendering.md#windows-transfers-with-simulated-storage) and diagnostic regression coverage. Its offline results are pending separate verification. Retain the guard tests and run the real Git registry concurrency case separately on a Git-equipped host. Windows handle behavior, junctions and Docker Desktop require owner verification. No live transfer, render or creative acceptance is recorded.
+
 ## December 19, 2026 · Issue #69 review convergence and milestones 6–7
 
 [PR #72](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/72) merged at `ab041c4` after three owner-assisted corrections. AE reconstructed each local commit on a separate branch, ran its four verification checks, published the verified edits and used one independent review call. No implementation model call was charged for the handoffs. The follow-up reviews exposed a legacy checkpoint regression, musical duration rounding and a reference selected too late to affect a generated frame. The [last review](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/72#issuecomment-7867821931) confirmed the fixes through milestone 5. No findings needed an owner override.
