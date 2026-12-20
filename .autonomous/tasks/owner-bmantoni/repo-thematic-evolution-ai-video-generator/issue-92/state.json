@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "c9364afec4009f5e241985c5e3757616e78c7abc15f1b8d9f9ae6465247434be",
+  "checksum": "bf2f093eb4ee7683348599dcd28580109c67156d1ba27c1ad11ecba445876625",
   "events": [
     {
       "at": "2026-12-20T12:41:50.554495+00:00",
@@ -117,6 +117,19 @@
         }
       },
       "next": "Review the latest owner discussion on the draft."
+    },
+    {
+      "at": "2026-12-20T17:57:46.918326+00:00",
+      "action": "plan_review",
+      "data": {
+        "comment": 7891665585,
+        "head": "608ff191073be8f2c9814d6d40647fb3c47f54dc",
+        "through": 5,
+        "changes": null,
+        "approval_digest": "441b2b07a65824fd53851393bb376f7d083330bc7f7feb3803e8e990278fa78b",
+        "automatic": true
+      },
+      "next": "Proceed within the approved scope, verification policy and shared budget."
     }
   ],
   "state": {
@@ -170,18 +183,24 @@
         "comment": 7891472223,
         "question": "Owner feedback",
         "decision": "clarify"
+      },
+      {
+        "comment": 7891665585,
+        "question": "Waiting for owner guidance on the draft.",
+        "decision": "Approved milestones 1–5 at 608ff191073be8f2c9814d6d40647fb3c47f54dc"
       }
     ],
     "processed": [
-      7891472223
+      7891472223,
+      7891665585
     ],
-    "pending": "Waiting for owner guidance on the draft.",
+    "pending": "Approved for verified draft commits within policy and budget.",
     "suspended": "PLANNING",
     "active": null,
-    "revision": 9,
-    "activity": "dialogue",
-    "updated": "2026-12-20T17:46:21.168600+00:00",
-    "next": "Review the latest owner discussion on the draft.",
+    "revision": 10,
+    "activity": "plan_review",
+    "updated": "2026-12-20T17:57:46.918326+00:00",
+    "next": "Proceed within the approved scope, verification policy and shared budget.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -203,6 +222,14 @@
         "answers": [],
         "reply": null
       }
-    ]
+    ],
+    "approval_digest": "441b2b07a65824fd53851393bb376f7d083330bc7f7feb3803e8e990278fa78b",
+    "automatic": true,
+    "plan_review": {
+      "comment": 7891665585,
+      "head": "608ff191073be8f2c9814d6d40647fb3c47f54dc",
+      "through": 5,
+      "changes": null
+    }
   }
 }
