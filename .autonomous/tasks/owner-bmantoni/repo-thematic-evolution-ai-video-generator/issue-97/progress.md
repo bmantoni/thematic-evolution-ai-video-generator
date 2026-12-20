@@ -1,22 +1,20 @@
 # bmantoni/thematic-evolution-ai-video-generator #97
 
-**WAITING_FOR_INPUT** · Revision 7 · 2026-12-20T21:44:19.233299+00:00
+**IMPLEMENTING** · Revision 8 · 2026-12-20T21:48:28.459736+00:00
 
 Branch task/issue-97 · PR 98
 
-Latest activity — plan_review
+Latest activity — verify
 
-Next — Proceed within the approved scope, verification policy and shared budget.
+Next — Check authorization and budget for milestone 2.
 
-Attention — Approved for verified draft commits within policy and budget.
-
-Autonomy budget — 29 of 50 calls remaining · Planning 3 · Steering 1 · Replanning 0 · Execution 10 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 28 of 50 calls remaining · Planning 3 · Steering 1 · Replanning 0 · Execution 11 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Validate stored inputs before starting the render worker | 1 | PLANNED |  |
+| 1 | Validate stored inputs before starting the render worker | 1 | VERIFIED | verify — PASSED · verification/1-50683934137.json |
 | 2 | Resume only matching jobs with their original engine | 2 | PLANNED |  |
 | 3 | Verify packaged renders and document the private handoff | 3 | PLANNED |  |
 

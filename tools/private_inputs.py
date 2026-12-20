@@ -3,7 +3,7 @@
 Use owner-controlled local folders without concurrent writers. Windows
 Python sends captured bytes on stdin. The container CLI reads /bundle.
 """
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 import hashlib
 import json
@@ -147,8 +147,8 @@ def _digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _validate(files):
-    from render_inputs import validate_bundle
+@contextmanager
+def _staged_bundle(files):
     with tempfile.TemporaryDirectory() as scratch:
         parent = Path(scratch).resolve()
         root = parent / 'bundle'
@@ -160,7 +160,13 @@ def _validate(files):
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open('xb') as stream:
                 stream.write(data)
-        result = validate_bundle(root, parent / 'job')
+        yield root
+
+
+def _validate(files):
+    from render_inputs import validate_bundle
+    with _staged_bundle(files) as root:
+        result = validate_bundle(root, root.parent / 'job')
         return {'manifest.json': result.manifest_sha256, **result.hashes}
 
 
@@ -309,14 +315,30 @@ def upload_bundle(directory, storage, *, image=None):
         raise ValueError('Private snapshot publication failed') from None
 
 
+def _snapshot_files(storage, digest):
+    _check(storage.inputs is not storage.outputs)
+    files = dict(storage.inputs.inventory(_snapshot_prefix(digest)))
+    _check(all(type(name) is str and type(data) is bytes for name, data in files.items()))
+    _check(_digest(files['manifest.json']) == digest)
+    return files
+
+
+@contextmanager
+def staged_snapshot(storage, digest, limits):
+    """Stage one immutable inventory for CPU validation by the private binder."""
+    files = _snapshot_files(storage, digest)
+    _check(len(files) <= limits.max_references + 3)
+    _check(sum(map(len, files.values())) <= limits.max_bundle_bytes)
+    with _staged_bundle(files) as root:
+        yield root, {name: _digest(data) for name, data in files.items()}
+
+
 def select_snapshot(storage, digest, *, image=None):
     """Return a pinned, independently validated copy of a complete input snapshot."""
     try:
-        _check(storage.inputs is not storage.outputs)
         _check(os.name != 'nt' or image is not None)
-        files = storage.inputs.inventory(_snapshot_prefix(digest))
+        files = _snapshot_files(storage, digest)
         manifest = files['manifest.json']
-        _check(_digest(manifest) == digest)
         verified = _validate(files) if image is None else _docker(files, image)
         _check(verified == {name: _digest(data) for name, data in files.items()})
         del files['manifest.json']

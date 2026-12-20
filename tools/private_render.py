@@ -12,6 +12,34 @@ sys.path.insert(0, str(ROOT))
 from deploy.proof import render_job as job
 
 
+def run_private(storage, digest, state, run_id, selector, output, worker, *, limits=None):
+    """Validate a new stored job on Linux CPU before invoking an injected worker.
+
+    The worker receives (RenderInputs, config). Only the updated registry and
+    worker result are returned. The worker must consume the in-memory payloads.
+    """
+    from render_settings import DEFAULT_LIMITS, RenderLimits
+    from tools import engine_registry, private_inputs
+
+    try:
+        if not sys.platform.startswith('linux') or not isinstance(selector, str) or ':' in selector:
+            raise ValueError('Expected a Linux root job')
+        if limits is None:
+            limits = DEFAULT_LIMITS
+        if type(limits) is not RenderLimits:
+            raise ValueError('Invalid limits')
+        with private_inputs.staged_snapshot(storage, digest, limits) as (root, inventory):
+            updated, config, inputs = engine_registry.bind_private(
+                state, run_id, selector, root, output, limits=limits)
+            if inventory != {'manifest.json': inputs.manifest_sha256, **inputs.hashes}:
+                raise ValueError('Stored inventory changed')
+    except Exception:
+        raise ValueError('Private render preflight failed') from None
+
+    # The temporary input directory is gone before the simulated GPU boundary.
+    return updated, worker(inputs, config)
+
+
 def resources(*, rehearsal):
     if rehearsal:
         return dict(gpu=None, cpu=(1, 2), memory=(4096, 8192), timeout=job.STARTUP + 60)
