@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "2ba921140442393416eead9704396020048eb805ec733074ee1e2094cf2dea1c",
+  "checksum": "01d16715892b3ce4a30bc691634c48093fd895e94d1db570e7cc66fb4b0bde5b",
   "events": [
     {
       "at": "2026-12-20T21:31:26.035452+00:00",
@@ -25,6 +25,53 @@
         "pr": 98
       },
       "next": "Plan milestones against the criteria."
+    },
+    {
+      "at": "2026-12-20T21:33:25.849050+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 1,
+        "title": "Validate stored inputs before starting the render worker — Depends on none. Check: Use synthetic bundles in simulated storage on Linux CPU. Confirm the mock worker receives the validated bytes, plan and release pins exactly once. Missing, altered, extra or incompatible inputs must produce zero worker calls. Check that errors reveal no private content or paths. Risk: Reopening mutable storage after validation could send different inputs to the worker. Passing raw validation errors through public logs could expose private filenames or storyboard content. Review: review Scope: tools/private_render.py, tools/private_inputs.py, tools/engine_registry.py, tests/test_private_render.py Evidence: tools/private_inputs.py, render_inputs.py, tools/engine_registry.py, tests/test_private_inputs.py Questions: none Capabilities: inspect, edit, test"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-20T21:33:25.851347+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 2,
+        "title": "Resume only matching jobs with their original engine — Depends on 1. Check: Resume a synthetic checkpoint after changing the default release. Verify the original root, validated inputs, settings, release and both model inventory pins reach the mock worker. Reject missing or corrupt checkpoints, changed pins and wrong roots before any worker call. Risk: Using the current default could change the render midway. Checking checkpoint files without checking their job binding could mix frames from another render. The packaged proof helper assumes four frames. Review: review Scope: tools/private_render.py, tools/engine_registry.py, checkpoint_store.py, tests/test_private_render.py, tests/test_engine_releases.py, tests/test_checkpoint_resume.py Evidence: tools/engine_registry.py, tests/test_engine_releases.py, deploy/proof/render_job.py, checkpoint_store.py Questions: none Capabilities: inspect, edit, test"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-20T21:33:25.853257+00:00",
+      "action": "plan",
+      "data": {
+        "criterion": 3,
+        "title": "Verify packaged renders and document the private handoff — Depends on 1, 2. Check: Run the existing sources, timing, regression and editable-tests checks in the configured offline Linux environment. Verify packaged selection and checkpoint behavior remain intact. Document the validated worker inputs, resume checks and Step 11 handoff. Record only verified outcomes. Risk: Sharing private validation code could introduce new dependencies or change packaged renders. Documentation that implies live execution could lead the owner to expect GPU or video checks that remain outside this step. Review: review Scope: tests/test_private_render.py, tests/test_engine_releases.py, README.md, docs/project-context.md, docs/development-journal.md Evidence: .engineering/verification.json, tests/test_private_render.py, docs/project-context.md, AGENTS.md Questions: none Capabilities: inspect, edit, test"
+      },
+      "next": "Review the complete proposal"
+    },
+    {
+      "at": "2026-12-20T21:33:25.855184+00:00",
+      "action": "ask",
+      "data": {
+        "reason": "Review proposed plan from run 50682600594. What should change?",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 29,
+          "counts": {
+            "planning": 3,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 10,
+            "review": 7
+          }
+        }
+      },
+      "next": "Owner review required. No execution or spending authorized."
     }
   ],
   "state": {
@@ -38,16 +85,47 @@
       "Resume only from a matching checkpoint using the original job settings, release and model pins. Show a successful resume and a mismatched resume that stops before compute.",
       "Reuse the existing validator, simulated storage and release selection where possible. Keep packaged renders working. Cover the above with offline tests and briefly document how the next step uses the result."
     ],
-    "status": "PLANNING",
-    "milestones": [],
+    "status": "WAITING_FOR_INPUT",
+    "milestones": [
+      {
+        "title": "Validate stored inputs before starting the render worker — Depends on none. Check: Use synthetic bundles in simulated storage on Linux CPU. Confirm the mock worker receives the validated bytes, plan and release pins exactly once. Missing, altered, extra or incompatible inputs must produce zero worker calls. Check that errors reveal no private content or paths. Risk: Reopening mutable storage after validation could send different inputs to the worker. Passing raw validation errors through public logs could expose private filenames or storyboard content. Review: review Scope: tools/private_render.py, tools/private_inputs.py, tools/engine_registry.py, tests/test_private_render.py Evidence: tools/private_inputs.py, render_inputs.py, tools/engine_registry.py, tests/test_private_inputs.py Questions: none Capabilities: inspect, edit, test",
+        "criterion": 1,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Resume only matching jobs with their original engine — Depends on 1. Check: Resume a synthetic checkpoint after changing the default release. Verify the original root, validated inputs, settings, release and both model inventory pins reach the mock worker. Reject missing or corrupt checkpoints, changed pins and wrong roots before any worker call. Risk: Using the current default could change the render midway. Checking checkpoint files without checking their job binding could mix frames from another render. The packaged proof helper assumes four frames. Review: review Scope: tools/private_render.py, tools/engine_registry.py, checkpoint_store.py, tests/test_private_render.py, tests/test_engine_releases.py, tests/test_checkpoint_resume.py Evidence: tools/engine_registry.py, tests/test_engine_releases.py, deploy/proof/render_job.py, checkpoint_store.py Questions: none Capabilities: inspect, edit, test",
+        "criterion": 2,
+        "status": "PLANNED",
+        "evidence": []
+      },
+      {
+        "title": "Verify packaged renders and document the private handoff — Depends on 1, 2. Check: Run the existing sources, timing, regression and editable-tests checks in the configured offline Linux environment. Verify packaged selection and checkpoint behavior remain intact. Document the validated worker inputs, resume checks and Step 11 handoff. Record only verified outcomes. Risk: Sharing private validation code could introduce new dependencies or change packaged renders. Documentation that implies live execution could lead the owner to expect GPU or video checks that remain outside this step. Review: review Scope: tests/test_private_render.py, tests/test_engine_releases.py, README.md, docs/project-context.md, docs/development-journal.md Evidence: .engineering/verification.json, tests/test_private_render.py, docs/project-context.md, AGENTS.md Questions: none Capabilities: inspect, edit, test",
+        "criterion": 3,
+        "status": "PLANNED",
+        "evidence": []
+      }
+    ],
     "decisions": [],
     "processed": [],
-    "pending": null,
-    "suspended": null,
+    "pending": "Review proposed plan from run 50682600594. What should change?",
+    "suspended": "PLANNING",
     "active": null,
-    "revision": 2,
-    "activity": "attach_pr",
-    "updated": "2026-12-20T21:31:28.866413+00:00",
-    "next": "Plan milestones against the criteria."
+    "revision": 6,
+    "activity": "ask",
+    "updated": "2026-12-20T21:33:25.855184+00:00",
+    "next": "Owner review required. No execution or spending authorized.",
+    "usage": {
+      "expires": 1798563600,
+      "limit": 50,
+      "remaining": 29,
+      "counts": {
+        "planning": 3,
+        "steering": 1,
+        "replanning": 0,
+        "execution": 10,
+        "review": 7
+      }
+    }
   }
 }
