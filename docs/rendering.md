@@ -33,7 +33,7 @@ Save the resulting local image ID for the optional Python exercise.
 
 ### Simulate an upload with Docker Desktop
 
-Prepare a [private bundle](#assemble-a-private-bundle). Its manifest names the storyboard, starter and references, so you only supply one directory. Paste this function into PowerShell once per session. Check Windows links before the read-only mount because Docker can hide their Windows attributes. The container validates, publishes in memory, selects and repeats the upload. All stored data disappears on exit. No files go to a remote service and no render starts.
+Prepare a [private bundle](#assemble-a-private-bundle). Its manifest names the storyboard, starter and references, so you only supply one directory. Paste this function into PowerShell once per session. Use the built-in Windows fsutil tool to check that each file has exactly one link. If the check is unavailable, stop and use the Python session below. Check Windows links before the read-only mount because Docker can hide their Windows attributes. The container validates, publishes in memory, selects and repeats the upload. All stored data disappears on exit. No files go to a remote service and no render starts.
 
 ```powershell
 function Invoke-UploadCheck([string]$Bundle) {
@@ -44,6 +44,12 @@ function Invoke-UploadCheck([string]$Bundle) {
     function Assert-OrdinaryItem($Item) {
         if ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
             throw 'Links and junctions are unsupported'
+        }
+        if (!$Item.PSIsContainer) {
+            $links = @(& fsutil.exe hardlink list $Item.FullName 2>$null)
+            if ($LASTEXITCODE -ne 0 -or $links.Count -ne 1) {
+                throw 'Expected one verified file link'
+            }
         }
     }
     function Test-BundleTree($Folder) {
@@ -159,7 +165,16 @@ with (source / 'manifest.json').open('x', encoding='utf-8') as f:
 2. In a second PowerShell window set `$work` to the same synthetic working directory and run `New-Item -ItemType Junction -Path (Join-Path $work 'alias') -Target (Join-Path $work 'bundle')`. In Python try `upload_bundle(work / 'alias', storage, image=image)`. Expect `Private input capture or validation failed`. The alias points to an otherwise valid bundle, so a successful upload indicates a host boundary failure. Repeat with a directory symbolic link where Windows permits it.
 3. Run the synthetic retrieval example with the working directory as parent. Repeat `retrieve_job(storage, job, output_pin, destination)` and expect `Private job retrieval failed`. Verify the original downloaded bytes remain unchanged.
 4. Preview cleanup, then try `cleanup_job(storage, job, output_pin, confirm='wrong')`. Expect `Private job cleanup failed` and an unchanged preview. Review and confirm the original selection. Check `storage.outputs.inventory(prefix) == {}`, `select_snapshot(storage, pin, image=image).manifest_sha256 == pin` and `(result / 'result.txt').read_bytes() == data`.
-5. Keep all transcripts private. Report only the platform, check categories and pass or fail. Exclude filenames, paths, object keys, identifiers, hashes, tokens, content, credentials, storage locations and raw diagnostics. No live storage or compute is part of this check.
+5. After the Python exercise, load the PowerShell function and run the following in the second window. The first invocation should pass. The second must stop before Docker with `Expected one verified file link`. Use a fresh synthetic directory for future checks because the extra link stays in place.
+
+```powershell
+$bundle = Join-Path $work 'bundle'
+Invoke-UploadCheck $bundle
+New-Item -ItemType HardLink -Path (Join-Path $work 'extra') -Target (Join-Path $bundle 'start.png') | Out-Null
+Invoke-UploadCheck $bundle
+```
+
+6. Keep all transcripts private. Report only the platform, check categories and pass or fail. Exclude filenames, paths, object keys, identifiers, hashes, tokens, content, credentials, storage locations and raw diagnostics. No live storage or compute is part of this check.
 
 ## Assemble a private bundle
 

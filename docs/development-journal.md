@@ -14,7 +14,7 @@ The Windows suite passed 176 tests with 14 platform skips. The registry race pas
 
 [PR #93](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/93) assumes one owner using private local folders without concurrent writers. Windows file identity comparisons across different APIs broke ordinary uploads. We switched to Python filesystem calls and kept checks for reparse points, unexpected changes and overwrite attempts. The Docker image also needed the workflow template and the smoke storyboard needed a generation setting.
 
-The [PowerShell walkthrough](rendering.md#windows-transfers-with-simulated-storage) checks Windows links before a read-only mount. The optional Python session sends captured bytes over stdin. Both passed synthetic Windows and Docker Desktop checks, including junction rejection. Windows symlink creation was unavailable. Retrieval, overwrite protection, preview and confirmed cleanup passed with simulated storage. No live upload or render occurred.
+The [PowerShell walkthrough](rendering.md#windows-transfers-with-simulated-storage) checks Windows links before a read-only mount. The optional Python session sends captured bytes over stdin. Both passed synthetic Windows and Docker Desktop checks, including junction rejection. The Docker shortcut now checks NTFS link counts before mounting because hard links lack the reparse attribute. Windows symlink creation was unavailable. Retrieval, overwrite protection, preview and confirmed cleanup passed with simulated storage. No live upload or render occurred.
 
 ## December 18, 2026 · Issue #69 offline sizing and private bundles
 

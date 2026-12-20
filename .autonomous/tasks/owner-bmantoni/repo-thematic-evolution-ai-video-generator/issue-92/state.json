@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "943c1e556081af00814950bfdb0dfc116fe2ea70ad406fadf8ca1211e11814e0",
+  "checksum": "62736101d05502a62ccb259c73d492d6f0e8eb9de4174f2ed6817f69a5d3fa87",
   "events": [
     {
       "at": "2026-12-20T12:41:50.554495+00:00",
@@ -320,6 +320,33 @@
         "stage": 5
       },
       "next": "Review the completed draft."
+    },
+    {
+      "at": "2026-12-20T21:13:12.490836+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 5,
+        "run": 50680229541,
+        "parent": "a0c313e26e3a53028025dbefc668fa927166de98",
+        "outcome": "PASSED",
+        "receipt": "d86058bd0ddb90ecbf53ad7c596b44b38a2b47a63d145d4ca00070556ad7f66c",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 31,
+          "counts": {
+            "planning": 2,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 10,
+            "review": 6
+          }
+        },
+        "cycle": 1,
+        "repair": 7894485323,
+        "stage": 5
+      },
+      "next": "Review the completed draft."
     }
   ],
   "state": {
@@ -422,20 +449,20 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 18,
+    "revision": 19,
     "activity": "verify",
-    "updated": "2026-12-20T21:00:18.073722+00:00",
+    "updated": "2026-12-20T21:13:12.490836+00:00",
     "next": "Review the completed draft.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 32,
+      "remaining": 31,
       "counts": {
         "planning": 2,
         "steering": 1,
         "replanning": 0,
         "execution": 10,
-        "review": 5
+        "review": 6
       }
     },
     "dialogue": [
@@ -525,6 +552,16 @@
         "receipt": "00336b1cb74775f81e3fd38e7a765cc35d3951b268081192144b2cc3ada53f84",
         "cycle": 1,
         "repair": 7893999776,
+        "stage": 5
+      },
+      {
+        "milestone": 5,
+        "run": 50680229541,
+        "parent": "a0c313e26e3a53028025dbefc668fa927166de98",
+        "outcome": "PASSED",
+        "receipt": "d86058bd0ddb90ecbf53ad7c596b44b38a2b47a63d145d4ca00070556ad7f66c",
+        "cycle": 1,
+        "repair": 7894485323,
         "stage": 5
       }
     ]
