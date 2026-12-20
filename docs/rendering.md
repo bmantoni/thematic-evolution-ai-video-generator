@@ -6,7 +6,7 @@ The local renderer supports [portable sizing](storyboards.md). `render_inputs.va
 
 ## Windows transfers with simulated storage
 
-Use 64-bit Python 3.12 on Windows and Docker Desktop running Linux containers on the same trusted laptop. Run PowerShell from the project root. The commands below call `tools.private_inputs` directly. Keep one Python session open because each `PrivateStorage` instance holds two independent stores in memory. Exiting loses both stores. Downloaded files remain on disk. No engine rebuild, Modal account, GPU or storage credentials are needed.
+For an upload rehearsal you need only PowerShell and Docker Desktop running Linux containers. Start in the project root. Use private, owner-controlled NTFS folders outside synced or shared locations. Keep the tree unchanged during transfer. The checks catch accidental mistakes and assume no competing local writers. The optional full retrieval and cleanup exercise also uses 64-bit Python 3.12 on Windows. Keep one Python session open because each `PrivateStorage` instance holds two independent stores in memory. Exiting loses both stores. Downloaded files remain on disk. No engine rebuild, Modal account, GPU or storage credentials are needed.
 
 ### Prepare the validator once
 
@@ -17,22 +17,61 @@ $ErrorActionPreference = 'Stop'
 $build = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $build | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $build 'tools') | Out-Null
-Copy-Item -LiteralPath render_inputs.py,render_settings.py,render_validation.py,storyboard_resolution.py,storyboard_timing.py,chain_flux.py,checkpoint_store.py -Destination $build
+Copy-Item -LiteralPath render_inputs.py,render_settings.py,render_validation.py,storyboard_resolution.py,storyboard_timing.py,chain_flux.py,checkpoint_store.py,flux-fp16-image-to-image.json -Destination $build
 Copy-Item -LiteralPath tools/private_inputs.py -Destination (Join-Path $build 'tools')
 @'
 FROM python:3.12-slim
 WORKDIR /validator
 RUN python -m pip install --no-cache-dir Pillow
 COPY . .
-'@ | docker build -q -f - $build
+ENTRYPOINT ["python","-B","tools/private_inputs.py"]
+'@ | docker build -t private-uploader:local -q -f - $build
 if ($LASTEXITCODE -ne 0) { throw 'Validator build failed' }
 ```
 
-Keep the resulting local image ID (`sha256:` followed by hexadecimal digits) for the next command. Use a trusted image and local daemon because both can see selected bytes. The host rejects unsafe components, links and reparse points, including junctions, and captures the selected tree before starting Docker. Only captured names and bytes travel on standard input. There are no host bind mounts. The container runs with networking disabled, no image pull, a read-only root filesystem and temporary scratch space. The host checks the returned digest map against the captured bytes. The validator needs no storage access. Do not pass secrets through the image, Docker configuration or environment. Keep the input directory free of unrelated files because validation must inspect the entire captured inventory before publication.
+Save the resulting local image ID for the optional Python exercise.
+
+### Simulate an upload with Docker Desktop
+
+Prepare a [private bundle](#assemble-a-private-bundle). Its manifest names the storyboard, starter and references, so you only supply one directory. Paste this function into PowerShell once per session. Check Windows links before the read-only mount because Docker can hide their Windows attributes. The container validates, publishes in memory, selects and repeats the upload. All stored data disappears on exit. No files go to a remote service and no render starts.
+
+```powershell
+function Invoke-UploadCheck([string]$Bundle) {
+    $ErrorActionPreference = 'Stop'
+    if ($Bundle -notmatch '^[A-Za-z]:\\[^,"]+$' -or $Bundle -match '(^|\\)\.\.?(\\|$)') {
+        throw 'Choose an absolute local bundle folder'
+    }
+    function Assert-OrdinaryItem($Item) {
+        if ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'Links and junctions are unsupported'
+        }
+    }
+    function Test-BundleTree($Folder) {
+        foreach ($item in Get-ChildItem -LiteralPath $Folder -Force) {
+            Assert-OrdinaryItem $item
+            if ($item.PSIsContainer) { Test-BundleTree $item.FullName }
+        }
+    }
+    $root = Get-Item -LiteralPath $Bundle -Force
+    if (!$root.PSIsContainer -or !$root.Parent) { throw 'Choose a bundle folder' }
+    for ($dir = $root; $dir; $dir = $dir.Parent) { Assert-OrdinaryItem $dir }
+    Test-BundleTree $root.FullName
+    docker run --rm --pull=never --network=none --read-only `
+        --tmpfs /tmp:rw,noexec,nosuid,nodev,size=96m `
+        --mount "type=bind,source=$($root.FullName),target=/bundle,readonly" `
+        private-uploader:local simulate-upload
+    if ($LASTEXITCODE -ne 0) { throw 'Simulation failed' }
+}
+Invoke-UploadCheck 'C:\Private\bundle'
+```
+
+### Optional Python transfer session
+
+This second route lets you keep simulated storage alive for retrieval and cleanup. Use the image ID (`sha256:` followed by hexadecimal digits) from the build. Use a trusted image and local daemon because both can see selected bytes. The host rejects unsafe components, links and reparse points, including junctions, and captures the selected tree before starting Docker. Only captured names and bytes travel on standard input. There are no host bind mounts. The container runs with networking disabled, no image pull, a read-only root filesystem and temporary scratch space. The host checks the returned digest map against the captured bytes. The validator needs no storage access. Do not pass secrets through the image, Docker configuration or environment. Keep the input directory free of unrelated files because validation must inspect the entire captured inventory before publication.
 
 ### Upload and select a snapshot
 
-Prepare the [bundle](#assemble-a-private-bundle) outside the repository. Use a local absolute drive path with ordinary directories throughout. Avoid synced folders, device paths, mapped shares and junctions. In PowerShell start `py -3.12 -B` and enter the following Python commands at the prompt. Enter paths without surrounding quotes when prompted. Keep the session and all identifiers private.
+Prepare the [bundle](#assemble-a-private-bundle) outside the repository. Use a local absolute drive path with ordinary directories throughout. Avoid synced folders, device paths, mapped shares and junctions. In PowerShell start `python -B` and enter the following Python commands at the prompt. Enter paths without surrounding quotes when prompted. Keep the session and all identifiers private.
 
 ```python
 from pathlib import Path
@@ -95,7 +134,7 @@ For any future live adapter, restrict both private stores to the owner and expli
 
 ### Owner-run Windows smoke check
 
-Hosted Linux checks simulate the Docker subprocess and Windows boundary. They cannot establish actual Windows handle behavior, junction rejection or Docker Desktop operation. Use only synthetic data on a local NTFS drive. Prepare a fresh owner-only working directory outside the repository. Install Pillow in the host Python environment for fixture creation only. Start `py -3.12 -B` from the project root and run the following before the upload example.
+Hosted Linux checks simulate the Docker subprocess and Windows boundary. They cannot establish actual Windows filesystem behavior, junction rejection or Docker Desktop operation. Use only synthetic data on a local NTFS drive. Prepare a fresh owner-only working directory outside the repository. Install Pillow in the host Python environment for fixture creation only. Start `python -B` from the project root and run the following before the upload example.
 
 ```python
 from pathlib import Path
@@ -105,7 +144,7 @@ work = Path(input('Existing absolute synthetic working directory: '))
 source = work / 'bundle'
 source.mkdir()
 Image.new('RGB', (64, 32), 'blue').save(source / 'start.png')
-board = {'duration': 1, 'start_image': 'start.png', 'timeline': [{'seconds': 0}]}
+board = {'duration': 1, 'start_image': 'start.png', 'timeline': [{'seconds': 0, 'denoise': 0.4}]}
 with (source / 'board.json').open('x', encoding='utf-8') as f:
     f.write(json.dumps(board))
 

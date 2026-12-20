@@ -1,11 +1,5 @@
 # Development journal
 
-## December 20, 2026 · Issue #92, step 9 of #69
-
-[PR #93](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/93) uses captured bytes over Docker standard input to reuse Linux validation without mounting a Windows directory. Input publication commits the manifest last. Retrieval and cleanup share a trusted output inventory pin. Cleanup additionally binds object versions so replacement with identical bytes invalidates a preview. The simulator cannot establish live provider permissions or atomicity.
-
-The supplied acceptance records for milestones 1–4 list sources, timing, regression and editable tests. Milestone 5 adds the [PowerShell walkthrough and synthetic Windows smoke check](rendering.md#windows-transfers-with-simulated-storage) and diagnostic regression coverage. Its offline results are pending separate verification. Retain the guard tests and run the real Git registry concurrency case separately on a Git-equipped host. Windows handle behavior, junctions and Docker Desktop require owner verification. No live transfer, render or creative acceptance is recorded.
-
 ## December 19, 2026 · Issue #69 review convergence and milestones 6–7
 
 [PR #72](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/72) merged at `ab041c4` after three owner-assisted corrections. AE reconstructed each local commit on a separate branch, ran its four verification checks, published the verified edits and used one independent review call. No implementation model call was charged for the handoffs. The follow-up reviews exposed a legacy checkpoint regression, musical duration rounding and a reference selected too late to affect a generated frame. The [last review](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/72#issuecomment-7867821931) confirmed the fixes through milestone 5. No findings needed an owner override.
@@ -15,6 +9,12 @@ For milestone 6, the owner authorized the public baseline operation before merge
 Milestone 7 compares the remaining proposed work with the verification policy. Of 20 distinct paths in milestones 8–13, five were already listed and 14 more can be proposed as exact paths. The remaining workflow requires an owner-managed change. The [coverage table](project-context.md#release-and-modal-verification) explains the split. The policy proposal adds no live authority.
 
 The Windows suite passed 176 tests with 14 platform skips. The registry race passed with local Git access to temporary repositories. The extended runner separately passed 44 release, packaging and simulated provider cases with Git removed from the executable search path. The existing Linux-only input tests still cause the strict runner to fail on Windows, as designed. Hosted Linux verification of this expanded policy is pending.
+
+### December 20 follow-up on #69, step 9
+
+[PR #93](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/93) assumes one owner using private local folders without concurrent writers. Windows file identity comparisons across different APIs broke ordinary uploads. We switched to Python filesystem calls and kept checks for reparse points, unexpected changes and overwrite attempts. The Docker image also needed the workflow template and the smoke storyboard needed a generation setting.
+
+The [PowerShell walkthrough](rendering.md#windows-transfers-with-simulated-storage) checks Windows links before a read-only mount. The optional Python session sends captured bytes over stdin. Both passed synthetic Windows and Docker Desktop checks, including junction rejection. Windows symlink creation was unavailable. Retrieval, overwrite protection, preview and confirmed cleanup passed with simulated storage. No live upload or render occurred.
 
 ## December 18, 2026 · Issue #69 offline sizing and private bundles
 

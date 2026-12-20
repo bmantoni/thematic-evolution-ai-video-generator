@@ -348,6 +348,12 @@ class CaptureTests(unittest.TestCase):
         self.raw = json.dumps(self.manifest, indent=3).encode() + b'\r\n'
         (self.root / 'manifest.json').write_bytes(self.raw)
 
+    def test_simulated_upload_checks_manifest_before_success(self):
+        inputs.simulate_upload(self.root)
+        (self.root / 'start.png').write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            inputs.simulate_upload(self.root)
+
     def rejected(self, root=None):
         with self.assertRaisesRegex(ValueError, '^Private input capture or validation failed$'):
             inputs.capture_bundle(root or self.root)
