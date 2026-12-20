@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "2c505eb52a5229e54712853940a199bb7936846c0b612ff2031f0afb064050be",
+  "checksum": "a3d7f1998d0c0a9efa67fd40fb12356fbb79449cb6e27fb5adb2b2facba09314",
   "events": [
     {
       "at": "2026-12-20T12:41:50.554495+00:00",
@@ -155,6 +155,31 @@
         "stage": 1
       },
       "next": "Check authorization and budget for milestone 2."
+    },
+    {
+      "at": "2026-12-20T18:06:13.158288+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 2,
+        "run": 50659875244,
+        "parent": "22061681c0167d304f19e1176dc004ec2de2fa2e",
+        "outcome": "PASSED",
+        "receipt": "aa270fa71f82361a9d2afdef9eb41d362f6a9943142933a96457283d5ba4bebc",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 37,
+          "counts": {
+            "planning": 2,
+            "steering": 1,
+            "replanning": 0,
+            "execution": 6,
+            "review": 4
+          }
+        },
+        "stage": 2
+      },
+      "next": "Check authorization and budget for milestone 3."
     }
   ],
   "state": {
@@ -186,8 +211,13 @@
       {
         "title": "Publish complete private snapshots without overwriting earlier uploads — Depends on 1. Check: Use distinct simulated input and output stores. Key snapshots by the original manifest SHA-256. Verify persisted payloads before conditional manifest creation. Inject interruptions at each write, conflicting uploads and identical retries. Confirm only complete verified snapshots are selectable. Risk: A manifest alone cannot establish completeness. Concurrent writers and stale partial data must never replace committed bytes. Simulated storage cannot establish live provider guarantees. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: render_inputs.py, tools/private_render.py, docs/rendering.md, tests/test_private_render.py Questions: none Capabilities: edit, test",
         "criterion": 2,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/2-50659875244.json"
+          }
+        ]
       },
       {
         "title": "Retrieve one verified job into a fresh directory — Depends on 2. Check: Use synthetic job inventories pinned to a trusted digest. Check the exact job, file set, sizes and hashes before publishing a fresh destination. Test traversal, Windows aliases, links, existing targets, interrupted reads and changed objects. Compare original inputs and public receipts afterward. Risk: The existing proof retriever assumes packaged inputs and a fixed preview. Keep the simulated output contract explicit and reject untrusted completeness claims or destination races. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: tools/private_render.py, tests/test_private_render.py, docs/rendering.md, AGENTS.md Questions: none Capabilities: edit, test",
@@ -227,19 +257,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 11,
+    "revision": 12,
     "activity": "verify",
-    "updated": "2026-12-20T18:02:26.610949+00:00",
-    "next": "Check authorization and budget for milestone 2.",
+    "updated": "2026-12-20T18:06:13.158288+00:00",
+    "next": "Check authorization and budget for milestone 3.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 38,
+      "remaining": 37,
       "counts": {
         "planning": 2,
         "steering": 1,
         "replanning": 0,
-        "execution": 5,
+        "execution": 6,
         "review": 4
       }
     },
@@ -269,6 +299,14 @@
         "outcome": "PASSED",
         "receipt": "10a289b9adaad4769bb2fa652f42d6782b97e9ac55e9e5f0878053c515a662f7",
         "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 50659875244,
+        "parent": "22061681c0167d304f19e1176dc004ec2de2fa2e",
+        "outcome": "PASSED",
+        "receipt": "aa270fa71f82361a9d2afdef9eb41d362f6a9943142933a96457283d5ba4bebc",
+        "stage": 2
       }
     ]
   }

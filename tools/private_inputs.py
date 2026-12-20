@@ -1,4 +1,4 @@
-"""Capture private transfer bytes. No storage credentials or storage calls here.
+"""Capture private transfer bytes and simulate private snapshot publication offline.
 
 On Windows use a trusted local Linux image with the project as its working
  directory and Python on PATH. Only the captured bytes cross Docker stdin.
@@ -14,6 +14,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from threading import RLock
 from types import MappingProxyType
 from typing import Mapping
 
@@ -252,6 +253,101 @@ def capture_bundle(directory, *, image=None):
         return Snapshot(_digest(manifest), manifest, MappingProxyType(files))
     except Exception:
         raise ValueError('Private input capture or validation failed') from None
+
+
+class MemoryStore:
+    """Simulate strongly consistent reads and atomic create-only object writes."""
+
+    def __init__(self):
+        self._objects = {}
+        self._lock = RLock()
+
+    def create(self, key, data):
+        _check(type(data) is bytes)
+        with self._lock:
+            if key in self._objects:
+                return False
+            self._objects[key] = data
+            return True
+
+    def read(self, key):
+        with self._lock:
+            return self._objects.get(key)
+
+    def inventory(self, prefix):
+        with self._lock:
+            return {key[len(prefix):]: data for key, data in self._objects.items()
+                    if key.startswith(prefix)}
+
+
+class PrivateStorage:
+    """Independent offline stores. Only the input store participates in publication."""
+
+    def __init__(self):
+        self.inputs = MemoryStore()
+        self.outputs = MemoryStore()
+
+
+def _snapshot_prefix(digest):
+    _check(isinstance(digest, str) and re.fullmatch(r'[0-9a-f]{64}', digest))
+    return 'snapshots/' + digest + '/'
+
+
+def _create_matching(store, key, data):
+    # A competing writer may have created this object after the initial read.
+    # A conditional miss is safe only when the persisted bytes agree exactly.
+    if not store.create(key, data):
+        _check(store.read(key) == data)
+
+
+def upload_bundle(directory, storage, *, image=None):
+    """Publish captured bytes and return the original manifest digest privately.
+
+    Matching partial uploads can be resumed. Conflicting objects are preserved.
+    The simulator serializes the final inventory check and commit per input store.
+    """
+    snapshot = capture_bundle(directory, image=image)
+    try:
+        store = storage.inputs
+        _check(store is not storage.outputs)
+        digest = snapshot.manifest_sha256
+        prefix = _snapshot_prefix(digest)
+        marker = prefix + 'manifest.json'
+        complete = {**snapshot.payloads, 'manifest.json': snapshot.manifest}
+        with store._lock:
+            existing = store.inventory(prefix)
+            if 'manifest.json' in existing:
+                _check(existing == complete)
+                return digest
+            _check(all(snapshot.payloads.get(name) == data
+                       for name, data in existing.items()))
+            for name, data in sorted(snapshot.payloads.items()):
+                if name not in existing:
+                    _create_matching(store, prefix + name, data)
+            # Read the whole persisted inventory before making a commit visible.
+            # This also rejects missing, extra and silently damaged objects.
+            _check(store.inventory(prefix) == snapshot.payloads)
+            _create_matching(store, marker, snapshot.manifest)
+            _check(store.inventory(prefix) == complete)
+        return digest
+    except Exception:
+        raise ValueError('Private snapshot publication failed') from None
+
+
+def select_snapshot(storage, digest, *, image=None):
+    """Return a pinned, independently validated copy of a complete input snapshot."""
+    try:
+        _check(storage.inputs is not storage.outputs)
+        _check(os.name != 'nt' or image is not None)
+        files = storage.inputs.inventory(_snapshot_prefix(digest))
+        manifest = files['manifest.json']
+        _check(_digest(manifest) == digest)
+        verified = _validate(files) if image is None else _docker(files, image)
+        _check(verified == {name: _digest(data) for name, data in files.items()})
+        del files['manifest.json']
+        return Snapshot(digest, manifest, MappingProxyType(files))
+    except Exception:
+        raise ValueError('Private snapshot unavailable or invalid') from None
 
 
 if __name__ == '__main__':
