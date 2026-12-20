@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "a59550759f05ba126460e762429b6cc2374dc72989cdb93665e83c6d8919b89e",
+  "checksum": "aacf9e7ccc08e4b3c3f155415322707670e1237815de3b9f3a0b442cc1bc743c",
   "events": [
     {
       "at": "2026-12-20T12:41:50.554495+00:00",
@@ -230,6 +230,19 @@
         "stage": 4
       },
       "next": "Inspect the failure receipt. No automatic retry."
+    },
+    {
+      "at": "2026-12-20T20:07:21.915943+00:00",
+      "action": "dialogue",
+      "data": {
+        "parent": "8f5294e2a71e03004bee6b9d4b7ac432a50a21e7",
+        "comment": 7893640014,
+        "digest": "514c63428de25cfbe81584f392d8e6340bdca15573a41a1078bbb6b9131cfc78",
+        "intent": "resume",
+        "answers": [],
+        "reply": "Try again"
+      },
+      "next": "Recheck authorization before continuing."
     }
   ],
   "state": {
@@ -245,7 +258,7 @@
       "Preview cleanup by default. Require explicit confirmation tied to the exact selection. Fail safely if the selection changes. Prove that unrelated jobs, shared inputs and sanitized receipts survive.",
       "Document the Windows commands and required private storage permissions. Add offline regression coverage in `tests/test_private_inputs.py` for `tools/private_inputs.py`. Run the existing offline Linux suite. Provide a separate owner-run Windows smoke check for anything hosted verification cannot exercise. Keep private filenames, content, credentials and storage locations out of public reports."
     ],
-    "status": "BLOCKED",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Validate Windows bundles and capture verified upload bytes — Depends on none. Check: Test synthetic bundles through the existing Linux validator. Simulate Windows reparse points, junctions, hard links, unsafe ancestors, reserved names, missing and extra files, hash failures and source replacement. Confirm only verified bytes and the matching original manifest reach the transfer interface. Risk: Docker mounts can conceal Windows link semantics. Check host handles and file identity before copying into an isolated snapshot. Fail closed on uncertain containment or changes. Review: review Scope: tools/private_inputs.py, tests/test_private_inputs.py Evidence: render_inputs.py, docs/rendering.md, tests/test_render_inputs.py, .engineering/verification.json Questions: none Capabilities: edit, test",
@@ -308,19 +321,25 @@
         "comment": 7891665585,
         "question": "Waiting for owner guidance on the draft.",
         "decision": "Approved milestones 1–5 at 608ff191073be8f2c9814d6d40647fb3c47f54dc"
+      },
+      {
+        "comment": 7893640014,
+        "question": "Owner feedback",
+        "decision": "resume"
       }
     ],
     "processed": [
       7891472223,
-      7891665585
+      7891665585,
+      7893640014
     ],
-    "pending": "Inspect verification failure. No retry.",
-    "suspended": "IMPLEMENTING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 14,
-    "activity": "fail",
-    "updated": "2026-12-20T19:52:03.374898+00:00",
-    "next": "Inspect the failure receipt. No automatic retry.",
+    "revision": 15,
+    "activity": "dialogue",
+    "updated": "2026-12-20T20:07:21.915943+00:00",
+    "next": "Recheck authorization before continuing.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -341,6 +360,14 @@
         "intent": "clarify",
         "answers": [],
         "reply": null
+      },
+      {
+        "parent": "8f5294e2a71e03004bee6b9d4b7ac432a50a21e7",
+        "comment": 7893640014,
+        "digest": "514c63428de25cfbe81584f392d8e6340bdca15573a41a1078bbb6b9131cfc78",
+        "intent": "resume",
+        "answers": [],
+        "reply": "Try again"
       }
     ],
     "approval_digest": "441b2b07a65824fd53851393bb376f7d083330bc7f7feb3803e8e990278fa78b",
@@ -375,7 +402,9 @@
         "outcome": "PASSED",
         "receipt": "e7ce905f8fec114a5f43e1b35ddca709bac4cbfba993bf2e07f4217632c99da6",
         "stage": 3
-      },
+      }
+    ],
+    "failures": [
       {
         "milestone": 4,
         "run": 50659875244,
