@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "4509d7f486757b4f81b01b3498bb6a7e09740d855411798120e818944e87d52b",
+  "checksum": "059230824527ff7c78d376b4bbbfc306cb267256224d4c031835d404e54486bc",
   "events": [
     {
       "at": "2026-12-19T19:37:47.022381+00:00",
@@ -173,6 +173,19 @@
         "stage": 2
       },
       "next": "Inspect the failure receipt. No automatic retry."
+    },
+    {
+      "at": "2026-12-20T10:41:20.212682+00:00",
+      "action": "dialogue",
+      "data": {
+        "parent": "998bf7cd247d863ef193206acdf01c93bfdd83dd",
+        "comment": 7885173393,
+        "digest": "8dab43f1b883d0d836c1bdf6f99bc420f7f72db4532fb0a3e82ee2ebecffb553",
+        "intent": "resume",
+        "answers": [],
+        "reply": "/handoff-milestone 998bf7cd247d863ef193206acdf01c93bfdd83dd 30b0cbccd2366fec2e4ad703dc473c2361823e5f"
+      },
+      "next": "Recheck authorization before continuing."
     }
   ],
   "state": {
@@ -187,7 +200,7 @@
       "Bind each root run immutably to its release digest, creative manifest and payload hashes, model inventories, effective dimensions, generation and output timing, frame counts and resource limits. Use the existing validation contract. Keep private content, filenames and storage locations out of public records.",
       "Exercise two distinct synthetic bundles on one release, a default change during a run, and continuation with unchanged bindings. Reject a changed binding, mismatched root or unsupported release before any compute. Cover staging, legacy compatibility and rejection paths with offline tests."
     ],
-    "status": "BLOCKED",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Version private-capable releases and verify the staged image inventory — Depends on none. Check: Check the exact staged inventory and Docker COPY coverage using simulated Git reads. Reject missing, extra or inconsistent files, hashes, context digests, versions and capability declarations before accepting a candidate. Risk: The historical inventory derives from staging.RENDERER. Extending it without freezing existing file sets would invalidate released engines. Review: review Scope: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py, tests/test_proof_image.py, tests/test_engine_releases.py Evidence: tools/stage_proof_image.py, deploy/proof/Dockerfile, tools/engine_registry.py, tools/engine_release.py Questions: none Capabilities: edit, test",
@@ -229,18 +242,24 @@
         "comment": 7875091033,
         "question": "Review proposed plan from run 50530779873. What should change?",
         "decision": "Approved milestones 1–4 at c52532e97935f7ef2a8681d45fa9d96533fb3f64"
+      },
+      {
+        "comment": 7885173393,
+        "question": "Owner feedback",
+        "decision": "resume"
       }
     ],
     "processed": [
-      7875091033
+      7875091033,
+      7885173393
     ],
-    "pending": "Inspect verification failure. No retry.",
-    "suspended": "IMPLEMENTING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 12,
-    "activity": "fail",
-    "updated": "2026-12-19T21:45:07.575048+00:00",
-    "next": "Inspect the failure receipt. No automatic retry.",
+    "revision": 13,
+    "activity": "dialogue",
+    "updated": "2026-12-20T10:41:20.212682+00:00",
+    "next": "Recheck authorization before continuing.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -269,7 +288,9 @@
         "outcome": "PASSED",
         "receipt": "fabfb0de7256fb3c2abe1a0d24899ae41bed240bd9a6cbe9242c8bd353db5141",
         "stage": 1
-      },
+      }
+    ],
+    "failures": [
       {
         "milestone": 2,
         "run": 50542491930,
@@ -277,6 +298,16 @@
         "outcome": "FAILED",
         "receipt": "694b6f6ac964baacf954403a3baf7a512197bb8713d5c88b2723aa2a1e2961f7",
         "stage": 2
+      }
+    ],
+    "dialogue": [
+      {
+        "parent": "998bf7cd247d863ef193206acdf01c93bfdd83dd",
+        "comment": 7885173393,
+        "digest": "8dab43f1b883d0d836c1bdf6f99bc420f7f72db4532fb0a3e82ee2ebecffb553",
+        "intent": "resume",
+        "answers": [],
+        "reply": "/handoff-milestone 998bf7cd247d863ef193206acdf01c93bfdd83dd 30b0cbccd2366fec2e4ad703dc473c2361823e5f"
       }
     ]
   }
