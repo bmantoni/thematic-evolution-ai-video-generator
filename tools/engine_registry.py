@@ -10,13 +10,14 @@ from tools import stage_proof_image as staging
 
 BRANCH = "refs/heads/engine-releases"
 BASELINE = json.loads((Path(__file__).resolve().parents[1] / "deploy/proof/baseline.json").read_bytes())
-# Unversioned releases retain their original serialized identity and inventory.
-FILES = frozenset(staging.DEFINITION + staging.LEGACY_RENDERER + (staging.STORYBOARD,))
-PRE_RESOLUTION_FILES = FILES - {"storyboard_resolution.py"}
-PRE_REDUX_FILES = PRE_RESOLUTION_FILES - set(staging.REDUX_ASSETS)
+# Reconstruct historical layouts forward from the frozen baseline. Never
+# infer a deployed image's contents by subtracting files from today's build.
+PRE_REDUX_FILES = frozenset(BASELINE["files"]) | {"precision_feedback.py", "redux_reference.py"}
+PRE_RESOLUTION_FILES = PRE_REDUX_FILES | frozenset(staging.REDUX_ASSETS)
+FILES = PRE_RESOLUTION_FILES | {"storyboard_resolution.py"}
 RELEASE_VERSION = 2
 PRIVATE_CAPABILITY = "private_jobs"
-PRIVATE_FILES = FILES | frozenset(staging.PRIVATE_MODULES)
+PRIVATE_FILES = frozenset(staging.DEFINITION + staging.RENDERER + (staging.STORYBOARD,))
 BOARD = BASELINE["files"][job.BOARD]
 
 
@@ -34,7 +35,8 @@ def validate(release):
     files = release["files"]
     names = set(files)
     keys = {"engine", "image", "files", "context", "models", "inventory"}
-    if "version" in release or "capabilities" in release:
+    versioned = "version" in release or "capabilities" in release
+    if versioned:
         keys.update(("version", "capabilities"))
         if (type(release.get("version")) is not int or release["version"] != RELEASE_VERSION
                 or release.get("capabilities") != [PRIVATE_CAPABILITY]
@@ -42,7 +44,7 @@ def validate(release):
             raise ValueError("Incompatible release version, capabilities or private inventory")
     elif release != BASELINE and names not in (PRE_REDUX_FILES, PRE_RESOLUTION_FILES, FILES):
         raise ValueError("Invalid legacy engine inventory")
-    if names in (PRE_RESOLUTION_FILES, FILES, PRIVATE_FILES):
+    if versioned or names in (PRE_RESOLUTION_FILES, FILES):
         keys.add("redux")
         if (release.get("redux") != job.REDUX
                 or any(files[k] != v for k, v in staging.REDUX_ASSETS.items())):
@@ -78,6 +80,13 @@ def resolve(state, selector):
     return release
 
 
+def resolve_private(state, selector):
+    """Resolve a private job's engine without upgrading historical records."""
+    release = resolve(state, selector)
+    validate_private_release(release)
+    return release
+
+
 def register(state, release):
     key = validate(release)
     return dict(state, releases={**state["releases"], key: release})
@@ -105,12 +114,13 @@ def bind(state, run, selection):
         if action not in ("resume", "retry"):
             raise ValueError("Unknown continuation")
         job.job_id(source)
-        previous = state["pins"][source]
-        release = resolve(state, previous["release"])
-        root = previous["root"]
-        if previous["storyboard"] != BOARD:
-            raise ValueError("Creative proofs require a fresh explicit dispatch")
-        if previous != binding(release, root) or state["pins"][root] != previous:
+        previous = state["pins"].get(source)
+        if not isinstance(previous, dict) or previous.get("storyboard") != BOARD:
+            raise ValueError("Expected a prior packaged render binding")
+        release = resolve(state, previous.get("release"))
+        root = previous.get("root")
+        if (not isinstance(root, str) or previous != binding(release, root)
+                or state["pins"].get(root) != previous):
             raise ValueError("Inconsistent prior binding")
     else:
         release = resolve(state, selection)

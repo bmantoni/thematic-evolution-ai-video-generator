@@ -137,6 +137,110 @@ class Releases(unittest.TestCase):
             self.assertEqual(key, reg.digest(release))
             self.assertEqual(write.call_args.args[1]["default"], OLD)
 
+    def test_historical_identity_and_packaged_dispatch_matrix(self):
+        baseline = json.loads((cli.ROOT / "deploy/proof/baseline.json").read_bytes())
+        current = candidate()
+
+        def identity(record):
+            return hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+
+        def without(record, *removed):
+            files = {k: v for k, v in record["files"].items() if k not in removed}
+            return dict(record, files=files, context=identity(files))
+
+        pre_resolution = without(current, "storyboard_resolution.py")
+        pre_redux = without(pre_resolution, *reg.staging.REDUX_ASSETS)
+        del pre_redux["redux"]
+        for legacy in (pre_redux, pre_resolution, current):
+            self.assertIn("precision_feedback.py", legacy["files"])
+            with self.assertRaisesRegex(ValueError, "legacy engine inventory"):
+                reg.validate(without(legacy, "precision_feedback.py"))
+
+        versioned = private_candidate()
+        for release in (baseline, pre_redux, pre_resolution, current, versioned):
+            original = json.loads(json.dumps(release))
+            key = identity(original)
+            with self.subTest(image=release["image"], key=key):
+                state = reg.promote(reg.initial(), release)
+                self.assertEqual(state["default"], key)
+                self.assertEqual(reg.resolve(state, key), original)
+                for selector in (key, "default"):
+                    if release is versioned:
+                        self.assertEqual(reg.resolve_private(state, selector), original)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "private job capability"):
+                            reg.resolve_private(state, selector)
+                expected = dict(root="71", release=key, storyboard=baseline["files"][job.BOARD],
+                                inventory=baseline["inventory"])
+                if "redux" in original:
+                    expected["redux_inventory"] = original["redux"]["inventory"]
+                state, fresh = reg.bind(state, "71", "default")
+                self.assertEqual(fresh, dict(release=original, pin=expected, resume=None))
+                state, paused = reg.bind(state, "72", "pause:" + key)
+                self.assertEqual(paused["pin"], dict(expected, root="72"))
+                with job.selected(paused):
+                    self.assertTrue(job.pausing())
+                    self.assertEqual(job.storyboard(), job.BOARD)
+                with self.assertRaises(ValueError):
+                    reg.bind(state, "73", "redux:default")
+                if "redux" in original:
+                    state, creative = reg.bind(state, "73", "redux:" + key)
+                    self.assertEqual(creative["pin"], dict(expected, root="73", storyboard=job.REDUX_DIGEST))
+                    with job.selected(creative):
+                        self.assertEqual(job.storyboard(), job.REDUX_BOARD)
+                    for verb in ("resume", "retry"):
+                        with self.assertRaises(ValueError):
+                            reg.bind(state, "74", verb + ":73")
+                else:
+                    with self.assertRaises(ValueError):
+                        reg.bind(state, "73", "redux:" + key)
+                state = reg.promote(state, baseline if release is versioned else versioned)
+                state, resumed = reg.bind(state, "75", "resume:72")
+                state, retried = reg.bind(state, "76", "retry:75")
+                for config, source in ((resumed, "72"), (retried, None)):
+                    self.assertEqual(config, dict(release=original, pin=dict(expected, root="72"),
+                                                  resume=source))
+                    with job.selected(config):
+                        self.assertFalse(job.pausing())
+                        self.assertEqual(job.IMAGE, original["image"])
+                state = reg.promote(state, release)
+                self.assertEqual(reg.resolve(state, "default"), original)
+                self.assertEqual(state["pins"]["71"], expected)
+                self.assertEqual(release, original)
+
+    def test_private_resolution_checks_registered_identity(self):
+        release = private_candidate()
+        state = reg.promote(reg.initial(), release)
+        state["releases"][state["default"]] = dict(release, image="im-replaced")
+        with self.assertRaisesRegex(ValueError, "changed release"):
+            reg.resolve_private(state, "default")
+
+    def test_packaged_continuation_requires_existing_packaged_root(self):
+        state, _ = reg.bind(reg.initial(), "81", "default")
+        state, _ = reg.bind(state, "82", "resume:81")
+        del state["pins"]["81"]
+        for target in ("resume:81", "retry:82"):
+            with self.assertRaises(ValueError):
+                reg.bind(state, "83", target)
+        state["pins"]["82"] = dict(root="82", release=OLD)
+        with self.assertRaises(ValueError):
+            reg.bind(state, "83", "resume:82")
+
+    def test_packaged_render_rejects_unapproved_selectors_before_compute(self):
+        state, fresh = reg.bind(reg.initial(), "91", "default")
+        _, resumed = reg.bind(state, "92", "resume:91")
+        for target, config in (("private:" + OLD, fresh), ("0" * 64, fresh),
+                               ("resume:90", resumed), ("retry:91", resumed),
+                               ("default", resumed), ("retry:90", fresh)):
+            run = "91" if config is fresh else "92"
+            env = dict(GITHUB_EVENT_PATH="event.json", RUNNER_TEMP=".", SELECTION=json.dumps(config))
+            with self.subTest(target=target), patch.object(Path, "read_bytes", return_value=b'{"inputs":{}}'), \
+                    patch.object(cli, "authorize", return_value=(HEAD, run, target)), \
+                    patch.dict(sys.modules, modal=MagicMock()), patch.object(cli.client, "run") as compute:
+                with self.assertRaises(ValueError):
+                    cli.main("render", env)
+                compute.assert_not_called()
+
     def test_releases_before_and_after_resolution_module_coexist(self):
         current = candidate()
         files = dict(current["files"])
