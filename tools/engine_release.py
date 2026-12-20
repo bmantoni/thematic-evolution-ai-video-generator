@@ -143,6 +143,15 @@ def main(operation, env):
         import modal
         selection = json.loads(env["SELECTION"])
         key = registry.validate(selection["release"])
+        action, sep, source = target.partition(":")
+        if sep and action in ("resume", "retry"):
+            job.job_id(source)
+            if (selection["resume"] != (source if action == "resume" else None)
+                    or selection["pin"]["root"] == run):
+                raise ValueError("Continuation approval mismatch")
+        elif (target not in ("default", key, "redux:" + key, "pause:" + key)
+              or selection["pin"]["root"] != run or selection["resume"] is not None):
+            raise ValueError("Packaged render approval mismatch")
         if target.startswith("redux:") or selection["pin"]["storyboard"] != registry.BOARD:
             if (target != "redux:" + key or selection["pin"]["root"] != run
                     or selection["pin"]["storyboard"] != registry.staging.REDUX_ASSETS[job.REDUX_BOARD]):

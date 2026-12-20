@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "059230824527ff7c78d376b4bbbfc306cb267256224d4c031835d404e54486bc",
+  "checksum": "6dcd9445870bc77ce566873174fa88008f6257aed04f7dfb1a4c6a491f205b05",
   "events": [
     {
       "at": "2026-12-19T19:37:47.022381+00:00",
@@ -186,6 +186,31 @@
         "reply": "/handoff-milestone 998bf7cd247d863ef193206acdf01c93bfdd83dd 30b0cbccd2366fec2e4ad703dc473c2361823e5f"
       },
       "next": "Recheck authorization before continuing."
+    },
+    {
+      "at": "2026-12-20T10:44:59.676766+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 2,
+        "run": 50614611255,
+        "parent": "16639e304f2db44bdcdfb8c2c794a17214728b56",
+        "outcome": "PASSED",
+        "receipt": "bcdc5fe3f8440913416884fa245e41509951eee4ec012e6ea4a24b168458710c",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 45,
+          "counts": {
+            "planning": 1,
+            "steering": 0,
+            "replanning": 0,
+            "execution": 2,
+            "review": 2
+          }
+        },
+        "stage": 2
+      },
+      "next": "Check authorization and budget for milestone 3."
     }
   ],
   "state": {
@@ -216,11 +241,15 @@
       {
         "title": "Preserve historical release identities and packaged dispatch behavior — Depends on 1. Check: Compare original release digests and pins across baseline, pre-Redux, pre-resolution and current unversioned inventories. Exercise default selection, rollback, packaged targets, explicit Redux selection, pause, resume and retry. Reject private dispatch on every legacy format. Risk: Adding inferred fields to historical records changes content-addressed identities. Relaxed selector handling could bypass existing Redux and continuation restrictions. Review: review Scope: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Evidence: tools/engine_registry.py, tools/engine_release.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
         "criterion": 2,
-        "status": "PLANNED",
+        "status": "VERIFIED",
         "evidence": [
           {
             "action": "fail",
             "detail": "FAILED · verification/2-50542491930.json"
+          },
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/2-50614611255.json"
           }
         ]
       },
@@ -256,10 +285,10 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 13,
-    "activity": "dialogue",
-    "updated": "2026-12-20T10:41:20.212682+00:00",
-    "next": "Recheck authorization before continuing.",
+    "revision": 14,
+    "activity": "verify",
+    "updated": "2026-12-20T10:44:59.676766+00:00",
+    "next": "Check authorization and budget for milestone 3.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -288,6 +317,14 @@
         "outcome": "PASSED",
         "receipt": "fabfb0de7256fb3c2abe1a0d24899ae41bed240bd9a6cbe9242c8bd353db5141",
         "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 50614611255,
+        "parent": "16639e304f2db44bdcdfb8c2c794a17214728b56",
+        "outcome": "PASSED",
+        "receipt": "bcdc5fe3f8440913416884fa245e41509951eee4ec012e6ea4a24b168458710c",
+        "stage": 2
       }
     ],
     "failures": [
