@@ -10,6 +10,14 @@ The accepted offline fixtures exercise 1024 × 576 and 1536 × 864 with 120 gene
 
 The released-engine workflow retains packaged inputs. [Step 9 Windows transfers](rendering.md#windows-transfers-with-simulated-storage) assume one trusted owner with private local folders and no concurrent writers. The Docker-only simulation checks Windows links in PowerShell before mounting one read-only bundle. The full Python exercise uses host capture, a Linux validator over Docker standard input, distinct in-memory stores, manifest-last publication, pinned job retrieval and version-bound output cleanup. Storage lasts one Python session. The synthetic Windows check covers junctions and Docker Desktop separately from hosted Linux tests. Dedicated private Volumes, live cleanup, owner dispatch, hosted continuation pins and live L40S comparisons remain proposed. No live result or visual acceptance is established by the offline checks.
 
+### Private dispatch with a released engine
+
+Step 12 connects `tools.engine_release.main` to `PrivateDispatch` through an injected `private_context`. The offline path shares owner, reviewed-main and first-attempt authorization with packaged renders. Private requests require their own approval and an explicit `RenderBudget`. `engine_registry.private_target` parses an opaque reference and a fresh release selector or resume source.
+
+The bind operation resolves the trusted snapshot mapping and performs private preflight before compute. Render consumes the matching pending binding and preserves the selected release even if the default changes. Resume requires independent checkpoint evidence and the original allowance ledger. `tools.private_render.run_private` validates the inputs and continuation, accounts for cumulative usage and requires verified video completion for dispatch success. Failure does not trigger an automatic retry.
+
+The accepted synthetic tests exercise this connection in one process. The pending bindings, simulated storage, private registry and trusted reference mappings do not persist across independent hosted jobs. Without an injected context, private dispatch fails closed. The existing Render with released engine workflow retains its packaged options. See the [hosted handoff](rendering.md#private-dispatch-and-hosted-handoff) for protected workflow, durable storage, worker and live validation work.
+
 ### Private render worker handoff
 
 Step 10 uses `tools.private_render.run_private` on Linux CPU with simulated storage. `private_inputs.staged_snapshot` retrieves the selected stored snapshot. `engine_registry.bind_private` independently validates the staged bundle and resolves the release. The stored inventory must match the validated manifest and payload hashes. The temporary input directory is removed before `worker(inputs, config)` runs. Preflight failures expose only `Private render preflight failed` to the caller.

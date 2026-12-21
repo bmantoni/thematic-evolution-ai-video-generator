@@ -262,6 +262,48 @@ Private preflight accepts fractional `generation_fps` values whose reduced decim
 
 All limits apply simultaneously. At 4 generated FPS and 24 output FPS, 30 seconds already reaches both frame caps. A 31-second board at those rates is rejected. Native 1536 × 864 reaches the pixel ceiling exactly. Storyboards cannot raise the policy. Unsupported settings, arbitrary workflow graphs, custom interpolation model names, external file references and executable bundle contents are outside this interface. Local renderer options are not automatically valid private storyboard fields.
 
+## Private dispatch and hosted handoff
+
+Step 12 rehearses the Python dispatch path offline with synthetic uploads and a simulated worker. The current **Render with released engine** workflow still accepts packaged selections only. The request below describes the offline contract for a future hosted integration. It cannot retrieve a bundle from an earlier upload session.
+
+### Select and approve a private job
+
+Use an opaque reference assigned to the uploaded snapshot. It consists of 32 lowercase hexadecimal characters. Keep its mapping to the original manifest digest in trusted private storage. The reference alone grants no access.
+
+| `target` form | Selection |
+| --- | --- |
+| `private:<reference>:default` | Pin the current default release during bind. |
+| `private:<reference>:<release>` | Select a registered release by its full 64-character lowercase hexadecimal ID. |
+| `private:<reference>:resume:<source-run>` | Continue the latest eligible checkpoint using its positive decimal run ID and original release. |
+
+The owner must initiate a new manual dispatch on reviewed `main`. Both actor identities must match the owner, the repository must match, and the run must be on its first attempt. `reviewed_sha` must match the checked-out commit and event SHA. Supply exactly `target`, `reviewed_sha`, `bounds_confirmed` set to `"true"`, `approve_private_render` set to `"true"` and `private_budget`. Packaged approval does not authorize a private job.
+
+`private_budget` is a JSON string containing all six positive integer fields. This synthetic example uses the same limits as the rehearsal below.
+
+```json
+{"startup_seconds":6,"render_seconds":10,"total_seconds":12,"max_cost_micros":100,"rate_micros_per_second":3,"checkpoint_seconds":1}
+```
+
+The dispatch ceiling is 900 total seconds. Neither startup nor render seconds may exceed the total. Duplicate, missing or extra budget fields are rejected. The simulated rate and ceiling are expressed in micro-units. They provide no evidence of actual provider pricing.
+
+### Bind, render and resume
+
+1. `tools.engine_release.main` authorizes the event and routes private targets to an injected `PrivateDispatch`. Bind resolves the reference, validates the stored snapshot on Linux and checks release and allowance eligibility before worker execution. A missing private context fails closed.
+2. Render requires the same run, reviewed commit, request and trusted evidence. It consumes the pending binding and revalidates the pinned selection. A newly promoted default cannot redirect the job. No engine rebuild or promotion is needed.
+3. For a continuation, dispatch a new run with the same reference, the latest eligible source run, the original budget and fresh approval. Trusted private state must independently supply the original root and checkpoint inventory digest for that reference and source. Restore only the verified frame prefix. Previous usage reduces the available time and cost. Missing or stale state cannot establish a fresh allowance.
+4. Worker acceptance or a checkpoint alone cannot establish dispatch success. The finished video must pass the probe and decode checks below. Stop on failure or exhaustion without automatic retries. Keep snapshot digests, payloads, filenames, checkpoint inventories, storage locations and credentials out of public inputs, logs and receipts.
+
+### Exercise the offline path
+
+Use the Linux test command in [Follow a job through a resume](#follow-a-job-through-a-resume). The dispatch cases in `tests/test_private_render.py` exercise synthetic events, private storage and worker calls. Look for a pinned default after promotion, explicit release selection, rejection before worker invocation when evidence changes, and sanitized completion only after video verification. Missing video, invalid video and exhausted limits must never produce a successful render or an automatic retry. `tests/test_engine_releases.py` covers release authorization and selection alongside the packaged options.
+
+### Work remaining for hosted dispatch
+
+- **Protected workflow and environment.** The owner must arrange reviewed changes to `.github/workflows/render-engine.yml` and the protected render environment. Preserve packaged targets and their approval contract. Pass the exact private request to both Python operations, enforce the existing owner and reviewed-main checks before provisioning, and restrict provider credentials to approved execution. Keep private state out of workflow outputs and artifacts.
+- **Durable private storage.** Connect the Step 9 upload to an access-controlled reference lookup and immutable snapshot storage. Persist the pending binding between bind and render, plus the private registry, original release, checkpoint evidence, output inventory and cumulative allowance across runs. Consume bindings and update usage atomically so concurrent or stale continuations cannot spend the same allowance twice. The in-memory fixtures last only one session.
+- **Hosted worker.** Supply a trusted adapter for the selected released engine, validated Step 10 inputs and verified checkpoint prefix. Enforce Step 11 limits and shutdown at the provider boundary, record actual usage, return the finished video for independent validation and retain the result privately for retrieval. The offline dispatch has no hosted adapter.
+- **Live validation.** After separate authorization, demonstrate retrieval of a previous upload across sessions, denial before provisioning, release pinning, checkpoint recovery with reduced allowance, failure without retry, timely shutdown and actual billing within approved bounds. Check public logs and receipts for disclosure, verify private retrieval and decode the delivered video. Owner visual acceptance remains separate. Step 13 covers the full user walkthrough.
+
 ## Bounded private render rehearsal
 
 On Linux, pass a trusted `RenderBudget` to `tools.private_render.run_private` to simulate a job with time and cost limits. Without a budget, a new job exercises CPU preflight alone. The simulation reuses the packaged timeout logic and leaves the packaged defaults intact. It does not allocate a GPU or measure a provider bill.

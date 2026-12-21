@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #103
 
-**IMPLEMENTING** · Revision 17 · 2026-12-21T11:05:51.706000+00:00
+**READY_FOR_REVIEW** · Revision 18 · 2026-12-21T11:10:58.851468+00:00
 
 Branch task/issue-103 · PR 104
 
 Latest activity — verify
 
-Next — Check authorization and budget for milestone 5.
+Next — Review the completed draft.
 
-Autonomy budget — 13 of 50 calls remaining · Planning 5 · Steering 1 · Replanning 1 · Execution 23 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 12 of 50 calls remaining · Planning 5 · Steering 1 · Replanning 1 · Execution 24 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
@@ -18,7 +18,7 @@ Autonomy budget — 13 of 50 calls remaining · Planning 5 · Steering 1 · Repl
 | 2 | Start and resume the selected private job | 2 | VERIFIED | verify — PASSED · verification/2-50782251527.json |
 | 3 | Enforce remaining limits and verify finished video | 2 | VERIFIED | verify — PASSED · verification/3-50782251527.json |
 | 4 | Demonstrate the complete dispatch path offline | 3 | VERIFIED | fail — CHECK_ERROR · verification/4-50782251527.json · verify — PASSED · verification/4-50785858097.json |
-| 5 | Document the offline dispatch and hosted handoff | 3 | PLANNED |  |
+| 5 | Document the offline dispatch and hosted handoff | 3 | VERIFIED | verify — PASSED · verification/5-50785858097.json |
 
 <details><summary>Milestone 1 details</summary>
 

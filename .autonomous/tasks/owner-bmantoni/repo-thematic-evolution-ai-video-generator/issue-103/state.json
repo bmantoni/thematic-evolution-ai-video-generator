@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "398aef5ab8f256c6a4123eb44f40bb3d35aa9953087ed9718582cb782db239b5",
+  "checksum": "70d7a951127ceac327ad479077e8d9da5166e1d4a3f1bee3f537989c476e87a5",
   "events": [
     {
       "at": "2026-12-21T09:37:44.977744+00:00",
@@ -279,6 +279,31 @@
         "stage": 4
       },
       "next": "Check authorization and budget for milestone 5."
+    },
+    {
+      "at": "2026-12-21T11:10:58.851468+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 5,
+        "run": 50785858097,
+        "parent": "64d538ceae0ca09c35081a5dcd3bd67e3a190335",
+        "outcome": "PASSED",
+        "receipt": "3eed480dcfb21aa75efd3a6f1eec2213263b691badcef7f2dee890ebbade6764",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 12,
+          "counts": {
+            "planning": 5,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 24,
+            "review": 7
+          }
+        },
+        "stage": 5
+      },
+      "next": "Review the completed draft."
     }
   ],
   "state": {
@@ -292,7 +317,7 @@
       "Connect a fresh request and a resume to the validated private job, original release and remaining allowance. Require verified video completion for success. Keep private data out of public workflow inputs, logs and receipts.",
       "Demonstrate the dispatch path offline using synthetic inputs and simulated provider calls, including denial and failure without automatic retries. Clearly identify what still needs live validation."
     ],
-    "status": "IMPLEMENTING",
+    "status": "READY_FOR_REVIEW",
     "milestones": [
       {
         "title": "Accept bounded private selections while preserving packaged renders — Depends on none. Check: Exercise engine_release.authorize and both dispatch branches with synthetic events. Preserve owner, reviewed SHA, main, first attempt and explicit approvals. Reject malformed selections and missing limits before provisioning. Retain the existing packaged dispatch matrix. Risk: The current approval describes four packaged frames. Applying it unchanged to a larger private job could authorize unintended compute. Review: review Scope: tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Evidence: .github/workflows/render-engine.yml, tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
@@ -349,8 +374,13 @@
       {
         "title": "Document the offline dispatch and hosted handoff — Depends on 4. Check: Update the README, project context and journal per AGENTS.md. Record verified offline outcomes and describe the minimal selection, approval and resume contract. Identify protected workflow edits, durable private storage, hosted worker integration and live checks still outstanding. Risk: The current simulated stores last one session. Describing them as hosted storage would leave the owner unable to retrieve a previous upload or reliably resume a render. Review: review Scope: README.md, docs/project-context.md, docs/development-journal.md, docs/rendering.md Evidence: AGENTS.md, README.md, docs/project-context.md, docs/rendering.md Questions: none Capabilities: edit, test",
         "criterion": 3,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/5-50785858097.json"
+          }
+        ]
       }
     ],
     "decisions": [
@@ -378,19 +408,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 17,
+    "revision": 18,
     "activity": "verify",
-    "updated": "2026-12-21T11:05:51.706000+00:00",
-    "next": "Check authorization and budget for milestone 5.",
+    "updated": "2026-12-21T11:10:58.851468+00:00",
+    "next": "Review the completed draft.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 13,
+      "remaining": 12,
       "counts": {
         "planning": 5,
         "steering": 1,
         "replanning": 1,
-        "execution": 23,
+        "execution": 24,
         "review": 7
       }
     },
@@ -434,6 +464,14 @@
         "outcome": "PASSED",
         "receipt": "e16d5a56e5e8c97120385ff8c596f3b4c9cee772450dd45db0bbaaf3184cca84",
         "stage": 4
+      },
+      {
+        "milestone": 5,
+        "run": 50785858097,
+        "parent": "64d538ceae0ca09c35081a5dcd3bd67e3a190335",
+        "outcome": "PASSED",
+        "receipt": "3eed480dcfb21aa75efd3a6f1eec2213263b691badcef7f2dee890ebbade6764",
+        "stage": 5
       }
     ],
     "failures": [
