@@ -384,6 +384,36 @@ class StoredPrivateRender(unittest.TestCase):
         self.assertIsNone(public['cumulative']['billed_cost_micros'])
         self.assertIsNone(public['cumulative']['peak_gpu_memory_bytes'])
 
+    def test_bounded_finished_video_uses_bound_plan_and_public_evidence(self):
+        from render_settings import RenderBudget
+
+        self.simulated_worker()
+        path = self.output / 'sensitive-finished.mp4'
+        evidence = {'verified': True, 'decoded_frames': 4}
+        with patch('tools.verify_proof_video.verify_video', return_value=evidence) as verify:
+            updated, public = client.run_private(
+                self.storage, self.digest, self.state, RUN, 'default', self.output,
+                self.worker, budget=RenderBudget(5, 5, 12, 50, 1), finished_video=path)
+        inputs = self.worker.call_args.args[0]
+        verify.assert_called_once_with(path, inputs.plan)
+        self.assertEqual(public['video'], evidence)
+        self.assertEqual(updated['private_performance'][RUN]['video'], evidence)
+        self.assertNotIn(str(path), repr(public))
+
+    def test_failed_finished_video_closes_attempt_without_retry(self):
+        from render_settings import RenderBudget
+
+        self.simulated_worker()
+        path = self.output / 'sensitive-missing.mp4'
+        with self.assertRaisesRegex(ValueError, '^Invalid private render attempt$') as error:
+            client.run_private(self.storage, self.digest, self.state, RUN, 'default',
+                               self.output, self.worker, budget=RenderBudget(5, 5, 12, 50, 1),
+                               finished_video=path)
+        self.assertIsNone(error.exception.__context__)
+        self.worker.assert_called_once()
+        self.assertTrue(self.storage.outputs._private_allowances[RUN].closed)
+        self.assertFalse(path.exists())
+
     def test_public_report_drops_arbitrary_worker_result(self):
         from render_settings import RenderBudget
 

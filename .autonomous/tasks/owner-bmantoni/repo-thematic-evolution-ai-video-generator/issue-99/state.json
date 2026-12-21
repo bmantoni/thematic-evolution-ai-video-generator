@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "360e41d5eca588243768728b82e4818d7582229bfb0efacf4bb9cca7115e1b7c",
+  "checksum": "7cea5a0b1a81c0ba95304122ec38e8e738452d42839dcd4b07538e2d4721f2c4",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -196,6 +196,31 @@
         "stage": 2
       },
       "next": "Check authorization and budget for milestone 3."
+    },
+    {
+      "at": "2026-12-21T09:19:48.949740+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 3,
+        "run": 50766248031,
+        "parent": "9a359ce1fa4df8e2a17b58bf66df939a3f5246b1",
+        "outcome": "PASSED",
+        "receipt": "997f6b97c931c3027bb94963569a2e913d0ce4766db26c7149898d817c64e7c1",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 21,
+          "counts": {
+            "planning": 4,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 16,
+            "review": 7
+          }
+        },
+        "stage": 3
+      },
+      "next": "Check authorization and budget for milestone 4."
     }
   ],
   "state": {
@@ -236,8 +261,13 @@
       {
         "title": "Verify the finished video against the validated plan — Depends on 1, 2. Check: Decode small synthetic videos with FFmpeg and FFprobe. Check every frame’s dimensions and timestamp, decoded count, rational frame rate and duration against the plan. Accept matching output and reject truncation, extra frames, wrong sizing or timing, including uneven cadence. Retain packaged proof checks. Risk: Container metadata can conceal missing frames or uneven playback. Replacing the fixed proof verifier could break packaged renders. Existing outputs must remain untouched. Review: review Scope: tools/private_render.py, tools/verify_proof_video.py, tests/test_private_render.py, tests/test_offline_render.py Evidence: tools/verify_proof_video.py, tests/test_offline_render.py, tests/test_private_render.py, AGENTS.md Questions: none Capabilities: edit, test",
         "criterion": 3,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/3-50766248031.json"
+          }
+        ]
       },
       {
         "title": "Document the bounded render and review process — Depends on 1, 2, 3. Check: Trace a fresh and resumed example through the documented offline interface. Explain trusted limits, cumulative usage, private reporting, video acceptance and later owner-only dispatch. Run sources, timing, regression and editable-tests within the existing offline limits. Record only verified outcomes. Risk: Treating historical estimates as approved limits or simulated measurements as live evidence could lead the owner to authorize an unsuitable render. Review: review Scope: README.md, docs/project-context.md, docs/rendering.md, docs/development-journal.md Evidence: AGENTS.md, README.md, docs/project-context.md, .engineering/verification.json Questions: none Capabilities: edit, test",
@@ -265,19 +295,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 12,
+    "revision": 13,
     "activity": "verify",
-    "updated": "2026-12-21T09:15:13.934422+00:00",
-    "next": "Check authorization and budget for milestone 3.",
+    "updated": "2026-12-21T09:19:48.949740+00:00",
+    "next": "Check authorization and budget for milestone 4.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 22,
+      "remaining": 21,
       "counts": {
         "planning": 4,
         "steering": 1,
         "replanning": 1,
-        "execution": 15,
+        "execution": 16,
         "review": 7
       }
     },
@@ -316,6 +346,14 @@
         "outcome": "PASSED",
         "receipt": "27547934c6bf27fc9c67b90d17c619122ca392788938a8288867d3963c2afa1a",
         "stage": 2
+      },
+      {
+        "milestone": 3,
+        "run": 50766248031,
+        "parent": "9a359ce1fa4df8e2a17b58bf66df939a3f5246b1",
+        "outcome": "PASSED",
+        "receipt": "997f6b97c931c3027bb94963569a2e913d0ce4766db26c7149898d817c64e7c1",
+        "stage": 3
       }
     ]
   }

@@ -153,7 +153,7 @@ def _performance(previous, measurements, restored, planned, startup, render, bud
     return attempt, cumulative
 
 
-def _bounded_worker(storage, updated, run_id, inputs, config, worker):
+def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_video=None):
     """Drive a trusted simulated worker one predeclared interval at a time.
 
     Yield ('startup', seconds) followed by one or more ('render', seconds)
@@ -214,6 +214,10 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker):
                     ledger.used['render'] - before['render'], budget)
                 report = dict(attempt=attempt, cumulative=cumulative.copy())
                 result = 'accepted' if type(raw) is str and raw == 'accepted' else report
+                if finished_video is not None:
+                    from tools.verify_proof_video import verify_video
+                    report['video'] = verify_video(finished_video, inputs.plan)
+                    result = report
                 completed = True
                 break
             if type(interval) is not tuple or len(interval) != 2:
@@ -249,7 +253,7 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker):
 
 
 def run_private(storage, digest, state, run_id, selector, output, worker, *, limits=None,
-                expected_root=None, checkpoint_sha256=None, budget=None):
+                expected_root=None, checkpoint_sha256=None, budget=None, finished_video=None):
     """Validate a new or resumed stored job on Linux CPU before worker startup.
 
     For resume:<run>, supply the original root and trusted source job inventory
@@ -259,7 +263,11 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
     Continuations inherit it automatically. The updated registry is private.
     For bounded work only the second return value is public. The latest report
     is also stored under private_performance[root]. Without a budget the
-    original CPU handoff is unchanged.
+    original CPU handoff is unchanged. For a finished bounded render, supply
+    the expected local finished_video path independently of worker results.
+    Verification runs before success is recorded, using the bound input plan.
+    Omit it for checkpoint-only simulations. Only reports containing a verified
+    video entry establish video completion.
     """
     from render_settings import DEFAULT_LIMITS, RenderLimits
     from tools import engine_registry, private_inputs
@@ -296,7 +304,8 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
     # The temporary input directory is gone before the simulated GPU boundary.
     if 'budget' in config['pin']['private']:
         try:
-            return _bounded_worker(storage, updated, run_id, inputs, config, worker)
+            return _bounded_worker(storage, updated, run_id, inputs, config, worker,
+                                   finished_video=finished_video)
         except PrivateLimitExceeded:
             failure = PrivateLimitExceeded('Private render allowance exhausted')
         except ValueError:
@@ -305,6 +314,8 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
             failure = RuntimeError('Private render worker failed')
         # Raise outside the handler so worker exceptions cannot escape via context.
         raise failure
+    if finished_video is not None:
+        raise ValueError('Finished video verification requires a bounded render')
     with storage.outputs._lock:
         if config['pin']['root'] in getattr(storage.outputs, '_private_allowances', {}):
             raise ValueError('Missing private job allowance')
