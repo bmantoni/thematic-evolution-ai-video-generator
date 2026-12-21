@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "d1accb30cb8d1f3f45780215b0667fb759c3d85601f1cb2f1b8be02ba027ae2e",
+  "checksum": "61175e1b2b8a3ae6a39f29e268f64a483edacf2a5f1edfdee98c061fd709a8d6",
   "events": [
     {
       "at": "2026-12-21T09:37:44.977744+00:00",
@@ -103,6 +103,31 @@
         "automatic": true
       },
       "next": "Proceed within the approved scope, verification policy and shared budget."
+    },
+    {
+      "at": "2026-12-21T10:25:09.602988+00:00",
+      "action": "fail",
+      "data": {
+        "milestone": 1,
+        "run": 50779315175,
+        "parent": "08cb311ebfcc6401645b74ccf75ce72cc116c98d",
+        "outcome": "CHECK_ERROR",
+        "receipt": "17cf858b41c75370b4a0bd3b9a344dc19e439d0af6fc28328f70279c60a7da09",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 18,
+          "counts": {
+            "planning": 5,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 18,
+            "review": 7
+          }
+        },
+        "stage": 1
+      },
+      "next": "Inspect the failure receipt. No automatic retry."
     }
   ],
   "state": {
@@ -116,13 +141,18 @@
       "Connect a fresh request and a resume to the validated private job, original release and remaining allowance. Require verified video completion for success. Keep private data out of public workflow inputs, logs and receipts.",
       "Demonstrate the dispatch path offline using synthetic inputs and simulated provider calls, including denial and failure without automatic retries. Clearly identify what still needs live validation."
     ],
-    "status": "WAITING_FOR_INPUT",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Accept bounded private selections while preserving packaged renders — Depends on none. Check: Exercise engine_release.authorize and both dispatch branches with synthetic events. Preserve owner, reviewed SHA, main, first attempt and explicit approvals. Reject malformed selections and missing limits before provisioning. Retain the existing packaged dispatch matrix. Risk: The current approval describes four packaged frames. Applying it unchanged to a larger private job could authorize unintended compute. Review: review Scope: tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Evidence: .github/workflows/render-engine.yml, tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
         "criterion": 1,
         "status": "PLANNED",
-        "evidence": []
+        "evidence": [
+          {
+            "action": "fail",
+            "detail": "CHECK_ERROR · verification/1-50779315175.json"
+          }
+        ]
       },
       {
         "title": "Start and resume the selected private job — Depends on 1. Check: Route the private selection through an injected private store and worker. Reuse run_private, staged_snapshot and bind_private. Verify fresh default and explicit releases, then resume after a default change using trusted root and inventory records. Reject mismatches before worker startup. Risk: Publishing private selection metadata through the packaged registry or workflow outputs could expose bundle identities. A changed default could resume on the wrong engine. Review: review Scope: tools/engine_release.py, tools/private_render.py, tools/private_inputs.py, tools/engine_registry.py, tests/test_private_render.py, tests/test_engine_releases.py Evidence: tools/private_inputs.py, tools/private_render.py, tools/engine_registry.py, docs/project-context.md Questions: none Capabilities: edit, test",
@@ -159,22 +189,22 @@
     "processed": [
       7908933544
     ],
-    "pending": "Approved for verified draft commits within policy and budget.",
-    "suspended": "PLANNING",
+    "pending": "Inspect verification failure. No retry.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 9,
-    "activity": "plan_review",
-    "updated": "2026-12-21T10:21:54.204494+00:00",
-    "next": "Proceed within the approved scope, verification policy and shared budget.",
+    "revision": 10,
+    "activity": "fail",
+    "updated": "2026-12-21T10:25:09.602988+00:00",
+    "next": "Inspect the failure receipt. No automatic retry.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 19,
+      "remaining": 18,
       "counts": {
         "planning": 5,
         "steering": 1,
         "replanning": 1,
-        "execution": 17,
+        "execution": 18,
         "review": 7
       }
     },
@@ -185,6 +215,16 @@
       "head": "70054a789745c349caafdbb3ff8b8659185525f0",
       "through": 5,
       "changes": null
-    }
+    },
+    "handoffs": [
+      {
+        "milestone": 1,
+        "run": 50779315175,
+        "parent": "08cb311ebfcc6401645b74ccf75ce72cc116c98d",
+        "outcome": "CHECK_ERROR",
+        "receipt": "17cf858b41c75370b4a0bd3b9a344dc19e439d0af6fc28328f70279c60a7da09",
+        "stage": 1
+      }
+    ]
   }
 }

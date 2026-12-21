@@ -1,22 +1,22 @@
 # bmantoni/thematic-evolution-ai-video-generator #103
 
-**WAITING_FOR_INPUT** · Revision 9 · 2026-12-21T10:21:54.204494+00:00
+**BLOCKED** · Revision 10 · 2026-12-21T10:25:09.602988+00:00
 
 Branch task/issue-103 · PR 104
 
-Latest activity — plan_review
+Latest activity — fail
 
-Next — Proceed within the approved scope, verification policy and shared budget.
+Next — Inspect the failure receipt. No automatic retry.
 
-Attention — Approved for verified draft commits within policy and budget.
+Attention — Inspect verification failure. No retry.
 
-Autonomy budget — 19 of 50 calls remaining · Planning 5 · Steering 1 · Replanning 1 · Execution 17 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 18 of 50 calls remaining · Planning 5 · Steering 1 · Replanning 1 · Execution 18 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
 | # | Work | Criterion | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Accept bounded private selections while preserving packaged renders | 1 | PLANNED |  |
+| 1 | Accept bounded private selections while preserving packaged renders | 1 | PLANNED | fail — CHECK_ERROR · verification/1-50779315175.json |
 | 2 | Start and resume the selected private job | 2 | PLANNED |  |
 | 3 | Enforce remaining limits and verify finished video | 2 | PLANNED |  |
 | 4 | Demonstrate the complete dispatch path offline | 3 | PLANNED |  |
