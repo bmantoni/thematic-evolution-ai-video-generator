@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "b1d6ed0130f0e7694d1a6dfa798559c575f396ddb864021b4d89d93201548f73",
+  "checksum": "f566625ad4cb98bce25bf362edd78bf8eb20fe48d37f37df6e7cb646a5adb7ec",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -133,6 +133,19 @@
         ]
       },
       "next": "Review the new plan. No execution until fresh owner approval."
+    },
+    {
+      "at": "2026-12-21T09:06:17.862717+00:00",
+      "action": "plan_review",
+      "data": {
+        "comment": 7907069795,
+        "head": "9c7525c321208ef6978d500edd02b3b8b8f11a18",
+        "through": 4,
+        "changes": null,
+        "approval_digest": "ed45a32d90e5d13b623aed6096c8ed288406bce92abda8befef3ce73814c6e03",
+        "automatic": true
+      },
+      "next": "Proceed within the approved scope, verification policy and shared budget."
     }
   ],
   "state": {
@@ -178,18 +191,24 @@
         "comment": 7906986869,
         "question": "Owner feedback",
         "decision": "revise"
+      },
+      {
+        "comment": 7907069795,
+        "question": "Review the revised proposal. Fresh approval required.",
+        "decision": "Approved milestones 1–4 at 9c7525c321208ef6978d500edd02b3b8b8f11a18"
       }
     ],
     "processed": [
-      7906986869
+      7906986869,
+      7907069795
     ],
-    "pending": "Review the revised proposal. Fresh approval required.",
+    "pending": "Approved for verified draft commits within policy and budget.",
     "suspended": "PLANNING",
     "active": null,
-    "revision": 9,
-    "activity": "reproposal",
-    "updated": "2026-12-21T09:04:27.207997+00:00",
-    "next": "Review the new plan. No execution until fresh owner approval.",
+    "revision": 10,
+    "activity": "plan_review",
+    "updated": "2026-12-21T09:06:17.862717+00:00",
+    "next": "Proceed within the approved scope, verification policy and shared budget.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -212,6 +231,14 @@
         "reply": null
       }
     ],
-    "answers": {}
+    "answers": {},
+    "approval_digest": "ed45a32d90e5d13b623aed6096c8ed288406bce92abda8befef3ce73814c6e03",
+    "automatic": true,
+    "plan_review": {
+      "comment": 7907069795,
+      "head": "9c7525c321208ef6978d500edd02b3b8b8f11a18",
+      "through": 4,
+      "changes": null
+    }
   }
 }
