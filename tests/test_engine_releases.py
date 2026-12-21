@@ -867,6 +867,11 @@ class Releases(unittest.TestCase):
             state = reg.promote(state, candidate())
             state, next_step = reg.bind(state, "102", "resume:101")
             self.assertEqual(next_step["release"], reg.BASELINE)
+            self.assertEqual(next_step["resume"], "101")
+            self.assertEqual(next_step["pin"], original["pin"])
+            self.assertEqual(state["pins"]["102"], state["pins"]["101"])
+            self.assertNotIn("private", next_step["pin"])
+            self.assertNotIn("checkpoint", next_step)
             job.checkpoint_copy(saved, resumed, next_step["pin"], restore=True)
             with patch("urllib.request.urlopen", fixture), patch.object(sys, "argv", args + [str(resumed), "--resume"]):
                 chain_flux.main()

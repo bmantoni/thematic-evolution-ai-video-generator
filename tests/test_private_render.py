@@ -18,6 +18,278 @@ MANIFEST = json.loads((client.ROOT / ".engineering/model-sources.json").read_tex
 RECEIPT = json.dumps(MANIFEST, sort_keys=True).encode()
 
 
+class StoredPrivateRender(unittest.TestCase):
+    def setUp(self):
+        from PIL import Image
+        from tools import engine_registry as registry, private_inputs
+
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        parent = Path(temp.name).resolve()
+        root = parent / 'synthetic-private-folder'
+        root.mkdir()
+        self.output = parent / 'output'
+        Image.new('RGB', (64, 32), 'blue').save(root / 'start.png')
+        Image.new('RGB', (64, 32), 'red').save(root / 'private-ref.png')
+        self.board = json.dumps({'duration': 1, 'start_image': 'start.png',
+                                 'timeline': [{'seconds': 0, 'reference_image': 'private-ref.png'}]}).encode()
+        (root / 'private-board.json').write_bytes(self.board)
+        self.starter = (root / 'start.png').read_bytes()
+        self.reference = (root / 'private-ref.png').read_bytes()
+        self.manifest = dict(version=1, storyboard='private-board.json', starter='start.png',
+                             references=['private-ref.png'],
+                             sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                     for p in root.iterdir()})
+        (root / 'manifest.json').write_bytes(json.dumps(self.manifest).encode())
+        self.storage = private_inputs.PrivateStorage()
+        self.digest = private_inputs.upload_bundle(root, self.storage)
+        self.prefix = 'snapshots/' + self.digest + '/'
+        self.objects = self.storage.inputs._objects
+        files = {name: 'a' * 64 for name in registry.PRIVATE_FILES}
+        files.update(registry.BASELINE['files'])
+        files.update(registry.staging.REDUX_ASSETS)
+        self.release = dict(registry.BASELINE, files=files, context=registry.digest(files),
+                            version=2, capabilities=['private_jobs'], redux=job.REDUX)
+        self.state = registry.promote(registry.initial(), self.release)
+        self.worker = MagicMock(return_value='accepted')
+
+    def dispatch(self, selector='default'):
+        return client.run_private(self.storage, self.digest, self.state, RUN, selector,
+                                  self.output, self.worker)
+
+    def reject(self, selector='default'):
+        import contextlib
+        import io
+        import traceback
+
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
+            with self.assertRaisesRegex(ValueError, '^Private render preflight failed$') as error:
+                self.dispatch(selector)
+        public = log.getvalue() + ''.join(traceback.format_exception(error.exception))
+        for private in ('private-ref.png', 'private-board.json', 'synthetic-private-folder',
+                        'sensitive-storyboard-value', str(self.output.parent), self.digest):
+            self.assertNotIn(private, public)
+        self.worker.assert_not_called()
+        self.assertNotIn(RUN, self.state['pins'])
+        self.assertFalse(self.output.exists())
+
+    def test_worker_gets_only_verified_snapshot_and_selected_pins(self):
+        from dataclasses import asdict
+        from tools import engine_registry as registry
+
+        original = registry.bind_private
+
+        def mutate_after_validation(*args, **kwargs):
+            result = original(*args, **kwargs)
+            self.objects.clear()
+            return result
+
+        with patch.object(registry, 'bind_private', side_effect=mutate_after_validation), \
+                patch.object(self.storage.inputs, 'inventory', wraps=self.storage.inputs.inventory) as read:
+            updated, result = self.dispatch()
+        read.assert_called_once_with(self.prefix)
+        self.worker.assert_called_once()
+        inputs, config = self.worker.call_args.args
+        self.assertEqual(result, 'accepted')
+        self.assertEqual(inputs.manifest_sha256, self.digest)
+        self.assertEqual(inputs.storyboard_bytes, self.board)
+        self.assertEqual(inputs.starter_bytes, self.starter)
+        self.assertEqual(inputs.references, {'private-ref.png': self.reference})
+        self.assertEqual(inputs.output, self.output)
+        self.assertEqual(config['release'], self.release)
+        self.assertIsNone(config['resume'])
+        pin = updated['pins'][RUN]
+        self.assertEqual(config['pin'], pin)
+        self.assertEqual(pin['release'], self.state['default'])
+        self.assertEqual(pin['inventory'], self.release['inventory'])
+        self.assertEqual(pin['redux_inventory'], self.release['redux']['inventory'])
+        self.assertEqual(pin['private']['plan'], json.loads(json.dumps(asdict(inputs.plan))))
+        self.assertEqual(pin['private']['manifest_sha256'], self.digest)
+        self.assertNotIn('private-ref.png', json.dumps(updated))
+        self.assertNotIn('private-board.json', json.dumps(config))
+
+    def test_missing_changed_and_extra_objects_stop_before_worker(self):
+        for name, value in [('manifest.json', None), ('manifest.json', b'{}'),
+                            ('start.png', None), ('private-ref.png', b'damaged'),
+                            ('private-board.json', b'sensitive-storyboard-value'),
+                            ('extra.png', b'unlisted'), ('../escape', b'unlisted')]:
+            with self.subTest(name=name), patch.dict(self.objects):
+                key = self.prefix + name
+                if value is None:
+                    del self.objects[key]
+                else:
+                    self.objects[key] = value
+                self.reject()
+
+    def test_self_consistent_but_incompatible_storyboard_is_revalidated(self):
+        board = json.loads(self.board)
+        board['start_image'] = 'sensitive-storyboard-value'
+        raw = json.dumps(board).encode()
+        self.manifest['sha256']['private-board.json'] = hashlib.sha256(raw).hexdigest()
+        manifest = json.dumps(self.manifest).encode()
+        self.digest = hashlib.sha256(manifest).hexdigest()
+        prefix = 'snapshots/' + self.digest + '/'
+        for name, data in self.storage.inputs.inventory(self.prefix).items():
+            self.objects[prefix + name] = data
+        self.objects[prefix + 'manifest.json'] = manifest
+        self.objects[prefix + 'private-board.json'] = raw
+        self.reject()
+
+    def prepare_resume(self, count=2, *, checkpoint_pin=None, starter=None):
+        import io
+        from checkpoint_store import Checkpoint
+        from render_settings import RenderLimits
+        from storyboard_resolution import fit_starter
+        from tools import engine_registry as registry
+
+        self.limits = RenderLimits(max_generated_frames=17)
+        self.state, _ = client.run_private(
+            self.storage, self.digest, self.state, RUN, 'default', self.output,
+            self.worker, limits=self.limits)
+        self.original_inputs, self.original_config = self.worker.call_args.args
+        self.worker.reset_mock()
+        self.state = registry.promote(self.state, registry.BASELINE)
+        self.assertNotEqual(self.state['default'], self.original_config['pin']['release'])
+        root = self.output.parent / 'saved'
+        root.mkdir()
+        checkpoint = Checkpoint(root)
+        image = fit_starter(io.BytesIO(self.starter if starter is None else starter))
+        identity = dict(source_sha256=hashlib.sha256(self.starter).hexdigest(), local=True,
+                        resolution=None, effective_size=list(image.size))
+        pin = self.original_config['pin'] if checkpoint_pin is None else checkpoint_pin
+        checkpoint.initialize(pin, image, identity)
+        for index in range(count):
+            checkpoint.write_frame(index, image)
+        self.saved = {path.relative_to(root).as_posix(): path.read_bytes()
+                      for path in root.rglob('*') if path.is_file()}
+        self.save_inventory(self.saved)
+
+    def save_inventory(self, files, source=RUN):
+        prefix = f'jobs/{source}/'
+        records = {name: dict(size=len(data), sha256=hashlib.sha256(data).hexdigest())
+                   for name, data in files.items()}
+        raw = json.dumps(dict(version=1, job_id=source, files=records)).encode()
+        objects = self.storage.outputs._objects
+        for key in list(objects):
+            if key.startswith(prefix):
+                del objects[key]
+        objects.update({prefix + name: data for name, data in files.items()})
+        objects[prefix + 'inventory.json'] = raw
+        self.checkpoint_sha = hashlib.sha256(raw).hexdigest()
+
+    def resume(self, **changes):
+        options = dict(storage=self.storage, digest=self.digest, state=self.state,
+                       run_id='51235', selector='resume:' + RUN, output=self.output,
+                       worker=self.worker, expected_root=RUN, checkpoint_sha256=self.checkpoint_sha)
+        options.update(changes)
+        return client.run_private(**options)
+
+    def reject_resume(self, **changes):
+        with self.assertRaisesRegex(ValueError, '^Private render preflight failed$'):
+            self.resume(**changes)
+        self.worker.assert_not_called()
+        self.assertNotIn('51235', self.state['pins'])
+        self.assertFalse(self.output.exists())
+
+    def test_resume_uses_original_engine_inputs_limits_and_verified_prefix(self):
+        from dataclasses import asdict
+
+        self.prepare_resume()
+        updated, result = self.resume()
+        self.assertEqual(result, 'accepted')
+        self.worker.assert_called_once()
+        inputs, config = self.worker.call_args.args
+        self.assertEqual(inputs, self.original_inputs)
+        self.assertEqual(config['resume'], RUN)
+        self.assertEqual(config['release'], self.release)
+        self.assertEqual(config['pin'], self.original_config['pin'])
+        self.assertEqual(config['pin']['root'], RUN)
+        self.assertEqual(config['pin']['inventory'], self.release['inventory'])
+        self.assertEqual(config['pin']['redux_inventory'], self.release['redux']['inventory'])
+        self.assertEqual(config['pin']['private']['limits'], asdict(self.limits))
+        self.assertEqual(updated['pins']['51235'], updated['pins'][RUN])
+        self.assertNotIn('checkpoint', updated['pins']['51235'])
+        self.storage.outputs._objects.clear()
+        self.assertEqual(config['checkpoint'], dict(files=self.saved, completed_frames=2,
+                                                   inventory_sha256=self.checkpoint_sha))
+
+    def test_resume_rejects_wrong_root_missing_metadata_and_changed_settings(self):
+        from render_settings import DEFAULT_LIMITS
+
+        self.prepare_resume()
+        for changes in (dict(expected_root=None), dict(expected_root='99999'),
+                        dict(checkpoint_sha256=None), dict(checkpoint_sha256='0' * 64),
+                        dict(selector='resume:99999'), dict(selector='retry:' + RUN),
+                        dict(limits=DEFAULT_LIMITS), dict(digest='0' * 64)):
+            with self.subTest(changes=changes):
+                self.reject_resume(**changes)
+        self.objects[self.prefix + 'private-ref.png'] = b'changed'
+        self.reject_resume()
+
+    def test_resume_rejects_changed_registry_pins_and_missing_release(self):
+        self.prepare_resume()
+        pin = self.state['pins'][RUN]
+        for field in ('inventory', 'redux_inventory', 'release'):
+            with self.subTest(field=field), patch.dict(pin, {field: 'f' * 64}):
+                self.reject_resume()
+        with patch.dict(self.state['releases'], {}, clear=True):
+            self.reject_resume()
+
+    def test_resume_rejects_missing_and_corrupt_checkpoint_even_with_fresh_inventory(self):
+        self.prepare_resume()
+        self.storage.outputs._objects.clear()
+        self.reject_resume()
+        for name in self.saved:
+            with self.subTest(name=name):
+                files = self.saved.copy()
+                del files[name]
+                self.save_inventory(files)
+                self.reject_resume()
+                self.save_inventory({**self.saved, name: b'corrupt'})
+                self.reject_resume()
+        self.save_inventory({**self.saved, 'frame_000003.png': self.saved['frame_000001.png']})
+        self.reject_resume()
+        self.save_inventory(self.saved)
+        self.storage.outputs._objects[f'jobs/{RUN}/frame_000001.png'] = b'changed'
+        self.reject_resume()
+
+    def test_resume_rejects_self_consistent_checkpoint_from_another_root(self):
+        self.prepare_resume(checkpoint_pin=dict(root='99999'))
+        self.reject_resume()
+
+    def test_resume_rejects_replaced_starter_with_valid_checkpoint_checksums(self):
+        self.prepare_resume(starter=self.reference)
+        self.reject_resume()
+
+    def test_resume_rejects_empty_prefix(self):
+        self.prepare_resume(count=0)
+        self.reject_resume()
+
+    def test_resume_rejects_frames_beyond_validated_plan(self):
+        self.prepare_resume(count=5)
+        self.reject_resume()
+
+    def test_resume_accepts_single_frame_and_preserves_root_across_continuations(self):
+        self.prepare_resume(count=1)
+        self.state, _ = self.resume()
+        self.worker.reset_mock()
+        self.save_inventory(self.saved, source='51235')
+        updated, _ = self.resume(run_id='51236', selector='resume:51235')
+        self.worker.assert_called_once()
+        _, config = self.worker.call_args.args
+        self.assertEqual(config['resume'], '51235')
+        self.assertEqual(config['checkpoint']['completed_frames'], 1)
+        self.assertEqual(updated['pins']['51236'], self.state['pins'][RUN])
+
+    def test_incompatible_or_changed_release_stops_before_worker(self):
+        from tools import engine_registry as registry
+
+        self.reject(registry.digest(registry.BASELINE))
+        self.release['image'] = 'im-changed'
+        self.reject()
+
+
 class PrivateRender(unittest.TestCase):
     def setUp(self):
         self.sdk = MagicMock()
