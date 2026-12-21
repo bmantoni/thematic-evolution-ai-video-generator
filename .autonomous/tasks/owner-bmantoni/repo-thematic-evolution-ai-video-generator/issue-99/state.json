@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "a43b5137a8624616d5442ee935cec4b996c4b3442cc5f520b77c179f702820f6",
+  "checksum": "b1d6ed0130f0e7694d1a6dfa798559c575f396ddb864021b4d89d93201548f73",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -94,6 +94,45 @@
         "reply": null
       },
       "next": "Review the latest owner discussion on the draft."
+    },
+    {
+      "at": "2026-12-21T09:04:27.207997+00:00",
+      "action": "reproposal",
+      "data": {
+        "parent": "6ce5007b3a3617e31060cf1ef37177320adfcfcc",
+        "run": 50765669041,
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 24,
+          "counts": {
+            "planning": 4,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 13,
+            "review": 7
+          }
+        },
+        "milestones": [
+          {
+            "title": "Stop private renders at the approved job limits — Depends on none. Check: Reuse resources, check_server and render_preview timeouts. Simulate configurable startup, render and total sandbox limits plus compute costs. Verify fresh work and multiple resumes consume one pinned allowance, use validated inputs and verified frames, and stop at either limit or failure without retries. Risk: Resetting allowances on resume could exceed approved spend. A subprocess timeout longer than the remaining sandbox allowance could interrupt checkpoint preservation. Preserve packaged defaults. Review: review Scope: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py, tests/test_proof_image.py Evidence: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, tests/test_private_render.py Questions: none Capabilities: edit, test",
+            "criterion": 1
+          },
+          {
+            "title": "Report measured performance without exposing private content — Depends on 1. Check: Use controlled worker measurements to verify startup, generation, total runtime and generation seconds per newly generated frame. Check cumulative usage, zero new frames, optional peak GPU memory and billed cost. Distinguish simulated, estimated and unavailable values. Check public results for private data. Risk: Counting restored frames would understate generation time per frame. Passing through worker output or exceptions could expose private inputs. Estimated charges could be mistaken for a bill. Review: review Scope: tools/private_render.py, tests/test_private_render.py Evidence: tools/private_render.py, tests/test_private_render.py, docs/rendering.md, docs/project-context.md Questions: none Capabilities: edit, test",
+            "criterion": 2
+          },
+          {
+            "title": "Verify the finished video against the validated plan — Depends on 1, 2. Check: Decode small synthetic videos with FFmpeg and FFprobe. Check every frame’s dimensions and timestamp, decoded count, rational frame rate and duration against the plan. Accept matching output and reject truncation, extra frames, wrong sizing or timing, including uneven cadence. Retain packaged proof checks. Risk: Container metadata can conceal missing frames or uneven playback. Replacing the fixed proof verifier could break packaged renders. Existing outputs must remain untouched. Review: review Scope: tools/private_render.py, tools/verify_proof_video.py, tests/test_private_render.py, tests/test_offline_render.py Evidence: tools/verify_proof_video.py, tests/test_offline_render.py, tests/test_private_render.py, AGENTS.md Questions: none Capabilities: edit, test",
+            "criterion": 3
+          },
+          {
+            "title": "Document the bounded render and review process — Depends on 1, 2, 3. Check: Trace a fresh and resumed example through the documented offline interface. Explain trusted limits, cumulative usage, private reporting, video acceptance and later owner-only dispatch. Run sources, timing, regression and editable-tests within the existing offline limits. Record only verified outcomes. Risk: Treating historical estimates as approved limits or simulated measurements as live evidence could lead the owner to authorize an unsuitable render. Review: review Scope: README.md, docs/project-context.md, docs/rendering.md, docs/development-journal.md Evidence: AGENTS.md, README.md, docs/project-context.md, .engineering/verification.json Questions: none Capabilities: edit, test",
+            "criterion": 2
+          }
+        ]
+      },
+      "next": "Review the new plan. No execution until fresh owner approval."
     }
   ],
   "state": {
@@ -107,16 +146,16 @@
       "Report startup, generation, total runtime and seconds per generated frame. Include peak GPU memory and billed cost when available. Distinguish unavailable measurements from estimates. Keep private content out of public results.",
       "Independently decode the resulting video and compare dimensions, frame count, frame rate, timestamps and duration with the validated plan. Demonstrate success and rejection of incomplete or incorrect output using small synthetic videos. Preserve existing packaged renders."
     ],
-    "status": "BLOCKED",
+    "status": "WAITING_FOR_INPUT",
     "milestones": [
       {
-        "title": "Stop private renders at the approved job limits — Depends on none. Check: Simulate startup, generation and completion with controlled time and costs. Verify fresh work and multiple continuations share the original limits, restore verified frames and stop before exceeding either allowance. Reject invalid limits, missing usage and changed settings. Assert no retries after failure. Risk: Resetting allowances on resume could exceed the approved spend. Checking only after a worker finishes could allow an entire extra frame beyond the limit. Review: review Scope: tools/private_render.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py Evidence: tools/private_render.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py Questions: none Capabilities: edit, test",
+        "title": "Stop private renders at the approved job limits — Depends on none. Check: Reuse resources, check_server and render_preview timeouts. Simulate configurable startup, render and total sandbox limits plus compute costs. Verify fresh work and multiple resumes consume one pinned allowance, use validated inputs and verified frames, and stop at either limit or failure without retries. Risk: Resetting allowances on resume could exceed approved spend. A subprocess timeout longer than the remaining sandbox allowance could interrupt checkpoint preservation. Preserve packaged defaults. Review: review Scope: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py, tests/test_proof_image.py Evidence: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, tests/test_private_render.py Questions: none Capabilities: edit, test",
         "criterion": 1,
         "status": "PLANNED",
         "evidence": []
       },
       {
-        "title": "Report measured performance without exposing private content — Depends on 1. Check: Use controlled worker measurements to verify startup, generation, total runtime and generation seconds per newly generated frame. Check cumulative usage, zero new frames, optional peak GPU memory and billed cost. Distinguish simulated, estimated and unavailable values. Check public success and failure results for private data. Risk: Counting restored frames would understate generation time per frame. Passing through worker output or exceptions could expose private inputs. Estimated charges could be mistaken for a bill. Review: review Scope: tools/private_render.py, tests/test_private_render.py Evidence: tools/private_render.py, tests/test_private_render.py, docs/rendering.md, docs/project-context.md Questions: none Capabilities: edit, test",
+        "title": "Report measured performance without exposing private content — Depends on 1. Check: Use controlled worker measurements to verify startup, generation, total runtime and generation seconds per newly generated frame. Check cumulative usage, zero new frames, optional peak GPU memory and billed cost. Distinguish simulated, estimated and unavailable values. Check public results for private data. Risk: Counting restored frames would understate generation time per frame. Passing through worker output or exceptions could expose private inputs. Estimated charges could be mistaken for a bill. Review: review Scope: tools/private_render.py, tests/test_private_render.py Evidence: tools/private_render.py, tests/test_private_render.py, docs/rendering.md, docs/project-context.md Questions: none Capabilities: edit, test",
         "criterion": 2,
         "status": "PLANNED",
         "evidence": []
@@ -144,21 +183,21 @@
     "processed": [
       7906986869
     ],
-    "pending": "Changes requested in comment 7906986869. Fresh approval required.",
+    "pending": "Review the revised proposal. Fresh approval required.",
     "suspended": "PLANNING",
     "active": null,
-    "revision": 8,
-    "activity": "dialogue",
-    "updated": "2026-12-21T09:02:38.580722+00:00",
-    "next": "Review the latest owner discussion on the draft.",
+    "revision": 9,
+    "activity": "reproposal",
+    "updated": "2026-12-21T09:04:27.207997+00:00",
+    "next": "Review the new plan. No execution until fresh owner approval.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 25,
+      "remaining": 24,
       "counts": {
         "planning": 4,
         "steering": 1,
-        "replanning": 0,
+        "replanning": 1,
         "execution": 13,
         "review": 7
       }
@@ -172,6 +211,7 @@
         "answers": [],
         "reply": null
       }
-    ]
+    ],
+    "answers": {}
   }
 }

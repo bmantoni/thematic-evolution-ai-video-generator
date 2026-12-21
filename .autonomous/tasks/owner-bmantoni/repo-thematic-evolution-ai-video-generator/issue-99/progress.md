@@ -1,16 +1,16 @@
 # bmantoni/thematic-evolution-ai-video-generator #99
 
-**BLOCKED** · Revision 8 · 2026-12-21T09:02:38.580722+00:00
+**WAITING_FOR_INPUT** · Revision 9 · 2026-12-21T09:04:27.207997+00:00
 
 Branch task/issue-99 · PR 100
 
-Latest activity — dialogue
+Latest activity — reproposal
 
-Next — Review the latest owner discussion on the draft.
+Next — Review the new plan. No execution until fresh owner approval.
 
-Attention — Changes requested in comment 7906986869. Fresh approval required.
+Attention — Review the revised proposal. Fresh approval required.
 
-Autonomy budget — 25 of 50 calls remaining · Planning 4 · Steering 1 · Replanning 0 · Execution 13 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 24 of 50 calls remaining · Planning 4 · Steering 1 · Replanning 1 · Execution 13 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
@@ -25,15 +25,15 @@ Autonomy budget — 25 of 50 calls remaining · Planning 4 · Steering 1 · Repl
 
 Depends on none.
 
-Check: Simulate startup, generation and completion with controlled time and costs. Verify fresh work and multiple continuations share the original limits, restore verified frames and stop before exceeding either allowance. Reject invalid limits, missing usage and changed settings. Assert no retries after failure.
+Check: Reuse resources, check_server and render_preview timeouts. Simulate configurable startup, render and total sandbox limits plus compute costs. Verify fresh work and multiple resumes consume one pinned allowance, use validated inputs and verified frames, and stop at either limit or failure without retries.
 
-Risk: Resetting allowances on resume could exceed the approved spend. Checking only after a worker finishes could allow an entire extra frame beyond the limit.
+Risk: Resetting allowances on resume could exceed approved spend. A subprocess timeout longer than the remaining sandbox allowance could interrupt checkpoint preservation. Preserve packaged defaults.
 
 Review: review
 
-Scope: tools/private_render.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py
+Scope: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py, tests/test_proof_image.py
 
-Evidence: tools/private_render.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py
+Evidence: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, tests/test_private_render.py
 
 Questions: none
 
@@ -45,7 +45,7 @@ Capabilities: edit, test
 
 Depends on 1.
 
-Check: Use controlled worker measurements to verify startup, generation, total runtime and generation seconds per newly generated frame. Check cumulative usage, zero new frames, optional peak GPU memory and billed cost. Distinguish simulated, estimated and unavailable values. Check public success and failure results for private data.
+Check: Use controlled worker measurements to verify startup, generation, total runtime and generation seconds per newly generated frame. Check cumulative usage, zero new frames, optional peak GPU memory and billed cost. Distinguish simulated, estimated and unavailable values. Check public results for private data.
 
 Risk: Counting restored frames would understate generation time per frame. Passing through worker output or exceptions could expose private inputs. Estimated charges could be mistaken for a bill.
 
