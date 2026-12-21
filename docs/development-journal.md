@@ -1,5 +1,42 @@
 # Development journal
 
+## December 21, 2026 · Rendering from a laptop on a Modal L40S
+
+[Draft #108](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/108) connects one owner command to a real GPU. The private checker captured the storyboard and images on the laptop. The client verified the uploaded bytes, mounted the input and model Volumes read-only, and started network-isolated ComfyUI. The existing V2 image supplied the GPU runtime. An allowlisted snapshot supplied the current resolution-aware renderer. This left the default release and packaged GitHub workflow unchanged.
+
+We chose a direct CLI for this first run. The signed-in owner already has the input files and local RIFE installation. GitHub never needs the media or a copy of the owner's Modal token. The workspace retains private inputs and generated frames. Retrieval can repeat without another GPU. Resuming an interrupted GPU generation remains a separate capability.
+
+The one approved native run completed without a retry. We retrieved all 120 source images and checked their hashes. The laptop ran RIFE and encoded H.264. FFprobe checked the resolution, cadence and duration, and FFmpeg decoded all 720 frames at 1536 × 864 and 24 FPS for exactly 30 seconds. The final file was 15,475,700 bytes. Creative acceptance and a matched lower-resolution comparison are pending.
+
+| Measurement | Native run |
+| --- | ---: |
+| Generation through frame packaging | 32 min 51 s |
+| Sandbox request through shutdown | 33 min 14 s |
+| Local request file to completed MP4 | About 34 min 19 s |
+| Source-frame interval after startup, frames 2–119 | 16.20 s |
+
+The sandbox was limited to 60 minutes. We did not retrieve a final invoice. Elapsed time includes overhead and does not establish billed cost.
+
+### How much did higher resolution cost in time and VRAM?
+
+The native run used 1536 × 864, 20 Euler steps, 4 generated FPS and a 30-second timeline. The two middle quarters used different Redux references. The first and final quarters had no active reference. We timed successive frame starts, including the previous result download from ComfyUI, feedback, checkpointing and submission of the next frame. The first interval was 33.6 seconds.
+
+| Segment | Mean seconds per generated frame |
+| --- | ---: |
+| No reference, frames 2–30 | 15.13 |
+| First Redux reference, frames 31–60 | 17.21 |
+| Second Redux reference, frames 61–90 | 17.19 |
+| No reference, frames 91–119 | 15.20 |
+
+We sampled device-wide `nvidia-smi` usage 55 times about one second apart in each of two windows on the same L40S. Available device memory was 46,068 MiB. A sampled maximum can miss a brief peak. Allocations include caches and other GPU processes.
+
+| Sample window | VRAM range | Mean VRAM | Mean GPU utilization |
+| --- | ---: | ---: | ---: |
+| Second reference active | 21.0–25.1 GiB | 22.3 GiB | 79.9% |
+| After clearing references | 21.0–22.6 GiB | 21.5 GiB | 77.3% |
+
+The [earlier matched run](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49775510174) used 1024 × 576. Frames 2–20 averaged 25.9 seconds on the laptop and 7.1 seconds on Modal. The laptop reports 12,227 MiB of dedicated VRAM. The new run has 2.25 times the pixels and a different storyboard, engine and feedback settings. The old benchmark did not record peak memory. We cannot isolate resolution cost, predict the laptop's native runtime or infer minimum VRAM from these samples. A controlled comparison would use the same current engine, inputs and timeline at both resolutions.
+
 ## December 21, 2026 · Issue #103 offline private dispatch
 
 The accepted Step 12 milestone 1–4 receipts record successful `sources`, `timing`, `regression` and `editable-tests` checks. Synthetic dispatch tests cover owner authorization, default release pinning through a change of default, explicit release selection, independent resume evidence, lost allowance state and rejection of changed or corrupt selections before worker execution. They also exercise sanitized completion, missing or invalid video and exhaustion without automatic retry.
