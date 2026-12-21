@@ -136,7 +136,7 @@ class StoredPrivateRender(unittest.TestCase):
         self.objects[prefix + 'private-board.json'] = raw
         self.reject()
 
-    def prepare_resume(self, count=2, *, checkpoint_pin=None, starter=None):
+    def prepare_resume(self, count=2, *, checkpoint_pin=None, starter=None, budget=None):
         import io
         from checkpoint_store import Checkpoint
         from render_settings import RenderLimits
@@ -146,7 +146,7 @@ class StoredPrivateRender(unittest.TestCase):
         self.limits = RenderLimits(max_generated_frames=17)
         self.state, _ = client.run_private(
             self.storage, self.digest, self.state, RUN, 'default', self.output,
-            self.worker, limits=self.limits)
+            self.worker, limits=self.limits, budget=budget)
         self.original_inputs, self.original_config = self.worker.call_args.args
         self.worker.reset_mock()
         self.state = registry.promote(self.state, registry.BASELINE)
@@ -281,6 +281,130 @@ class StoredPrivateRender(unittest.TestCase):
         self.assertEqual(config['resume'], '51235')
         self.assertEqual(config['checkpoint']['completed_frames'], 1)
         self.assertEqual(updated['pins']['51236'], self.state['pins'][RUN])
+
+    def simulated_worker(self, startup=1, render=2):
+        def simulate(inputs, config):
+            self.assertEqual(inputs.starter_bytes, self.starter)
+            self.assertEqual(inputs.storyboard_bytes, self.board)
+            if config['resume']:
+                self.assertEqual(config['checkpoint']['files'], self.saved)
+            yield 'startup', startup
+            self.events.append(('ready', config['render_timeout']))
+            yield 'render', render
+            self.events.append(('rendered', render))
+            return 'accepted'
+        self.events = []
+        self.worker.side_effect = simulate
+
+    def test_pinned_allowance_spans_fresh_and_two_verified_resumes(self):
+        from dataclasses import replace
+        from render_settings import RenderBudget
+        budget = RenderBudget(6, 10, 12, 100, 3)
+        self.simulated_worker()
+        self.prepare_resume(count=1, budget=budget)
+        self.assertEqual(self.original_config['resources']['timeout'], 12)
+        self.assertEqual(self.state['private_usage'][RUN]['cost_micros'], 12)
+        self.reject_resume(budget=replace(budget, total_seconds=13))
+        stale = self.state
+        self.state, result = self.resume()
+        self.assertEqual(result, 'accepted')
+        self.assertEqual(self.worker.call_args.args[1]['resources']['timeout'], 8)
+        self.worker.reset_mock()
+        with self.assertRaises(ValueError):
+            self.resume(state=stale, run_id='51237')
+        self.worker.assert_not_called()
+        self.save_inventory(self.saved, source='51235')
+        self.state, _ = self.resume(run_id='51236', selector='resume:51235')
+        self.assertEqual(self.worker.call_args.args[1]['resources']['timeout'], 4)
+        self.assertEqual(self.events[-2:], [('ready', 2), ('rendered', 2)])
+        self.assertEqual(self.state['private_usage'][RUN], dict(
+            used_seconds=dict(startup=3, render=6, checkpoint=3), total_seconds=12,
+            cost_micros=36, remaining_seconds=0))
+        self.save_inventory(self.saved, source='51236')
+        self.worker.reset_mock()
+        with self.assertRaises(client.PrivateLimitExceeded):
+            self.resume(run_id='51237', selector='resume:51236')
+        self.worker.assert_not_called()
+
+    def test_compute_ceiling_truncates_resume_before_frame_completion(self):
+        from render_settings import RenderBudget
+        self.simulated_worker()
+        self.prepare_resume(count=1, budget=RenderBudget(20, 20, 100, 23, 3))
+        self.events.clear()
+        with self.assertRaises(client.PrivateLimitExceeded):
+            self.resume()
+        self.worker.assert_called_once()
+        self.assertEqual(self.events, [('ready', 1)])
+        ledger = self.storage.outputs._private_allowances[RUN]
+        self.assertEqual(ledger.snapshot()['cost_micros'], 21)
+        self.assertEqual(ledger.remaining, 0)
+        with self.assertRaises(ValueError):
+            self.resume(run_id='51236')
+        self.worker.assert_called_once()
+
+    def test_startup_ceiling_stops_before_generation(self):
+        from render_settings import RenderBudget
+        self.simulated_worker(startup=3)
+        with self.assertRaises(client.PrivateLimitExceeded):
+            self.prepare_resume(budget=RenderBudget(2, 20, 100, 100, 1))
+        self.worker.assert_called_once()
+        self.assertEqual(self.events, [])
+        self.assertEqual(self.storage.outputs._private_allowances[RUN].used,
+                         dict(startup=2, render=0, checkpoint=1))
+
+    def test_render_ceiling_is_cumulative(self):
+        from render_settings import RenderBudget
+        self.simulated_worker()
+        self.prepare_resume(budget=RenderBudget(20, 3, 100, 100, 1))
+        self.events.clear()
+        with self.assertRaises(client.PrivateLimitExceeded):
+            self.resume()
+        self.worker.assert_called_once()
+        self.assertEqual(self.events, [('ready', 1)])
+        self.assertEqual(self.storage.outputs._private_allowances[RUN].used['render'], 3)
+
+    def test_failed_worker_cannot_replay_the_same_allowance(self):
+        from render_settings import RenderBudget
+        self.simulated_worker()
+        self.prepare_resume(budget=RenderBudget(20, 20, 100, 100, 1))
+        def fail(inputs, config):
+            yield 'startup', 2
+            yield 'render', 1
+            raise RuntimeError('simulated failure')
+        self.worker.side_effect = fail
+        with self.assertRaises(RuntimeError):
+            self.resume()
+        with self.assertRaises(ValueError):
+            self.resume(run_id='51236')
+        self.worker.assert_called_once()
+        self.assertEqual(self.storage.outputs._private_allowances[RUN].snapshot()['total_seconds'], 8)
+
+    def test_invalid_budget_and_worker_intervals_fail_closed(self):
+        from render_settings import RenderBudget
+        for value in (0, -1, True, 1.5):
+            with self.assertRaises(ValueError):
+                RenderBudget(2, 3, 10, 100, value)
+        with self.assertRaises(ValueError):
+            RenderBudget(2, 3, 10, 1, 2)
+        self.worker.side_effect = lambda inputs, config: iter([('startup', -1)])
+        with self.assertRaises(ValueError):
+            self.prepare_resume(budget=RenderBudget(2, 3, 10, 100, 1))
+        self.worker.assert_called_once()
+
+    def test_preview_timeout_leaves_checkpoint_reserve(self):
+        with patch.object(job, 'SELECTION', None), patch.object(job, 'storyboard', return_value='board'), \
+                patch.object(job, 'pausing', return_value=False), \
+                patch.object(job.time, 'monotonic', return_value=95), \
+                patch.object(job.subprocess, 'run', side_effect=subprocess.TimeoutExpired('render', 3)) as run:
+            with self.assertRaises(job.Failure) as error:
+                job.render_preview(render_seconds=50, sandbox_deadline=100, reserve=2)
+        self.assertEqual(error.exception.args, (49,))
+        run.assert_called_once()
+        self.assertEqual(run.call_args.kwargs['timeout'], 3)
+        self.assertIn('chain_flux.py', run.call_args.args[0])
+        self.assertEqual(job.phase_timeout('startup'), job.STARTUP)
+        self.assertEqual(job.phase_timeout('render'), job.RENDER)
+        self.assertEqual(client.resources(rehearsal=False)['timeout'], job.STARTUP + job.RENDER)
 
     def test_incompatible_or_changed_release_stops_before_worker(self):
         from tools import engine_registry as registry

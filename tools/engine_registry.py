@@ -153,7 +153,8 @@ def _private_binding(release, root, inputs, limits):
                              plan=asdict(inputs.plan), limits=asdict(limits)))
 
 
-def bind_private(state, run, selector, directory, output, *, limits=None, expected_root=None):
+def bind_private(state, run, selector, directory, output, *, limits=None, expected_root=None,
+                 budget=None):
     """Bind a private root or continue it with resume:<run> or retry:<run>.
 
     Continuations resolve the original engine independently of the default.
@@ -204,6 +205,13 @@ def bind_private(state, run, selector, directory, output, *, limits=None, expect
         raise ValueError("Expected trusted RenderLimits")
     inputs = validate_bundle(directory, output, limits=limits)
     pin = _private_binding(release, root, inputs, limits)
+    from render_settings import RenderBudget
+    if sep and budget is None and 'budget' in original['private']:
+        budget = RenderBudget(**original['private']['budget'])
+    if budget is not None:
+        if type(budget) is not RenderBudget:
+            raise ValueError('Expected trusted RenderBudget')
+        pin['private']['budget'] = asdict(budget)
     if sep and encode(pin) != encode(original):
         raise ValueError("Changed private render binding")
     updated = dict(state, pins={**state["pins"], run: pin})

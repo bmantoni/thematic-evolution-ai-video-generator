@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "f566625ad4cb98bce25bf362edd78bf8eb20fe48d37f37df6e7cb646a5adb7ec",
+  "checksum": "23619aba8d1dac2b435fb438357b610b60c3e544006bbb26519700ed46d1fb9b",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -146,6 +146,31 @@
         "automatic": true
       },
       "next": "Proceed within the approved scope, verification policy and shared budget."
+    },
+    {
+      "at": "2026-12-21T09:11:05.877426+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 1,
+        "run": 50766248031,
+        "parent": "4f20a079d991aa3f17b1d0eddc66474c7d403ead",
+        "outcome": "PASSED",
+        "receipt": "bfc6491bdd6ce4c360545c58e8902deff194725c938df7297c8b718bef410d0f",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 23,
+          "counts": {
+            "planning": 4,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 14,
+            "review": 7
+          }
+        },
+        "stage": 1
+      },
+      "next": "Check authorization and budget for milestone 2."
     }
   ],
   "state": {
@@ -159,13 +184,18 @@
       "Report startup, generation, total runtime and seconds per generated frame. Include peak GPU memory and billed cost when available. Distinguish unavailable measurements from estimates. Keep private content out of public results.",
       "Independently decode the resulting video and compare dimensions, frame count, frame rate, timestamps and duration with the validated plan. Demonstrate success and rejection of incomplete or incorrect output using small synthetic videos. Preserve existing packaged renders."
     ],
-    "status": "WAITING_FOR_INPUT",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Stop private renders at the approved job limits — Depends on none. Check: Reuse resources, check_server and render_preview timeouts. Simulate configurable startup, render and total sandbox limits plus compute costs. Verify fresh work and multiple resumes consume one pinned allowance, use validated inputs and verified frames, and stop at either limit or failure without retries. Risk: Resetting allowances on resume could exceed approved spend. A subprocess timeout longer than the remaining sandbox allowance could interrupt checkpoint preservation. Preserve packaged defaults. Review: review Scope: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py, tests/test_proof_image.py Evidence: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, tests/test_private_render.py Questions: none Capabilities: edit, test",
         "criterion": 1,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/1-50766248031.json"
+          }
+        ]
       },
       {
         "title": "Report measured performance without exposing private content — Depends on 1. Check: Use controlled worker measurements to verify startup, generation, total runtime and generation seconds per newly generated frame. Check cumulative usage, zero new frames, optional peak GPU memory and billed cost. Distinguish simulated, estimated and unavailable values. Check public results for private data. Risk: Counting restored frames would understate generation time per frame. Passing through worker output or exceptions could expose private inputs. Estimated charges could be mistaken for a bill. Review: review Scope: tools/private_render.py, tests/test_private_render.py Evidence: tools/private_render.py, tests/test_private_render.py, docs/rendering.md, docs/project-context.md Questions: none Capabilities: edit, test",
@@ -202,22 +232,22 @@
       7906986869,
       7907069795
     ],
-    "pending": "Approved for verified draft commits within policy and budget.",
-    "suspended": "PLANNING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 10,
-    "activity": "plan_review",
-    "updated": "2026-12-21T09:06:17.862717+00:00",
-    "next": "Proceed within the approved scope, verification policy and shared budget.",
+    "revision": 11,
+    "activity": "verify",
+    "updated": "2026-12-21T09:11:05.877426+00:00",
+    "next": "Check authorization and budget for milestone 2.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 24,
+      "remaining": 23,
       "counts": {
         "planning": 4,
         "steering": 1,
         "replanning": 1,
-        "execution": 13,
+        "execution": 14,
         "review": 7
       }
     },
@@ -239,6 +269,16 @@
       "head": "9c7525c321208ef6978d500edd02b3b8b8f11a18",
       "through": 4,
       "changes": null
-    }
+    },
+    "handoffs": [
+      {
+        "milestone": 1,
+        "run": 50766248031,
+        "parent": "4f20a079d991aa3f17b1d0eddc66474c7d403ead",
+        "outcome": "PASSED",
+        "receipt": "bfc6491bdd6ce4c360545c58e8902deff194725c938df7297c8b718bef410d0f",
+        "stage": 1
+      }
+    ]
   }
 }

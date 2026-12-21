@@ -70,14 +70,128 @@ def _private_checkpoint(storage, source, inventory_sha256, inputs, pin):
     return dict(files=files, completed_frames=count, inventory_sha256=inventory_sha256)
 
 
+class PrivateLimitExceeded(TimeoutError):
+    """The simulated job cannot perform another requested unit of work."""
+
+
+class _Allowance:
+    """Authoritative offline ledger shared by all attempts at one root."""
+
+    def __init__(self, pin, budget):
+        from tools import engine_registry
+        self.binding = engine_registry.encode(pin)
+        self.budget = budget
+        self.used = dict(startup=0, render=0, checkpoint=0)
+        self.latest = None
+        self.active = False
+        self.closed = False
+
+    @property
+    def remaining(self):
+        return self.budget.sandbox_seconds - sum(self.used.values())
+
+    def timeout(self, phase):
+        available = getattr(self.budget, phase + '_seconds') - self.used[phase]
+        try:
+            return job.phase_timeout(phase, available, sandbox=self.remaining,
+                                     reserve=self.budget.checkpoint_seconds)
+        except TimeoutError:
+            raise PrivateLimitExceeded('Private render allowance exhausted') from None
+
+    def snapshot(self):
+        elapsed = sum(self.used.values())
+        return dict(used_seconds=dict(self.used), total_seconds=elapsed,
+                    cost_micros=elapsed * self.budget.rate_micros_per_second,
+                    remaining_seconds=self.remaining)
+
+
+def _bounded_worker(storage, updated, run_id, inputs, config, worker):
+    """Drive a trusted simulated worker one predeclared interval at a time.
+
+    Yield ('startup', seconds) followed by one or more ('render', seconds)
+    intervals. Code after a yield runs only when the interval fits. A return
+    value is the ordinary worker result. Each attempt reserves and charges a
+    fixed checkpoint interval, including failed attempts. No automatic retry.
+    """
+    from render_settings import RenderBudget
+    from tools import engine_registry
+
+    pin = config['pin']
+    root = pin['root']
+    budget = RenderBudget(**pin['private']['budget'])
+    store = storage.outputs
+    with store._lock:
+        ledgers = vars(store).setdefault('_private_allowances', {})
+        ledger = ledgers.get(root)
+        if config['resume'] is None:
+            if ledger is not None:
+                raise ValueError('Private job already started')
+            ledger = _Allowance(pin, budget)
+            ledgers[root] = ledger
+        if (ledger is None or ledger.binding != engine_registry.encode(pin)
+                or ledger.latest != config['resume'] or ledger.active or ledger.closed):
+            raise ValueError('Invalid private continuation')
+        startup = ledger.timeout('startup')
+        render = ledger.timeout('render')
+        ledger.active = True
+        ledger.latest = run_id
+        config['resources'] = resources(rehearsal=False, sandbox_seconds=ledger.remaining)
+        config['startup_timeout'] = startup
+        config['render_timeout'] = render
+        config['allowance'] = ledger.snapshot()
+
+    completed = False
+    iterator = None
+    try:
+        iterator = iter(worker(inputs, config))
+        prior = None
+        while True:
+            try:
+                interval = next(iterator)
+            except StopIteration as done:
+                if prior != 'render':
+                    raise ValueError('Incomplete simulated worker protocol')
+                result = done.value
+                completed = True
+                break
+            if type(interval) is not tuple or len(interval) != 2:
+                raise ValueError('Invalid simulated worker interval')
+            phase, seconds = interval
+            if (phase not in ('startup', 'render') or type(seconds) is not int or seconds <= 0
+                    or (prior is None and phase != 'startup')
+                    or (prior == 'render' and phase != 'render')):
+                raise ValueError('Invalid simulated worker interval')
+            timeout = ledger.timeout(phase)
+            ledger.used[phase] += min(seconds, timeout)
+            if seconds > timeout:
+                raise PrivateLimitExceeded('Private render allowance exhausted')
+            prior = phase
+            if phase == 'startup':
+                config['render_timeout'] = ledger.timeout('render')
+    finally:
+        try:
+            if iterator is not None and hasattr(iterator, 'close'):
+                iterator.close()
+        finally:
+            with store._lock:
+                ledger.used['checkpoint'] += budget.checkpoint_seconds
+                ledger.active = False
+                ledger.closed = not completed
+                usage = ledger.snapshot()
+    updated['private_usage'] = {**updated.get('private_usage', {}), root: usage}
+    return updated, result
+
+
 def run_private(storage, digest, state, run_id, selector, output, worker, *, limits=None,
-                expected_root=None, checkpoint_sha256=None):
+                expected_root=None, checkpoint_sha256=None, budget=None):
     """Validate a new or resumed stored job on Linux CPU before worker startup.
 
     For resume:<run>, supply the original root and trusted source job inventory
     SHA-256 independently of storage. The worker receives (RenderInputs, config)
     and consumes the in-memory payloads, including config['checkpoint'] on resume.
-    Only the updated registry and worker result are returned.
+    Only the updated registry and worker result are returned. Supply a trusted
+    RenderBudget for the interval-based offline simulation. Continuations inherit
+    it automatically. Without a budget the original CPU handoff is unchanged.
     """
     from render_settings import DEFAULT_LIMITS, RenderLimits
     from tools import engine_registry, private_inputs
@@ -101,7 +215,8 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
             raise ValueError('Invalid limits')
         with private_inputs.staged_snapshot(storage, digest, limits) as (root, inventory):
             updated, config, inputs = engine_registry.bind_private(
-                state, run_id, selector, root, output, limits=limits, expected_root=expected_root)
+                state, run_id, selector, root, output, limits=limits, expected_root=expected_root,
+                budget=budget)
             if inventory != {'manifest.json': inputs.manifest_sha256, **inputs.hashes}:
                 raise ValueError('Stored inventory changed')
         if separator:
@@ -111,14 +226,19 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
         raise ValueError('Private render preflight failed') from None
 
     # The temporary input directory is gone before the simulated GPU boundary.
+    if 'budget' in config['pin']['private']:
+        return _bounded_worker(storage, updated, run_id, inputs, config, worker)
+    with storage.outputs._lock:
+        if config['pin']['root'] in getattr(storage.outputs, '_private_allowances', {}):
+            raise ValueError('Missing private job allowance')
     return updated, worker(inputs, config)
 
 
-def resources(*, rehearsal):
+def resources(*, rehearsal, sandbox_seconds=None):
     if rehearsal:
         return dict(gpu=None, cpu=(1, 2), memory=(4096, 8192), timeout=job.STARTUP + 60)
     return dict(gpu="L40S", cpu=(2, 4), memory=(16384, 32768),
-                timeout=job.STARTUP + job.RENDER)
+                timeout=job.STARTUP + job.RENDER if sandbox_seconds is None else sandbox_seconds)
 
 
 def plan():
