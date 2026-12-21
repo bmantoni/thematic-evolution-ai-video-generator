@@ -253,7 +253,8 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_v
 
 
 def run_private(storage, digest, state, run_id, selector, output, worker, *, limits=None,
-                expected_root=None, checkpoint_sha256=None, budget=None, finished_video=None):
+                expected_root=None, checkpoint_sha256=None, budget=None, finished_video=None,
+                preflight_only=False, expected_pin=None):
     """Validate a new or resumed stored job on Linux CPU before worker startup.
 
     For resume:<run>, supply the original root and trusted source job inventory
@@ -267,7 +268,9 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
     the expected local finished_video path independently of worker results.
     Verification runs before success is recorded, using the bound input plan.
     Omit it for checkpoint-only simulations. Only reports containing a verified
-    video entry establish video completion.
+    video entry establish video completion. A preflight-only call returns the
+    private pin without starting a worker or consuming an allowance. Pass that
+    pin back as expected_pin to reject changes before execution.
     """
     from render_settings import DEFAULT_LIMITS, RenderLimits
     from tools import engine_registry, private_inputs
@@ -295,9 +298,13 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
                 budget=budget)
             if inventory != {'manifest.json': inputs.manifest_sha256, **inputs.hashes}:
                 raise ValueError('Stored inventory changed')
+        if expected_pin is not None and engine_registry.encode(config['pin']) != engine_registry.encode(expected_pin):
+            raise ValueError('Private dispatch binding changed')
         if separator:
             config['checkpoint'] = _private_checkpoint(
                 storage, config['resume'], checkpoint_sha256, inputs, config['pin'])
+        if preflight_only:
+            return config['pin']
     except Exception:
         raise ValueError('Private render preflight failed') from None
 

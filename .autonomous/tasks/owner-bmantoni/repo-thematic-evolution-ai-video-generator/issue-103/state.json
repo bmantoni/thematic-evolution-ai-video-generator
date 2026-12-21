@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "4531267f9cda1886aed1f3732b751df339efda1a2884de533faf2cd6a5231818",
+  "checksum": "544f4f57cb579623dfdcd7a59caa64eab142d2a1726ceae8ede1d4142d1f31dd",
   "events": [
     {
       "at": "2026-12-21T09:37:44.977744+00:00",
@@ -166,6 +166,31 @@
         "stage": 1
       },
       "next": "Check authorization and budget for milestone 2."
+    },
+    {
+      "at": "2026-12-21T10:48:03.831078+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 2,
+        "run": 50782251527,
+        "parent": "48d82a7bcfc413bd9be985493628ed210ac67ff5",
+        "outcome": "PASSED",
+        "receipt": "9f51637668d017214ff76712686c3b6a3d8e13bd7f81f051577a144bd5126702",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 16,
+          "counts": {
+            "planning": 5,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 20,
+            "review": 7
+          }
+        },
+        "stage": 2
+      },
+      "next": "Check authorization and budget for milestone 3."
     }
   ],
   "state": {
@@ -199,8 +224,13 @@
       {
         "title": "Start and resume the selected private job — Depends on 1. Check: Route the private selection through an injected private store and worker. Reuse run_private, staged_snapshot and bind_private. Verify fresh default and explicit releases, then resume after a default change using trusted root and inventory records. Reject mismatches before worker startup. Risk: Publishing private selection metadata through the packaged registry or workflow outputs could expose bundle identities. A changed default could resume on the wrong engine. Review: review Scope: tools/engine_release.py, tools/private_render.py, tools/private_inputs.py, tools/engine_registry.py, tests/test_private_render.py, tests/test_engine_releases.py Evidence: tools/private_inputs.py, tools/private_render.py, tools/engine_registry.py, docs/project-context.md Questions: none Capabilities: edit, test",
         "criterion": 2,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/2-50782251527.json"
+          }
+        ]
       },
       {
         "title": "Enforce remaining limits and verify finished video — Depends on 2. Check: Require the existing bounded worker path for dispatch. Exercise fresh and resumed allowance accounting, stale attempts and exhaustion. Reuse verify_video to reject missing or invalid completion. Keep interrupted jobs distinct from success and expose only approved receipt fields. Risk: The optional unbounded callback bypasses accounting. Resetting the in-memory ledger across dispatches could restore spent allowance. Worker completion alone cannot establish a playable video. Review: review Scope: tools/engine_release.py, tools/private_render.py, tests/test_private_render.py, tests/test_engine_releases.py Evidence: tools/private_render.py, tools/verify_proof_video.py, tests/test_private_render.py, docs/rendering.md Questions: none Capabilities: edit, test",
@@ -240,19 +270,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 12,
+    "revision": 13,
     "activity": "verify",
-    "updated": "2026-12-21T10:43:49.714843+00:00",
-    "next": "Check authorization and budget for milestone 2.",
+    "updated": "2026-12-21T10:48:03.831078+00:00",
+    "next": "Check authorization and budget for milestone 3.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 17,
+      "remaining": 16,
       "counts": {
         "planning": 5,
         "steering": 1,
         "replanning": 1,
-        "execution": 19,
+        "execution": 20,
         "review": 7
       }
     },
@@ -272,6 +302,14 @@
         "outcome": "PASSED",
         "receipt": "cd8ba3a66f5f4e03411f1f9962bfdc8dab431183ec7d40d999f16092ce1cbd1b",
         "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 50782251527,
+        "parent": "48d82a7bcfc413bd9be985493628ed210ac67ff5",
+        "outcome": "PASSED",
+        "receipt": "9f51637668d017214ff76712686c3b6a3d8e13bd7f81f051577a144bd5126702",
+        "stage": 2
       }
     ],
     "failures": [

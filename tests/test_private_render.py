@@ -296,6 +296,93 @@ class StoredPrivateRender(unittest.TestCase):
         self.events = []
         self.worker.side_effect = simulate
 
+    def private_context(self):
+        from tools.engine_release import PrivateDispatch
+        from render_settings import RenderBudget
+        self.simulated_worker()
+        self.opaque = 'b' * 32
+        self.budget = RenderBudget(6, 10, 12, 100, 3)
+        return PrivateDispatch(self.storage, self.state, {self.opaque: self.digest},
+                               {}, self.output, self.worker)
+
+    def test_dispatch_default_stays_pinned_between_bind_and_render(self):
+        from tools import engine_registry as registry
+        context = self.private_context()
+        request = self.opaque, 'default', self.budget
+        original = self.state['default']
+        self.assertIsNone(context.dispatch('bind', HEAD, RUN, request))
+        self.worker.assert_not_called()
+        self.assertNotIn(RUN, context.state['pins'])
+        context.state = registry.promote(context.state, registry.BASELINE)
+        self.assertNotEqual(context.state['default'], original)
+        result = context.dispatch('render', HEAD, RUN, request)
+        self.assertEqual(result, 'accepted')
+        self.assertEqual(context.state['pins'][RUN]['release'], original)
+        self.assertEqual(self.worker.call_args.args[1]['release'], self.release)
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        self.worker.assert_called_once()
+
+    def test_dispatch_explicit_release_with_different_default(self):
+        from tools import engine_registry as registry
+        context = self.private_context()
+        request = self.opaque, self.state['default'], self.budget
+        context.state = registry.promote(context.state, registry.BASELINE)
+        context.dispatch('bind', HEAD, RUN, request)
+        context.dispatch('render', HEAD, RUN, request)
+        self.assertEqual(context.state['pins'][RUN]['release'], request[1])
+        self.worker.assert_called_once()
+
+    def test_dispatch_resume_requires_independent_matching_records(self):
+        from dataclasses import replace
+        context = self.private_context()
+        self.prepare_resume(budget=self.budget)
+        context.state = self.state
+        request = self.opaque, 'resume:' + RUN, self.budget
+        key = self.opaque, RUN
+        for record in (None, ('51230', self.checkpoint_sha), (RUN, '0' * 64)):
+            if record is not None:
+                context.checkpoints[key] = record
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                context.dispatch('bind', HEAD, '51235', request)
+        context.checkpoints[key] = RUN, self.checkpoint_sha
+        with self.assertRaises(ValueError):
+            context.dispatch('bind', HEAD, '51235',
+                             (*request[:2], replace(self.budget, total_seconds=13)))
+        context.dispatch('bind', HEAD, '51235', request)
+        context.checkpoints[key] = RUN, '0' * 64
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, '51235', request)
+        self.worker.assert_not_called()
+        context.checkpoints[key] = RUN, self.checkpoint_sha
+        context.dispatch('render', HEAD, '51235', request)
+        self.worker.assert_called_once()
+        config = self.worker.call_args.args[1]
+        self.assertEqual(config['checkpoint']['completed_frames'], 2)
+        self.assertEqual(config['pin'], self.original_config['pin'])
+        self.assertNotEqual(config['pin']['release'], context.state['default'])
+        self.assertEqual(config['resources']['timeout'], 8)
+
+    def test_dispatch_rejects_unknown_changed_or_corrupt_selection_before_worker(self):
+        context = self.private_context()
+        request = self.opaque, 'default', self.budget
+        with self.assertRaises(ValueError):
+            context.dispatch('bind', HEAD, RUN, ('c' * 32, *request[1:]))
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        context.dispatch('bind', HEAD, RUN, request)
+        with self.assertRaises(ValueError):
+            context.dispatch('render', 'c' * 40, RUN, request)
+        context.snapshots[self.opaque] = 'd' * 64
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        context.snapshots[self.opaque] = self.digest
+        self.objects[self.prefix + 'private-ref.png'] = b'changed'
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        self.worker.assert_not_called()
+        self.assertNotIn(RUN, context.state['pins'])
+
     def test_pinned_allowance_spans_fresh_and_two_verified_resumes(self):
         from dataclasses import replace
         from render_settings import RenderBudget

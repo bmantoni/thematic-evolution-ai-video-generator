@@ -42,9 +42,66 @@ def private_request(inputs):
     return reference, selector, budget
 
 
-def private_dispatch(operation, env, head, run, request):
+class PrivateDispatch:
+    """Trusted in-process dependencies for the offline owner dispatch.
+
+    snapshots maps opaque references to uploaded manifest digests. checkpoints
+    maps (reference, source run) to independently recorded (root, inventory
+    SHA-256) pairs. Neither mapping comes from workflow inputs. Keep this
+    context and its registry private across bind, render and continuation.
+    """
+
+    def __init__(self, storage, state, snapshots, checkpoints, output, worker):
+        self.storage = storage
+        self.state = state
+        self.snapshots = snapshots
+        self.checkpoints = checkpoints
+        self.output = output
+        self.worker = worker
+        self.pending = {}
+
+    def dispatch(self, operation, head, run, request):
+        reference, selector, budget = request
+        if operation not in ('bind', 'render'):
+            raise ValueError('Invalid private operation')
+        try:
+            digest = self.snapshots[reference]
+            root = inventory = None
+            if selector.startswith('resume:'):
+                source = selector.partition(':')[2]
+                root, inventory = self.checkpoints[reference, source]
+            identity = (head, request, digest, root, inventory)
+            if operation == 'bind':
+                if run in self.pending:
+                    raise ValueError('Duplicate private binding')
+                pin = client.run_private(
+                    self.storage, digest, self.state, run, selector, self.output,
+                    self.worker, budget=budget, expected_root=root,
+                    checkpoint_sha256=inventory, preflight_only=True)
+                self.pending[run] = (identity, pin)
+                return None
+            approved, pin = self.pending[run]
+            if identity != approved:
+                raise ValueError('Changed private request')
+        except Exception:
+            raise ValueError('Private dispatch preflight failed') from None
+
+        # A fresh default was resolved at bind time. Never silently switch
+        # releases between approval and execution, even after promotion.
+        selected = pin['release'] if selector == 'default' else selector
+        del self.pending[run]
+        self.state, result = client.run_private(
+            self.storage, digest, self.state, run, selected, self.output,
+            self.worker, budget=budget, expected_root=root,
+            checkpoint_sha256=inventory, expected_pin=pin)
+        return result
+
+
+def private_dispatch(operation, env, head, run, request, *, context=None):
     """Keep private selections out of packaged publication and compute."""
-    raise ValueError('Private storage and worker handoff unavailable')
+    if context is None:
+        raise ValueError('Private storage and worker handoff unavailable')
+    return context.dispatch(operation, head, run, request)
 
 
 def authorize(env, inputs, operation):
@@ -151,11 +208,12 @@ def publish(verified, target, head):
     return updated["default"]
 
 
-def main(operation, env):
+def main(operation, env, *, private_context=None):
     inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes())["inputs"]
     head, run, target = authorize(env, inputs, operation)
     if operation in ('bind', 'render') and target.startswith('private:'):
-        return private_dispatch(operation, env, head, run, private_request(inputs))
+        options = {} if private_context is None else {'context': private_context}
+        return private_dispatch(operation, env, head, run, private_request(inputs), **options)
     temp = Path(env["RUNNER_TEMP"])
     if operation == "prepare":
         emit(env, "prepared", prepare(temp, head, target))
