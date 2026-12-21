@@ -13,6 +13,101 @@ job = client.job
 BUILD_TARGETS = ("candidate", "build")
 
 
+def private_request(inputs):
+    """Decode explicit owner limits without accepting defaults or duplicate keys."""
+    from dataclasses import fields
+    from render_settings import RenderBudget
+
+    reference, selector = registry.private_target(inputs.get('target'))
+    raw = inputs.get('private_budget')
+    if not isinstance(raw, str) or not raw or len(raw) > 512:
+        raise ValueError('Missing or invalid private budget')
+
+    def unique_object(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('Duplicate private budget field')
+        return result
+
+    try:
+        values = json.loads(raw, object_pairs_hook=unique_object)
+        if type(values) is not dict or set(values) != {field.name for field in fields(RenderBudget)}:
+            raise ValueError('Incomplete private budget')
+        budget = RenderBudget(**values)
+        if (budget.total_seconds > 900 or budget.startup_seconds > budget.total_seconds
+                or budget.render_seconds > budget.total_seconds):
+            raise ValueError('Private budget exceeds dispatch limits')
+    except (ValueError, TypeError, RecursionError):
+        raise ValueError('Invalid private render budget') from None
+    return reference, selector, budget
+
+
+class PrivateDispatch:
+    """Trusted in-process dependencies for the offline owner dispatch.
+
+    snapshots maps opaque references to uploaded manifest digests. checkpoints
+    maps (reference, source run) to independently recorded (root, inventory
+    SHA-256) pairs. Neither mapping comes from workflow inputs. Keep this
+    context and its registry private across bind, render and continuation.
+    """
+
+    def __init__(self, storage, state, snapshots, checkpoints, output, worker):
+        self.storage = storage
+        self.state = state
+        self.snapshots = snapshots
+        self.checkpoints = checkpoints
+        self.output = output
+        self.worker = worker
+        self.pending = {}
+
+    def dispatch(self, operation, head, run, request):
+        from render_settings import RenderBudget
+
+        reference, selector, budget = request
+        if type(budget) is not RenderBudget:
+            raise ValueError('Explicit private render budget required')
+        if operation not in ('bind', 'render'):
+            raise ValueError('Invalid private operation')
+        try:
+            digest = self.snapshots[reference]
+            root = inventory = None
+            if selector.startswith('resume:'):
+                source = selector.partition(':')[2]
+                root, inventory = self.checkpoints[reference, source]
+            identity = (head, request, digest, root, inventory)
+            if operation == 'bind':
+                if run in self.pending:
+                    raise ValueError('Duplicate private binding')
+                pin = client.run_private(
+                    self.storage, digest, self.state, run, selector, self.output,
+                    self.worker, budget=budget, expected_root=root,
+                    checkpoint_sha256=inventory, preflight_only=True, dispatch=True)
+                self.pending[run] = (identity, pin)
+                return None
+            approved, pin = self.pending[run]
+            if identity != approved:
+                raise ValueError('Changed private request')
+        except Exception:
+            raise ValueError('Private dispatch preflight failed') from None
+
+        # A fresh default was resolved at bind time. Never silently switch
+        # releases between approval and execution, even after promotion.
+        selected = pin['release'] if selector == 'default' else selector
+        del self.pending[run]
+        self.state, result = client.run_private(
+            self.storage, digest, self.state, run, selected, self.output,
+            self.worker, budget=budget, expected_root=root,
+            checkpoint_sha256=inventory, expected_pin=pin, dispatch=True)
+        return result
+
+
+def private_dispatch(operation, env, head, run, request, *, context=None):
+    """Keep private selections out of packaged publication and compute."""
+    if context is None:
+        raise ValueError('Private storage and worker handoff unavailable')
+    return context.dispatch(operation, head, run, request)
+
+
 def authorize(env, inputs, operation):
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     run = env["GITHUB_RUN_ID"]
@@ -20,12 +115,24 @@ def authorize(env, inputs, operation):
     expected = dict(GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
                     GITHUB_REPOSITORY=build.REPOSITORY, GITHUB_EVENT_NAME="workflow_dispatch",
                     GITHUB_RUN_ATTEMPT="1", GITHUB_REF="refs/heads/main", GITHUB_SHA=head)
-    approval = "approve_render" if operation in ("bind", "render") else "approve_deploy"
-    target = inputs["target"]
+    rendering = operation in ('bind', 'render')
+    if not isinstance(inputs, dict) or not isinstance(inputs.get('target'), str):
+        raise ValueError('Invalid release inputs')
+    target = inputs['target']
+    private = target.startswith('private:')
+    approval = 'approve_render' if rendering else 'approve_deploy'
+    required = dict(reviewed_sha=head, bounds_confirmed='true', target=target)
+    if private:
+        if not rendering:
+            raise ValueError('Private target requires render dispatch')
+        approval = 'approve_private_render'
+        required['private_budget'] = inputs.get('private_budget')
+    required[approval] = 'true'
     if (any(env.get(k) != value for k, value in expected.items())
-            or inputs != {"reviewed_sha": head, approval: "true", "bounds_confirmed": "true",
-                          "target": target} or not target):
-        raise ValueError("Unapproved release operation")
+            or inputs != required or not target):
+        raise ValueError('Unapproved release operation')
+    if private:
+        private_request(inputs)
     if operation in ("build", "rehearse", "render"):
         if (env.get("MODAL_ENVIRONMENT") != job.ENVIRONMENT
                 or not all(env.get(k, "").strip() for k in ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET"))):
@@ -105,9 +212,12 @@ def publish(verified, target, head):
     return updated["default"]
 
 
-def main(operation, env):
+def main(operation, env, *, private_context=None):
     inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes())["inputs"]
     head, run, target = authorize(env, inputs, operation)
+    if operation in ('bind', 'render') and target.startswith('private:'):
+        options = {} if private_context is None else {'context': private_context}
+        return private_dispatch(operation, env, head, run, private_request(inputs), **options)
     temp = Path(env["RUNNER_TEMP"])
     if operation == "prepare":
         emit(env, "prepared", prepare(temp, head, target))

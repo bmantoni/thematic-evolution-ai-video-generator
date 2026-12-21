@@ -904,6 +904,109 @@ class Releases(unittest.TestCase):
             with self.assertRaises(job.Failure):
                 job.checkpoint_copy(saved, root / "corrupt", pin, restore=True)
 
+    def private_event(self):
+        env = dict(GITHUB_ACTOR='bmantoni', GITHUB_TRIGGERING_ACTOR='bmantoni',
+                   GITHUB_REPOSITORY=cli.build.REPOSITORY, GITHUB_EVENT_NAME='workflow_dispatch',
+                   GITHUB_RUN_ATTEMPT='1', GITHUB_REF='refs/heads/main', GITHUB_SHA=HEAD,
+                   GITHUB_RUN_ID='19', GITHUB_EVENT_PATH='event.json', RUNNER_TEMP='.',
+                   MODAL_ENVIRONMENT=job.ENVIRONMENT)
+        budget = dict(startup_seconds=10, render_seconds=70, total_seconds=90,
+                      max_cost_micros=900, rate_micros_per_second=10, checkpoint_seconds=5)
+        inputs = dict(reviewed_sha=HEAD, approve_private_render='true', bounds_confirmed='true',
+                      target='private:' + 'b' * 32 + ':default', private_budget=json.dumps(budget))
+        return env, inputs, budget
+
+    def test_private_authorization_and_dispatch_isolation(self):
+        from render_settings import RenderBudget
+        env, inputs, budget = self.private_event()
+        with (patch.object(subprocess, 'check_output', return_value=HEAD),
+              patch.dict(env, MODAL_TOKEN_ID=MagicMock(), MODAL_TOKEN_SECRET=MagicMock()),
+              patch.object(reg, 'read') as read, patch.object(reg, 'publish') as publish,
+              patch.object(cli.client, 'run') as compute, patch.object(cli, 'private_dispatch') as dispatch):
+            for operation in ('bind', 'render'):
+                for selector in ('default', 'c' * 64, 'resume:17'):
+                    target = 'private:' + 'b' * 32 + ':' + selector
+                    event = dict(inputs, target=target)
+                    with (self.subTest(operation=operation, selector=selector),
+                          patch.object(Path, 'read_bytes', return_value=json.dumps({'inputs': event}).encode())):
+                        self.assertEqual(cli.authorize(env, event, operation), (HEAD, '19', target))
+                        cli.main(operation, env)
+                        dispatch.assert_called_once_with(operation, env, HEAD, '19',
+                                                         ('b' * 32, selector, RenderBudget(**budget)))
+                        dispatch.reset_mock()
+            read.assert_not_called()
+            publish.assert_not_called()
+            compute.assert_not_called()
+
+    def test_private_dispatch_denials_before_handoff(self):
+        env, inputs, budget = self.private_event()
+        invalid = [{k: v for k, v in inputs.items() if k != missing} for missing in inputs]
+        invalid.extend([dict(inputs, approve_private_render='false'), dict(inputs, bounds_confirmed='false'),
+                        dict(inputs, reviewed_sha='d' * 40), dict(inputs, approve_render='true'),
+                        dict(inputs, extra='unexpected'), dict(inputs, target=None)])
+        packaged = dict(inputs, approve_render='true')
+        del packaged['approve_private_render']
+        invalid.append(packaged)
+        invalid.append({k: v for k, v in packaged.items() if k != 'private_budget'})
+        prefix = 'private:' + 'b' * 32 + ':'
+        invalid.extend(dict(inputs, target=target) for target in (
+            'private:', 'private:../bundle:default', 'private:' + 'a' * 64 + ':default',
+            'private:' + 'b' * 31 + ':default', prefix + 'retry:17', prefix + 'resume:0',
+            prefix + 'resume:01', prefix + 'resume:17:default', prefix + 'pause:' + OLD,
+            prefix + 'default\n', prefix + 'candidate', prefix + 'c' * 63))
+        invalid.extend(dict(inputs, private_budget=json.dumps({k: v for k, v in budget.items() if k != missing}))
+                       for missing in budget)
+        for changes in (dict(total_seconds=901), dict(total_seconds=0), dict(startup_seconds=91),
+                        dict(render_seconds=91), dict(checkpoint_seconds=90), dict(max_cost_micros=50),
+                        dict(rate_micros_per_second=False), dict(render_seconds=1.5), dict(extra=1)):
+            invalid.append(dict(inputs, private_budget=json.dumps(dict(budget, **changes))))
+        invalid.extend(dict(inputs, private_budget=raw) for raw in (
+            None, '', '[]', 'null', '{', budget, ' ' * 513,
+            '{"total_seconds":1,' + inputs['private_budget'][1:]))
+        with (patch.object(subprocess, 'check_output', return_value=HEAD),
+              patch.dict(env, MODAL_TOKEN_ID=MagicMock(), MODAL_TOKEN_SECRET=MagicMock()),
+              patch.object(cli, 'private_dispatch') as dispatch, patch.object(reg, 'read') as read,
+              patch.object(cli.client, 'run') as compute):
+            for operation in ('bind', 'render'):
+                for index, event in enumerate(invalid):
+                    with (self.subTest(operation=operation, case=index),
+                          patch.object(Path, 'read_bytes', return_value=json.dumps({'inputs': event}).encode()),
+                          self.assertRaises(ValueError)):
+                        cli.main(operation, env)
+                for key in ('GITHUB_ACTOR', 'GITHUB_TRIGGERING_ACTOR', 'GITHUB_REPOSITORY',
+                            'GITHUB_EVENT_NAME', 'GITHUB_RUN_ATTEMPT', 'GITHUB_REF', 'GITHUB_SHA'):
+                    with patch.dict(env, {key: '2'}), self.assertRaises(ValueError):
+                        cli.authorize(env, inputs, operation)
+            for key in ('MODAL_ENVIRONMENT', 'MODAL_TOKEN_ID', 'MODAL_TOKEN_SECRET'):
+                with patch.dict(env, {key: ''}), self.assertRaises(ValueError):
+                    cli.authorize(env, inputs, 'render')
+            with self.assertRaises(ValueError):
+                cli.authorize(env, inputs, 'prepare')
+            dispatch.assert_not_called()
+            read.assert_not_called()
+            compute.assert_not_called()
+
+    def test_private_handoff_fails_closed_until_connected(self):
+        env, inputs, _ = self.private_event()
+        with (patch.object(subprocess, 'check_output', return_value=HEAD),
+              patch.object(Path, 'read_bytes', return_value=json.dumps({'inputs': inputs}).encode()),
+              patch.object(reg, 'publish') as publish, patch.object(cli.client, 'run') as compute,
+              self.assertRaisesRegex(ValueError, 'handoff unavailable')):
+            cli.main('bind', env)
+        publish.assert_not_called()
+        compute.assert_not_called()
+
+    def test_packaged_approval_remains_separate(self):
+        env, _, _ = self.private_event()
+        with (patch.object(subprocess, 'check_output', return_value=HEAD),
+              patch.dict(env, MODAL_TOKEN_ID=MagicMock(), MODAL_TOKEN_SECRET=MagicMock())):
+            for operation in ('bind', 'render'):
+                for target in ('default', OLD, 'redux:' + OLD, 'pause:' + OLD, 'resume:17', 'retry:17'):
+                    inputs = dict(reviewed_sha=HEAD, approve_render='true', bounds_confirmed='true', target=target)
+                    self.assertEqual(cli.authorize(env, inputs, operation), (HEAD, '19', target))
+                    with self.assertRaises(ValueError):
+                        cli.authorize(env, dict(inputs, approve_private_render='true'), operation)
+
     def test_owner_approval_and_attempt(self):
         env = dict(GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
                    GITHUB_REPOSITORY=cli.build.REPOSITORY, GITHUB_EVENT_NAME="workflow_dispatch",

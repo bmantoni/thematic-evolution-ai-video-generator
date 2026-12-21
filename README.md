@@ -134,6 +134,12 @@ Use an engine version that supports `resolution`. The renderer keeps the effecti
 
 See [portable storyboard sizing and timing](docs/storyboards.md) for the two experiment sizes and [private render preparation](docs/rendering.md) for the manifest, resource limits and proposed Modal experiment. For a private bundle on Windows, follow [Windows transfers with simulated storage](docs/rendering.md#windows-transfers-with-simulated-storage). Use `Invoke-UploadCheck 'C:\Private\bundle'` after the one-time Docker build and PowerShell function setup. The manifest names all files. Only the longer retrieval and cleanup exercise needs host Python. Upload, retrieval and confirmed cleanup use temporary in-memory stores. The released-engine workflow still uses its packaged inputs.
 
+### Private dispatch with a released engine
+
+Step 12 supports an offline rehearsal of owner-authorized private dispatch. Select an opaque job reference and the default or a specific released engine, confirm explicit time and cost limits, and approve the private render. A resume uses the original release and remaining allowance. Success requires a verified video.
+
+See [private dispatch and hosted handoff](docs/rendering.md#private-dispatch-and-hosted-handoff) for the request format, synthetic tests and remaining integration work. The GitHub workflow still offers packaged renders only. The simulated upload and dispatch stores cannot recover a previous session. Keep media, manifests and credentials out of workflow inputs.
+
 ### Private render validation on Linux CPU
 
 Step 10 adds an offline Python handoff through `tools.private_render.run_private`. In the same session as the simulated upload, supply the storage, selected manifest SHA-256, release registry state, new run ID, release selector, output path and a simulated worker callback. For a fresh job, `default` selects the current compatible release. The CPU stage retrieves the selected snapshot, checks its inventory and revalidates the bundle against the release and resource limits. Missing, changed or incompatible inputs stop before the callback.

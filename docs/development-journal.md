@@ -1,5 +1,13 @@
 # Development journal
 
+## December 21, 2026 · Issue #103 offline private dispatch
+
+The accepted Step 12 milestone 1–4 receipts record successful `sources`, `timing`, `regression` and `editable-tests` checks. Synthetic dispatch tests cover owner authorization, default release pinning through a change of default, explicit release selection, independent resume evidence, lost allowance state and rejection of changed or corrupt selections before worker execution. They also exercise sanitized completion, missing or invalid video and exhaustion without automatic retry.
+
+The existing release entry point can bind and render a private request with injected dependencies. A key limitation emerged at the boundary between jobs. The offline context keeps the upload mapping, pending approval binding, registry, checkpoint evidence and allowance state within one session. Separate hosted runs need durable private state and a trusted worker adapter before an earlier upload can be selected or resumed reliably.
+
+These receipts establish offline behavior only. Protected workflow and environment changes, provider integration, real billing and shutdown checks, private delivery and owner visual review remain outstanding. No live render or spending is implied.
+
 ## December 21, 2026 · Shared limits across render attempts
 
 [Step 11](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/100) extended existing timeout handling after the owner pointed out that packaged jobs already had limits. Resetting those limits on each resume would let one job exceed its allowance. The offline worker now carries usage across attempts and excludes restored frames from generation speed. A decoded video check catches errors that a successful worker exit alone would miss.
