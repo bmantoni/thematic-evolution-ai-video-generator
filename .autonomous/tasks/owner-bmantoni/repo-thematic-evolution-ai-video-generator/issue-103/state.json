@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "29b0e5aa5584a5817a2bc7a994967349faf1ac368e325c7d509b3f8565123261",
+  "checksum": "4531267f9cda1886aed1f3732b751df339efda1a2884de533faf2cd6a5231818",
   "events": [
     {
       "at": "2026-12-21T09:37:44.977744+00:00",
@@ -141,6 +141,31 @@
         "reply": "Try again\r\n\r\nGuidance: Use mocked credential access in tests without embedding credential-like values. Use opaque job references as specified in the approved plan."
       },
       "next": "Recheck authorization before continuing."
+    },
+    {
+      "at": "2026-12-21T10:43:49.714843+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 1,
+        "run": 50782251527,
+        "parent": "1c7c4a807d8b6a4a7a659c04187fe71b7ef4dda3",
+        "outcome": "PASSED",
+        "receipt": "cd8ba3a66f5f4e03411f1f9962bfdc8dab431183ec7d40d999f16092ce1cbd1b",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 17,
+          "counts": {
+            "planning": 5,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 19,
+            "review": 7
+          }
+        },
+        "stage": 1
+      },
+      "next": "Check authorization and budget for milestone 2."
     }
   ],
   "state": {
@@ -159,11 +184,15 @@
       {
         "title": "Accept bounded private selections while preserving packaged renders — Depends on none. Check: Exercise engine_release.authorize and both dispatch branches with synthetic events. Preserve owner, reviewed SHA, main, first attempt and explicit approvals. Reject malformed selections and missing limits before provisioning. Retain the existing packaged dispatch matrix. Risk: The current approval describes four packaged frames. Applying it unchanged to a larger private job could authorize unintended compute. Review: review Scope: tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Evidence: .github/workflows/render-engine.yml, tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
         "criterion": 1,
-        "status": "PLANNED",
+        "status": "VERIFIED",
         "evidence": [
           {
             "action": "fail",
             "detail": "CHECK_ERROR · verification/1-50779315175.json"
+          },
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/1-50782251527.json"
           }
         ]
       },
@@ -211,19 +240,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 11,
-    "activity": "dialogue",
-    "updated": "2026-12-21T10:39:41.123697+00:00",
-    "next": "Recheck authorization before continuing.",
+    "revision": 12,
+    "activity": "verify",
+    "updated": "2026-12-21T10:43:49.714843+00:00",
+    "next": "Check authorization and budget for milestone 2.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 18,
+      "remaining": 17,
       "counts": {
         "planning": 5,
         "steering": 1,
         "replanning": 1,
-        "execution": 18,
+        "execution": 19,
         "review": 7
       }
     },
@@ -235,7 +264,16 @@
       "through": 5,
       "changes": null
     },
-    "handoffs": [],
+    "handoffs": [
+      {
+        "milestone": 1,
+        "run": 50782251527,
+        "parent": "1c7c4a807d8b6a4a7a659c04187fe71b7ef4dda3",
+        "outcome": "PASSED",
+        "receipt": "cd8ba3a66f5f4e03411f1f9962bfdc8dab431183ec7d40d999f16092ce1cbd1b",
+        "stage": 1
+      }
+    ],
     "failures": [
       {
         "milestone": 1,

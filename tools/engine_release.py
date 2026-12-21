@@ -13,6 +13,40 @@ job = client.job
 BUILD_TARGETS = ("candidate", "build")
 
 
+def private_request(inputs):
+    """Decode explicit owner limits without accepting defaults or duplicate keys."""
+    from dataclasses import fields
+    from render_settings import RenderBudget
+
+    reference, selector = registry.private_target(inputs.get('target'))
+    raw = inputs.get('private_budget')
+    if not isinstance(raw, str) or not raw or len(raw) > 512:
+        raise ValueError('Missing or invalid private budget')
+
+    def unique_object(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('Duplicate private budget field')
+        return result
+
+    try:
+        values = json.loads(raw, object_pairs_hook=unique_object)
+        if type(values) is not dict or set(values) != {field.name for field in fields(RenderBudget)}:
+            raise ValueError('Incomplete private budget')
+        budget = RenderBudget(**values)
+        if (budget.total_seconds > 900 or budget.startup_seconds > budget.total_seconds
+                or budget.render_seconds > budget.total_seconds):
+            raise ValueError('Private budget exceeds dispatch limits')
+    except (ValueError, TypeError, RecursionError):
+        raise ValueError('Invalid private render budget') from None
+    return reference, selector, budget
+
+
+def private_dispatch(operation, env, head, run, request):
+    """Keep private selections out of packaged publication and compute."""
+    raise ValueError('Private storage and worker handoff unavailable')
+
+
 def authorize(env, inputs, operation):
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     run = env["GITHUB_RUN_ID"]
@@ -20,12 +54,24 @@ def authorize(env, inputs, operation):
     expected = dict(GITHUB_ACTOR="bmantoni", GITHUB_TRIGGERING_ACTOR="bmantoni",
                     GITHUB_REPOSITORY=build.REPOSITORY, GITHUB_EVENT_NAME="workflow_dispatch",
                     GITHUB_RUN_ATTEMPT="1", GITHUB_REF="refs/heads/main", GITHUB_SHA=head)
-    approval = "approve_render" if operation in ("bind", "render") else "approve_deploy"
-    target = inputs["target"]
+    rendering = operation in ('bind', 'render')
+    if not isinstance(inputs, dict) or not isinstance(inputs.get('target'), str):
+        raise ValueError('Invalid release inputs')
+    target = inputs['target']
+    private = target.startswith('private:')
+    approval = 'approve_render' if rendering else 'approve_deploy'
+    required = dict(reviewed_sha=head, bounds_confirmed='true', target=target)
+    if private:
+        if not rendering:
+            raise ValueError('Private target requires render dispatch')
+        approval = 'approve_private_render'
+        required['private_budget'] = inputs.get('private_budget')
+    required[approval] = 'true'
     if (any(env.get(k) != value for k, value in expected.items())
-            or inputs != {"reviewed_sha": head, approval: "true", "bounds_confirmed": "true",
-                          "target": target} or not target):
-        raise ValueError("Unapproved release operation")
+            or inputs != required or not target):
+        raise ValueError('Unapproved release operation')
+    if private:
+        private_request(inputs)
     if operation in ("build", "rehearse", "render"):
         if (env.get("MODAL_ENVIRONMENT") != job.ENVIRONMENT
                 or not all(env.get(k, "").strip() for k in ("MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET"))):
@@ -108,6 +154,8 @@ def publish(verified, target, head):
 def main(operation, env):
     inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes())["inputs"]
     head, run, target = authorize(env, inputs, operation)
+    if operation in ('bind', 'render') and target.startswith('private:'):
+        return private_dispatch(operation, env, head, run, private_request(inputs))
     temp = Path(env["RUNNER_TEMP"])
     if operation == "prepare":
         emit(env, "prepared", prepare(temp, head, target))

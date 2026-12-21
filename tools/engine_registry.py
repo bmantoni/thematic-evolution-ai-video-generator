@@ -101,6 +101,21 @@ def initial():
     return promote(dict(releases={}, pins={}), BASELINE)
 
 
+def private_target(target):
+    """Parse an opaque job reference and a fresh or resume selector."""
+    if not isinstance(target, str):
+        raise ValueError('Invalid render target')
+    match = re.fullmatch(
+        r'private:([0-9a-f]{32}):(default|[0-9a-f]{64}|resume:[1-9][0-9]{0,19})',
+        target)
+    if match is None:
+        raise ValueError('Invalid private render target')
+    reference, selector = match.groups()
+    if selector.startswith('resume:'):
+        job.job_id(selector.partition(':')[2])
+    return reference, selector
+
+
 def bind(state, run, selection):
     job.job_id(run)
     if run in state["pins"]:
