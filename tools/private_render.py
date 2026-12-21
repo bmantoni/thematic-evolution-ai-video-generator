@@ -82,6 +82,7 @@ class _Allowance:
         self.binding = engine_registry.encode(pin)
         self.budget = budget
         self.used = dict(startup=0, render=0, checkpoint=0)
+        self.performance = None
         self.latest = None
         self.active = False
         self.closed = False
@@ -105,13 +106,64 @@ class _Allowance:
                     remaining_seconds=self.remaining)
 
 
+def _performance(previous, measurements, restored, planned, startup, render, budget):
+    """Build numeric-only offline reports. None means unavailable, never zero."""
+    import math
+
+    def number(name, default=None, *, integer=True):
+        value = measurements.get(name, default)
+        if value is None:
+            return None
+        if type(value) is not int and (integer or type(value) is not float or not math.isfinite(value)):
+            raise ValueError('Invalid worker measurement')
+        if not 0 <= value <= 2**63 - 1:
+            raise ValueError('Invalid worker measurement')
+        return value
+
+    completed = number('completed_frames')
+    if completed is not None and not restored <= completed <= planned:
+        raise ValueError('Invalid completed frame count')
+    frames = None if completed is None else completed - restored
+    generation = number('generation_seconds', render, integer=False)
+    if generation is None or generation > render:
+        raise ValueError('Invalid generation time')
+    peak = number('peak_gpu_memory_bytes')
+    billed = number('billed_cost_micros')
+    elapsed = startup + render + budget.checkpoint_seconds
+
+    def report(startup, generation, elapsed, frames, peak, billed):
+        return dict(
+            source='simulated', startup_seconds=startup, generation_seconds=generation,
+            total_seconds=elapsed, generated_frames=frames,
+            seconds_per_generated_frame=generation / frames if frames else None,
+            peak_gpu_memory_bytes=peak, billed_cost_micros=billed,
+            estimated_cost_micros=elapsed * budget.rate_micros_per_second)
+
+    attempt = report(startup, generation, elapsed, frames, peak, billed)
+    if previous is None:
+        return attempt, attempt.copy()
+
+    def combine(key, operation=sum):
+        values = (previous[key], attempt[key])
+        return None if None in values else operation(values)
+
+    cumulative = report(combine('startup_seconds'), combine('generation_seconds'),
+                        combine('total_seconds'), combine('generated_frames'),
+                        combine('peak_gpu_memory_bytes', max), combine('billed_cost_micros'))
+    return attempt, cumulative
+
+
 def _bounded_worker(storage, updated, run_id, inputs, config, worker):
     """Drive a trusted simulated worker one predeclared interval at a time.
 
     Yield ('startup', seconds) followed by one or more ('render', seconds)
-    intervals. Code after a yield runs only when the interval fits. A return
-    value is the ordinary worker result. Each attempt reserves and charges a
-    fixed checkpoint interval, including failed attempts. No automatic retry.
+    intervals. Code after a yield runs only when the interval fits. Return a
+    dict with completed_frames (including the restored prefix), optionally
+    generation_seconds within render time, peak_gpu_memory_bytes and
+    billed_cost_micros for this attempt. Legacy workers without measurements
+    have unknown frame counts. Only the literal legacy status 'accepted' or
+    the sanitized report is returned. Each attempt charges a fixed checkpoint
+    interval, including failed attempts. No automatic retry.
     """
     from render_settings import RenderBudget
     from tools import engine_registry
@@ -140,6 +192,9 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker):
         config['render_timeout'] = render
         config['allowance'] = ledger.snapshot()
 
+    restored = config.get('checkpoint', {}).get('completed_frames', 0)
+    planned = inputs.plan.generated_frames
+    before = ledger.used.copy()
     completed = False
     iterator = None
     try:
@@ -151,13 +206,21 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker):
             except StopIteration as done:
                 if prior != 'render':
                     raise ValueError('Incomplete simulated worker protocol')
-                result = done.value
+                raw = done.value
+                measurements = raw if type(raw) is dict else {}
+                attempt, cumulative = _performance(
+                    ledger.performance, measurements, restored, planned,
+                    ledger.used['startup'] - before['startup'],
+                    ledger.used['render'] - before['render'], budget)
+                report = dict(attempt=attempt, cumulative=cumulative.copy())
+                result = 'accepted' if type(raw) is str and raw == 'accepted' else report
                 completed = True
                 break
             if type(interval) is not tuple or len(interval) != 2:
                 raise ValueError('Invalid simulated worker interval')
             phase, seconds = interval
-            if (phase not in ('startup', 'render') or type(seconds) is not int or seconds <= 0
+            if (type(phase) is not str or phase not in ('startup', 'render')
+                    or type(seconds) is not int or seconds <= 0
                     or (prior is None and phase != 'startup')
                     or (prior == 'render' and phase != 'render')):
                 raise ValueError('Invalid simulated worker interval')
@@ -177,8 +240,11 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker):
                 ledger.used['checkpoint'] += budget.checkpoint_seconds
                 ledger.active = False
                 ledger.closed = not completed
+                if completed:
+                    ledger.performance = cumulative
                 usage = ledger.snapshot()
     updated['private_usage'] = {**updated.get('private_usage', {}), root: usage}
+    updated['private_performance'] = {**updated.get('private_performance', {}), root: report}
     return updated, result
 
 
@@ -189,9 +255,11 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
     For resume:<run>, supply the original root and trusted source job inventory
     SHA-256 independently of storage. The worker receives (RenderInputs, config)
     and consumes the in-memory payloads, including config['checkpoint'] on resume.
-    Only the updated registry and worker result are returned. Supply a trusted
-    RenderBudget for the interval-based offline simulation. Continuations inherit
-    it automatically. Without a budget the original CPU handoff is unchanged.
+    Supply a trusted RenderBudget for the interval-based offline simulation.
+    Continuations inherit it automatically. The updated registry is private.
+    For bounded work only the second return value is public. The latest report
+    is also stored under private_performance[root]. Without a budget the
+    original CPU handoff is unchanged.
     """
     from render_settings import DEFAULT_LIMITS, RenderLimits
     from tools import engine_registry, private_inputs
@@ -227,7 +295,16 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
 
     # The temporary input directory is gone before the simulated GPU boundary.
     if 'budget' in config['pin']['private']:
-        return _bounded_worker(storage, updated, run_id, inputs, config, worker)
+        try:
+            return _bounded_worker(storage, updated, run_id, inputs, config, worker)
+        except PrivateLimitExceeded:
+            failure = PrivateLimitExceeded('Private render allowance exhausted')
+        except ValueError:
+            failure = ValueError('Invalid private render attempt')
+        except Exception:
+            failure = RuntimeError('Private render worker failed')
+        # Raise outside the handler so worker exceptions cannot escape via context.
+        raise failure
     with storage.outputs._lock:
         if config['pin']['root'] in getattr(storage.outputs, '_private_allowances', {}):
             raise ValueError('Missing private job allowance')

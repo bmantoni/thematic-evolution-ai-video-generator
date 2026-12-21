@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "23619aba8d1dac2b435fb438357b610b60c3e544006bbb26519700ed46d1fb9b",
+  "checksum": "360e41d5eca588243768728b82e4818d7582229bfb0efacf4bb9cca7115e1b7c",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -171,6 +171,31 @@
         "stage": 1
       },
       "next": "Check authorization and budget for milestone 2."
+    },
+    {
+      "at": "2026-12-21T09:15:13.934422+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 2,
+        "run": 50766248031,
+        "parent": "572da738a36e965f8e6cac41737b1c2fc06e7b76",
+        "outcome": "PASSED",
+        "receipt": "27547934c6bf27fc9c67b90d17c619122ca392788938a8288867d3963c2afa1a",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 22,
+          "counts": {
+            "planning": 4,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 15,
+            "review": 7
+          }
+        },
+        "stage": 2
+      },
+      "next": "Check authorization and budget for milestone 3."
     }
   ],
   "state": {
@@ -200,8 +225,13 @@
       {
         "title": "Report measured performance without exposing private content — Depends on 1. Check: Use controlled worker measurements to verify startup, generation, total runtime and generation seconds per newly generated frame. Check cumulative usage, zero new frames, optional peak GPU memory and billed cost. Distinguish simulated, estimated and unavailable values. Check public results for private data. Risk: Counting restored frames would understate generation time per frame. Passing through worker output or exceptions could expose private inputs. Estimated charges could be mistaken for a bill. Review: review Scope: tools/private_render.py, tests/test_private_render.py Evidence: tools/private_render.py, tests/test_private_render.py, docs/rendering.md, docs/project-context.md Questions: none Capabilities: edit, test",
         "criterion": 2,
-        "status": "PLANNED",
-        "evidence": []
+        "status": "VERIFIED",
+        "evidence": [
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/2-50766248031.json"
+          }
+        ]
       },
       {
         "title": "Verify the finished video against the validated plan — Depends on 1, 2. Check: Decode small synthetic videos with FFmpeg and FFprobe. Check every frame’s dimensions and timestamp, decoded count, rational frame rate and duration against the plan. Accept matching output and reject truncation, extra frames, wrong sizing or timing, including uneven cadence. Retain packaged proof checks. Risk: Container metadata can conceal missing frames or uneven playback. Replacing the fixed proof verifier could break packaged renders. Existing outputs must remain untouched. Review: review Scope: tools/private_render.py, tools/verify_proof_video.py, tests/test_private_render.py, tests/test_offline_render.py Evidence: tools/verify_proof_video.py, tests/test_offline_render.py, tests/test_private_render.py, AGENTS.md Questions: none Capabilities: edit, test",
@@ -235,19 +265,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 11,
+    "revision": 12,
     "activity": "verify",
-    "updated": "2026-12-21T09:11:05.877426+00:00",
-    "next": "Check authorization and budget for milestone 2.",
+    "updated": "2026-12-21T09:15:13.934422+00:00",
+    "next": "Check authorization and budget for milestone 3.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 23,
+      "remaining": 22,
       "counts": {
         "planning": 4,
         "steering": 1,
         "replanning": 1,
-        "execution": 14,
+        "execution": 15,
         "review": 7
       }
     },
@@ -278,6 +308,14 @@
         "outcome": "PASSED",
         "receipt": "bfc6491bdd6ce4c360545c58e8902deff194725c938df7297c8b718bef410d0f",
         "stage": 1
+      },
+      {
+        "milestone": 2,
+        "run": 50766248031,
+        "parent": "572da738a36e965f8e6cac41737b1c2fc06e7b76",
+        "outcome": "PASSED",
+        "receipt": "27547934c6bf27fc9c67b90d17c619122ca392788938a8288867d3963c2afa1a",
+        "stage": 2
       }
     ]
   }

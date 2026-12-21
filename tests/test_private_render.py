@@ -326,6 +326,87 @@ class StoredPrivateRender(unittest.TestCase):
             self.resume(run_id='51237', selector='resume:51236')
         self.worker.assert_not_called()
 
+    def test_performance_counts_only_new_frames_and_separates_costs(self):
+        from render_settings import RenderBudget
+
+        def simulate(inputs, config):
+            resumed = config['resume'] is not None
+            yield 'startup', 2 if resumed else 1
+            yield 'render', 2
+            yield 'render', 3
+            return dict(completed_frames=3 if resumed else 1,
+                        generation_seconds=3.5 if resumed else 2,
+                        peak_gpu_memory_bytes=400 if resumed else 500,
+                        billed_cost_micros=11 if resumed else 7,
+                        output='private-board.json', logs=self.board, path=str(self.output))
+
+        self.worker.side_effect = simulate
+        self.prepare_resume(count=1, budget=RenderBudget(10, 20, 40, 200, 3))
+        first = self.state['private_performance'][RUN]
+        self.assertEqual(first['attempt'], first['cumulative'])
+        self.assertEqual(first['attempt']['seconds_per_generated_frame'], 2)
+        state, public = self.resume()
+        self.assertEqual(public, state['private_performance'][RUN])
+        self.assertEqual(public, dict(
+            attempt=dict(source='simulated', startup_seconds=2, generation_seconds=3.5,
+                         total_seconds=8, generated_frames=2, seconds_per_generated_frame=1.75,
+                         peak_gpu_memory_bytes=400, billed_cost_micros=11, estimated_cost_micros=24),
+            cumulative=dict(source='simulated', startup_seconds=3, generation_seconds=5.5,
+                            total_seconds=15, generated_frames=3,
+                            seconds_per_generated_frame=5.5 / 3, peak_gpu_memory_bytes=500,
+                            billed_cost_micros=18, estimated_cost_micros=45)))
+        self.assertNotIn('private', json.dumps(public, allow_nan=False))
+        self.assertEqual(public['cumulative']['total_seconds'], state['private_usage'][RUN]['total_seconds'])
+
+    def test_performance_zero_new_frames_and_partial_measurements(self):
+        from render_settings import RenderBudget
+
+        def simulate(inputs, config):
+            yield 'startup', 1
+            yield 'render', 2
+            if config['resume']:
+                return dict(completed_frames=1, generation_seconds=0,
+                            billed_cost_micros=0, peak_gpu_memory_bytes=100)
+            return dict(completed_frames=1)
+
+        self.worker.side_effect = simulate
+        self.prepare_resume(count=1, budget=RenderBudget(10, 20, 40, 200, 3))
+        first = self.state['private_performance'][RUN]['attempt']
+        self.assertEqual(first['generation_seconds'], 2)
+        self.assertIsNone(first['billed_cost_micros'])
+        self.assertIsNone(first['peak_gpu_memory_bytes'])
+        _, public = self.resume()
+        self.assertEqual(public['attempt']['generated_frames'], 0)
+        self.assertIsNone(public['attempt']['seconds_per_generated_frame'])
+        self.assertEqual(public['attempt']['billed_cost_micros'], 0)
+        self.assertEqual(public['cumulative']['seconds_per_generated_frame'], 2)
+        self.assertEqual(public['cumulative']['estimated_cost_micros'], 24)
+        self.assertIsNone(public['cumulative']['billed_cost_micros'])
+        self.assertIsNone(public['cumulative']['peak_gpu_memory_bytes'])
+
+    def test_public_report_drops_arbitrary_worker_result(self):
+        from render_settings import RenderBudget
+
+        def simulate(inputs, config):
+            yield 'startup', 1
+            yield 'render', 1
+            return 'private-board.json'
+
+        self.worker.side_effect = simulate
+        _, public = client.run_private(self.storage, self.digest, self.state, RUN, 'default',
+                                       self.output, self.worker, budget=RenderBudget(5, 5, 12, 50, 1))
+        self.assertNotIn('private-board', json.dumps(public))
+        self.assertIsNone(public['attempt']['generated_frames'])
+        self.assertIsNone(public['attempt']['seconds_per_generated_frame'])
+
+    def test_invalid_performance_measurements_are_rejected(self):
+        for bad in (dict(completed_frames=0), dict(completed_frames=4),
+                    dict(completed_frames=True), dict(generation_seconds=float('nan')),
+                    dict(generation_seconds=3), dict(peak_gpu_memory_bytes=-1),
+                    dict(billed_cost_micros='private-board.json')):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                client._performance(None, bad, 1, 3, 1, 2, None)
+
     def test_compute_ceiling_truncates_resume_before_frame_completion(self):
         from render_settings import RenderBudget
         self.simulated_worker()
@@ -370,10 +451,12 @@ class StoredPrivateRender(unittest.TestCase):
         def fail(inputs, config):
             yield 'startup', 2
             yield 'render', 1
-            raise RuntimeError('simulated failure')
+            raise RuntimeError('private-board.json')
         self.worker.side_effect = fail
-        with self.assertRaises(RuntimeError):
+        with self.assertRaises(RuntimeError) as failure:
             self.resume()
+        self.assertEqual(str(failure.exception), 'Private render worker failed')
+        self.assertIsNone(failure.exception.__context__)
         with self.assertRaises(ValueError):
             self.resume(run_id='51236')
         self.worker.assert_called_once()
