@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #99
 
-**WAITING_FOR_INPUT** · Revision 7 · 2026-12-21T08:50:44.338953+00:00
+**BLOCKED** · Revision 8 · 2026-12-21T09:02:38.580722+00:00
 
 Branch task/issue-99 · PR 100
 
-Latest activity — ask
+Latest activity — dialogue
 
-Next — Owner review required. No execution or spending authorized.
+Next — Review the latest owner discussion on the draft.
 
-Attention — Review proposed plan from run 50763459278. What should change?
+Attention — Changes requested in comment 7906986869. Fresh approval required.
 
 Autonomy budget — 25 of 50 calls remaining · Planning 4 · Steering 1 · Replanning 0 · Execution 13 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
@@ -116,3 +116,5 @@ Step 11 · Bound private renders, measure performance and verify the finished vi
 </details>
 
 ## Decisions
+
+- Comment 7906986869 · Owner feedback — revise

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "d505e70c8c1f3b2b6ca764e8232218368a090a3b74c0b264928f41fd01bd9b13",
+  "checksum": "a43b5137a8624616d5442ee935cec4b996c4b3442cc5f520b77c179f702820f6",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -81,6 +81,19 @@
         }
       },
       "next": "Owner review required. No execution or spending authorized."
+    },
+    {
+      "at": "2026-12-21T09:02:38.580722+00:00",
+      "action": "dialogue",
+      "data": {
+        "parent": "667aaea49c1d447861fd097a4fa4b1ad8bfbbdce",
+        "comment": 7906986869,
+        "digest": "30a7375b3ee3c1233f170d546df097335d57190d675f24883350196c858e1ed3",
+        "intent": "revise",
+        "answers": [],
+        "reply": null
+      },
+      "next": "Review the latest owner discussion on the draft."
     }
   ],
   "state": {
@@ -94,7 +107,7 @@
       "Report startup, generation, total runtime and seconds per generated frame. Include peak GPU memory and billed cost when available. Distinguish unavailable measurements from estimates. Keep private content out of public results.",
       "Independently decode the resulting video and compare dimensions, frame count, frame rate, timestamps and duration with the validated plan. Demonstrate success and rejection of incomplete or incorrect output using small synthetic videos. Preserve existing packaged renders."
     ],
-    "status": "WAITING_FOR_INPUT",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Stop private renders at the approved job limits — Depends on none. Check: Simulate startup, generation and completion with controlled time and costs. Verify fresh work and multiple continuations share the original limits, restore verified frames and stop before exceeding either allowance. Reject invalid limits, missing usage and changed settings. Assert no retries after failure. Risk: Resetting allowances on resume could exceed the approved spend. Checking only after a worker finishes could allow an entire extra frame beyond the limit. Review: review Scope: tools/private_render.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py Evidence: tools/private_render.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py Questions: none Capabilities: edit, test",
@@ -121,15 +134,23 @@
         "evidence": []
       }
     ],
-    "decisions": [],
-    "processed": [],
-    "pending": "Review proposed plan from run 50763459278. What should change?",
+    "decisions": [
+      {
+        "comment": 7906986869,
+        "question": "Owner feedback",
+        "decision": "revise"
+      }
+    ],
+    "processed": [
+      7906986869
+    ],
+    "pending": "Changes requested in comment 7906986869. Fresh approval required.",
     "suspended": "PLANNING",
     "active": null,
-    "revision": 7,
-    "activity": "ask",
-    "updated": "2026-12-21T08:50:44.338953+00:00",
-    "next": "Owner review required. No execution or spending authorized.",
+    "revision": 8,
+    "activity": "dialogue",
+    "updated": "2026-12-21T09:02:38.580722+00:00",
+    "next": "Review the latest owner discussion on the draft.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -141,6 +162,16 @@
         "execution": 13,
         "review": 7
       }
-    }
+    },
+    "dialogue": [
+      {
+        "parent": "667aaea49c1d447861fd097a4fa4b1ad8bfbbdce",
+        "comment": 7906986869,
+        "digest": "30a7375b3ee3c1233f170d546df097335d57190d675f24883350196c858e1ed3",
+        "intent": "revise",
+        "answers": [],
+        "reply": null
+      }
+    ]
   }
 }
