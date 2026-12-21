@@ -153,7 +153,8 @@ def _performance(previous, measurements, restored, planned, startup, render, bud
     return attempt, cumulative
 
 
-def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_video=None):
+def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_video=None,
+                    *, dispatch=False):
     """Drive a trusted simulated worker one predeclared interval at a time.
 
     Yield ('startup', seconds) followed by one or more ('render', seconds)
@@ -164,6 +165,10 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_v
     have unknown frame counts. Only the literal legacy status 'accepted' or
     the sanitized report is returned. Each attempt charges a fixed checkpoint
     interval, including failed attempts. No automatic retry.
+
+    Dispatch workers write the final video to config['finished_video'] or
+    return a measurement dictionary with status='interrupted' for a checkpoint.
+    A verified final video closes the allowance permanently.
     """
     from render_settings import RenderBudget
     from tools import engine_registry
@@ -172,6 +177,11 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_v
     root = pin['root']
     budget = RenderBudget(**pin['private']['budget'])
     store = storage.outputs
+    if dispatch:
+        finished_video = Path(inputs.output) / run_id / 'finished.mp4'
+        if finished_video.exists() or finished_video.is_symlink():
+            raise ValueError('Private video destination already exists')
+        config['finished_video'] = finished_video
     with store._lock:
         ledgers = vars(store).setdefault('_private_allowances', {})
         ledger = ledgers.get(root)
@@ -196,6 +206,7 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_v
     planned = inputs.plan.generated_frames
     before = ledger.used.copy()
     completed = False
+    verified = False
     iterator = None
     try:
         iterator = iter(worker(inputs, config))
@@ -214,10 +225,27 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_v
                     ledger.used['render'] - before['render'], budget)
                 report = dict(attempt=attempt, cumulative=cumulative.copy())
                 result = 'accepted' if type(raw) is str and raw == 'accepted' else report
-                if finished_video is not None:
+                if dispatch and measurements.get('status') == 'interrupted':
+                    if finished_video.exists() or finished_video.is_symlink():
+                        raise ValueError('Ambiguous private completion')
+                    result = dict(status='interrupted', **report)
+                elif finished_video is not None:
                     from tools.verify_proof_video import verify_video
-                    report['video'] = verify_video(finished_video, inputs.plan)
-                    result = report
+                    if dispatch:
+                        if (measurements.get('status', 'completed') != 'completed'
+                                or measurements.get('completed_frames', planned) != planned
+                                or finished_video.is_symlink()):
+                            raise ValueError('Invalid private completion')
+                    evidence = verify_video(finished_video, inputs.plan)
+                    if dispatch:
+                        if (type(evidence) is not dict or evidence.get('verified') is not True
+                                or type(evidence.get('decoded_frames')) is not int
+                                or evidence['decoded_frames'] != inputs.plan.output_frames):
+                            raise ValueError('Invalid private video evidence')
+                        evidence = dict(verified=True, decoded_frames=inputs.plan.output_frames)
+                    report['video'] = evidence
+                    verified = True
+                    result = dict(status='completed', **report) if dispatch else report
                 completed = True
                 break
             if type(interval) is not tuple or len(interval) != 2:
@@ -243,7 +271,7 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_v
             with store._lock:
                 ledger.used['checkpoint'] += budget.checkpoint_seconds
                 ledger.active = False
-                ledger.closed = not completed
+                ledger.closed = not completed or verified
                 if completed:
                     ledger.performance = cumulative
                 usage = ledger.snapshot()
@@ -254,7 +282,7 @@ def _bounded_worker(storage, updated, run_id, inputs, config, worker, finished_v
 
 def run_private(storage, digest, state, run_id, selector, output, worker, *, limits=None,
                 expected_root=None, checkpoint_sha256=None, budget=None, finished_video=None,
-                preflight_only=False, expected_pin=None):
+                preflight_only=False, expected_pin=None, dispatch=False):
     """Validate a new or resumed stored job on Linux CPU before worker startup.
 
     For resume:<run>, supply the original root and trusted source job inventory
@@ -270,12 +298,16 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
     Omit it for checkpoint-only simulations. Only reports containing a verified
     video entry establish video completion. A preflight-only call returns the
     private pin without starting a worker or consuming an allowance. Pass that
-    pin back as expected_pin to reject changes before execution.
+    pin back as expected_pin to reject changes before execution. Dispatch
+    requires an explicit budget and derives its own per-run video destination.
+    Only an explicit interrupted report permits checkpoint-only dispatch.
     """
-    from render_settings import DEFAULT_LIMITS, RenderLimits
+    from render_settings import DEFAULT_LIMITS, RenderBudget, RenderLimits
     from tools import engine_registry, private_inputs
 
     try:
+        if dispatch and (type(budget) is not RenderBudget or finished_video is not None):
+            raise ValueError('Invalid bounded dispatch')
         if not sys.platform.startswith('linux') or not isinstance(selector, str):
             raise ValueError('Expected a Linux private job')
         action, separator, source = selector.partition(':')
@@ -303,6 +335,8 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
         if separator:
             config['checkpoint'] = _private_checkpoint(
                 storage, config['resume'], checkpoint_sha256, inputs, config['pin'])
+        if dispatch and 'budget' not in config['pin']['private']:
+            raise ValueError('Missing pinned allowance')
         if preflight_only:
             return config['pin']
     except Exception:
@@ -312,7 +346,7 @@ def run_private(storage, digest, state, run_id, selector, output, worker, *, lim
     if 'budget' in config['pin']['private']:
         try:
             return _bounded_worker(storage, updated, run_id, inputs, config, worker,
-                                   finished_video=finished_video)
+                                   finished_video=finished_video, dispatch=dispatch)
         except PrivateLimitExceeded:
             failure = PrivateLimitExceeded('Private render allowance exhausted')
         except ValueError:

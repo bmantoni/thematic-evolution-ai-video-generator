@@ -282,7 +282,7 @@ class StoredPrivateRender(unittest.TestCase):
         self.assertEqual(config['checkpoint']['completed_frames'], 1)
         self.assertEqual(updated['pins']['51236'], self.state['pins'][RUN])
 
-    def simulated_worker(self, startup=1, render=2):
+    def simulated_worker(self, startup=1, render=2, *, interrupted=False):
         def simulate(inputs, config):
             self.assertEqual(inputs.starter_bytes, self.starter)
             self.assertEqual(inputs.storyboard_bytes, self.board)
@@ -292,6 +292,8 @@ class StoredPrivateRender(unittest.TestCase):
             self.events.append(('ready', config['render_timeout']))
             yield 'render', render
             self.events.append(('rendered', render))
+            if interrupted:
+                return dict(status='interrupted', private_path=str(self.output), logs=self.board)
             return 'accepted'
         self.events = []
         self.worker.side_effect = simulate
@@ -299,7 +301,7 @@ class StoredPrivateRender(unittest.TestCase):
     def private_context(self):
         from tools.engine_release import PrivateDispatch
         from render_settings import RenderBudget
-        self.simulated_worker()
+        self.simulated_worker(interrupted=True)
         self.opaque = 'b' * 32
         self.budget = RenderBudget(6, 10, 12, 100, 3)
         return PrivateDispatch(self.storage, self.state, {self.opaque: self.digest},
@@ -316,7 +318,12 @@ class StoredPrivateRender(unittest.TestCase):
         context.state = registry.promote(context.state, registry.BASELINE)
         self.assertNotEqual(context.state['default'], original)
         result = context.dispatch('render', HEAD, RUN, request)
-        self.assertEqual(result, 'accepted')
+        self.assertEqual(result['status'], 'interrupted')
+        self.assertEqual(set(result), {'status', 'attempt', 'cumulative'})
+        self.assertEqual(result['cumulative']['total_seconds'], 4)
+        self.assertEqual(context.state['private_usage'][RUN]['remaining_seconds'], 8)
+        self.assertNotIn(str(self.output), json.dumps(result))
+        self.assertFalse(self.storage.outputs._private_allowances[RUN].closed)
         self.assertEqual(context.state['pins'][RUN]['release'], original)
         self.assertEqual(self.worker.call_args.args[1]['release'], self.release)
         with self.assertRaises(ValueError):
@@ -355,13 +362,119 @@ class StoredPrivateRender(unittest.TestCase):
             context.dispatch('render', HEAD, '51235', request)
         self.worker.assert_not_called()
         context.checkpoints[key] = RUN, self.checkpoint_sha
-        context.dispatch('render', HEAD, '51235', request)
+        receipt = context.dispatch('render', HEAD, '51235', request)
+        self.assertEqual(receipt['status'], 'interrupted')
+        self.assertEqual(receipt['cumulative']['total_seconds'], 8)
+        self.assertEqual(context.state['private_usage'][RUN]['remaining_seconds'], 4)
+        self.assertEqual(context.state['private_usage'][RUN]['cost_micros'], 24)
         self.worker.assert_called_once()
         config = self.worker.call_args.args[1]
         self.assertEqual(config['checkpoint']['completed_frames'], 2)
         self.assertEqual(config['pin'], self.original_config['pin'])
         self.assertNotEqual(config['pin']['release'], context.state['default'])
         self.assertEqual(config['resources']['timeout'], 8)
+
+    def test_dispatch_requires_explicit_budget_even_for_direct_calls(self):
+        context = self.private_context()
+        for budget in (None, {}, 12):
+            with self.subTest(budget=budget), self.assertRaises(ValueError):
+                context.dispatch('bind', HEAD, RUN, (self.opaque, 'default', budget))
+        with self.assertRaises(ValueError):
+            client.run_private(self.storage, self.digest, self.state, RUN, 'default',
+                               self.output, self.worker, dispatch=True)
+        self.assertFalse(context.pending)
+        self.worker.assert_not_called()
+
+    def test_dispatch_verified_completion_is_terminal_and_sanitized(self):
+        context = self.private_context()
+        request = self.opaque, 'default', self.budget
+
+        def finish(inputs, config):
+            yield 'startup', 1
+            yield 'render', 2
+            path = config['finished_video']
+            self.assertEqual(path, self.output / RUN / 'finished.mp4')
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'synthetic simulated video')
+            return dict(status='completed', completed_frames=inputs.plan.generated_frames,
+                        path=str(path), logs=self.board, video={'verified': False})
+
+        def evidence(path, plan):
+            self.assertEqual(path.read_bytes(), b'synthetic simulated video')
+            return dict(verified=True, decoded_frames=plan.output_frames, path=str(path))
+
+        self.worker.side_effect = finish
+        context.dispatch('bind', HEAD, RUN, request)
+        with patch('tools.verify_proof_video.verify_video', side_effect=evidence) as verify:
+            receipt = context.dispatch('render', HEAD, RUN, request)
+        inputs, config = self.worker.call_args.args
+        verify.assert_called_once_with(config['finished_video'], inputs.plan)
+        self.assertEqual(set(receipt), {'status', 'attempt', 'cumulative', 'video'})
+        self.assertEqual(receipt['status'], 'completed')
+        self.assertEqual(receipt['video'], dict(verified=True, decoded_frames=inputs.plan.output_frames))
+        self.assertNotIn(str(self.output), json.dumps(receipt))
+        self.assertTrue(self.storage.outputs._private_allowances[RUN].closed)
+        self.assertEqual(context.state['private_usage'][RUN]['total_seconds'], 4)
+        self.worker.assert_called_once()
+
+    def test_dispatch_missing_video_cannot_succeed_on_worker_acceptance(self):
+        context = self.private_context()
+        self.simulated_worker()
+        request = self.opaque, 'default', self.budget
+        context.dispatch('bind', HEAD, RUN, request)
+        with self.assertRaisesRegex(ValueError, '^Invalid private render attempt$'):
+            context.dispatch('render', HEAD, RUN, request)
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        self.worker.assert_called_once()
+        ledger = self.storage.outputs._private_allowances[RUN]
+        self.assertTrue(ledger.closed)
+        self.assertEqual(ledger.remaining, 8)
+
+    def test_dispatch_invalid_video_closes_allowance_without_retry(self):
+        context = self.private_context()
+        request = self.opaque, 'default', self.budget
+
+        def corrupt(inputs, config):
+            yield 'startup', 1
+            yield 'render', 2
+            path = config['finished_video']
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'not a video')
+            return dict(status='completed', video={'verified': True})
+
+        self.worker.side_effect = corrupt
+        context.dispatch('bind', HEAD, RUN, request)
+        with self.assertRaisesRegex(ValueError, '^Invalid private render attempt$'):
+            context.dispatch('render', HEAD, RUN, request)
+        self.worker.assert_called_once()
+        self.assertTrue(self.storage.outputs._private_allowances[RUN].closed)
+        self.assertNotIn(RUN, context.state['pins'])
+
+    def test_dispatch_rejects_lost_ledger_before_resumed_worker(self):
+        context = self.private_context()
+        self.prepare_resume(budget=self.budget)
+        context.state = self.state
+        context.checkpoints[self.opaque, RUN] = RUN, self.checkpoint_sha
+        request = self.opaque, 'resume:' + RUN, self.budget
+        context.dispatch('bind', HEAD, '51235', request)
+        self.storage.outputs._private_allowances.clear()
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, '51235', request)
+        self.worker.assert_not_called()
+
+    def test_dispatch_exhaustion_closes_attempt_without_retry(self):
+        context = self.private_context()
+        self.simulated_worker(startup=1, render=11, interrupted=True)
+        request = self.opaque, 'default', self.budget
+        context.dispatch('bind', HEAD, RUN, request)
+        with self.assertRaises(client.PrivateLimitExceeded):
+            context.dispatch('render', HEAD, RUN, request)
+        ledger = self.storage.outputs._private_allowances[RUN]
+        self.assertEqual(ledger.remaining, 0)
+        self.assertTrue(ledger.closed)
+        self.assertEqual(self.events, [('ready', 10)])
+        self.worker.assert_called_once()
 
     def test_dispatch_rejects_unknown_changed_or_corrupt_selection_before_worker(self):
         context = self.private_context()

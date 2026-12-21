@@ -61,7 +61,11 @@ class PrivateDispatch:
         self.pending = {}
 
     def dispatch(self, operation, head, run, request):
+        from render_settings import RenderBudget
+
         reference, selector, budget = request
+        if type(budget) is not RenderBudget:
+            raise ValueError('Explicit private render budget required')
         if operation not in ('bind', 'render'):
             raise ValueError('Invalid private operation')
         try:
@@ -77,7 +81,7 @@ class PrivateDispatch:
                 pin = client.run_private(
                     self.storage, digest, self.state, run, selector, self.output,
                     self.worker, budget=budget, expected_root=root,
-                    checkpoint_sha256=inventory, preflight_only=True)
+                    checkpoint_sha256=inventory, preflight_only=True, dispatch=True)
                 self.pending[run] = (identity, pin)
                 return None
             approved, pin = self.pending[run]
@@ -93,7 +97,7 @@ class PrivateDispatch:
         self.state, result = client.run_private(
             self.storage, digest, self.state, run, selected, self.output,
             self.worker, budget=budget, expected_root=root,
-            checkpoint_sha256=inventory, expected_pin=pin)
+            checkpoint_sha256=inventory, expected_pin=pin, dispatch=True)
         return result
 
 
