@@ -1,14 +1,14 @@
 # bmantoni/thematic-evolution-ai-video-generator #103
 
-**IMPLEMENTING** · Revision 16 · 2026-12-21T11:01:20.431393+00:00
+**IMPLEMENTING** · Revision 17 · 2026-12-21T11:05:51.706000+00:00
 
 Branch task/issue-103 · PR 104
 
-Latest activity — dialogue
+Latest activity — verify
 
-Next — Recheck authorization before continuing.
+Next — Check authorization and budget for milestone 5.
 
-Autonomy budget — 14 of 50 calls remaining · Planning 5 · Steering 1 · Replanning 1 · Execution 22 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
+Autonomy budget — 13 of 50 calls remaining · Planning 5 · Steering 1 · Replanning 1 · Execution 23 · Review 7 · Expires 2026-12-29 17:00 UTC (at checkpoint)
 
 ## Milestones
 
@@ -17,7 +17,7 @@ Autonomy budget — 14 of 50 calls remaining · Planning 5 · Steering 1 · Repl
 | 1 | Accept bounded private selections while preserving packaged renders | 1 | VERIFIED | fail — CHECK_ERROR · verification/1-50779315175.json · verify — PASSED · verification/1-50782251527.json |
 | 2 | Start and resume the selected private job | 2 | VERIFIED | verify — PASSED · verification/2-50782251527.json |
 | 3 | Enforce remaining limits and verify finished video | 2 | VERIFIED | verify — PASSED · verification/3-50782251527.json |
-| 4 | Demonstrate the complete dispatch path offline | 3 | PLANNED | fail — CHECK_ERROR · verification/4-50782251527.json |
+| 4 | Demonstrate the complete dispatch path offline | 3 | VERIFIED | fail — CHECK_ERROR · verification/4-50782251527.json · verify — PASSED · verification/4-50785858097.json |
 | 5 | Document the offline dispatch and hosted handoff | 3 | PLANNED |  |
 
 <details><summary>Milestone 1 details</summary>

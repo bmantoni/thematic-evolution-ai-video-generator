@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "9a2bd81ee245b0d692580d9ea33e22bf11765d51431889e378cc9e99a04777e3",
+  "checksum": "398aef5ab8f256c6a4123eb44f40bb3d35aa9953087ed9718582cb782db239b5",
   "events": [
     {
       "at": "2026-12-21T09:37:44.977744+00:00",
@@ -254,6 +254,31 @@
         "reply": "Try again\r\n\r\nGuidance: Follow the existing MagicMock credential pattern in tests/test_engine_releases.py. Do not embed synthetic credential values."
       },
       "next": "Recheck authorization before continuing."
+    },
+    {
+      "at": "2026-12-21T11:05:51.706000+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 4,
+        "run": 50785858097,
+        "parent": "e75c711bdeea4fcfd06235e54b9e48c361dadf10",
+        "outcome": "PASSED",
+        "receipt": "e16d5a56e5e8c97120385ff8c596f3b4c9cee772450dd45db0bbaaf3184cca84",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 13,
+          "counts": {
+            "planning": 5,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 23,
+            "review": 7
+          }
+        },
+        "stage": 4
+      },
+      "next": "Check authorization and budget for milestone 5."
     }
   ],
   "state": {
@@ -309,11 +334,15 @@
       {
         "title": "Demonstrate the complete dispatch path offline — Depends on 3. Check: Drive bind and render with synthetic events, simulated storage and provider calls. Prove denial makes zero worker calls, failure makes one with no retry, and verified resume succeeds. Check logs, summaries and outputs for synthetic private markers. Run existing verification checks within policy limits. Risk: Testing callbacks alone could miss a broken workflow handoff or private information escaping through exceptions. Large video fixtures could exceed the offline suite limits. Review: review Scope: tests/test_engine_releases.py, tests/test_private_render.py, tests/test_private_inputs.py Evidence: tests/test_engine_releases.py, tests/test_private_render.py, tests/test_private_inputs.py, .engineering/verification.json Questions: none Capabilities: edit, test",
         "criterion": 3,
-        "status": "PLANNED",
+        "status": "VERIFIED",
         "evidence": [
           {
             "action": "fail",
             "detail": "CHECK_ERROR · verification/4-50782251527.json"
+          },
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/4-50785858097.json"
           }
         ]
       },
@@ -349,19 +378,19 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 16,
-    "activity": "dialogue",
-    "updated": "2026-12-21T11:01:20.431393+00:00",
-    "next": "Recheck authorization before continuing.",
+    "revision": 17,
+    "activity": "verify",
+    "updated": "2026-12-21T11:05:51.706000+00:00",
+    "next": "Check authorization and budget for milestone 5.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 14,
+      "remaining": 13,
       "counts": {
         "planning": 5,
         "steering": 1,
         "replanning": 1,
-        "execution": 22,
+        "execution": 23,
         "review": 7
       }
     },
@@ -397,6 +426,14 @@
         "outcome": "PASSED",
         "receipt": "e7c2c0a9d06b3cddd492398d247830d06fc53c66201f2cf4b208b2fad8be77ca",
         "stage": 3
+      },
+      {
+        "milestone": 4,
+        "run": 50785858097,
+        "parent": "e75c711bdeea4fcfd06235e54b9e48c361dadf10",
+        "outcome": "PASSED",
+        "receipt": "e16d5a56e5e8c97120385ff8c596f3b4c9cee772450dd45db0bbaaf3184cca84",
+        "stage": 4
       }
     ],
     "failures": [
