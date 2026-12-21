@@ -11,8 +11,8 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 | Goal | Start here |
 | --- | --- |
 | Render your own storyboard on your GPU | [Set up locally](#running-locally) or [run the unified demo](#render-a-unified-storyboard-locally) |
-| Run a packaged preview on a cloud GPU | [Run on Modal](#running-on-cloud-gpus-with-modal) |
-| Check your own files before a future cloud render | [Rehearse a private upload with Docker](docs/modal.md#prepare-your-own-bundle) |
+| Render on a cloud GPU with a released engine | [Run on Modal](#running-on-cloud-gpus-with-modal) |
+| Check a storyboard and images before uploading | [Validate your bundle with Docker](docs/rendering.md) |
 
 [Storyboard settings](#storyboard-basics) describe the creative inputs, including [resolution](#optional-storyboard-resolution), camera movement and Redux references. Choose dimensions in the storyboard when the selected engine supports them.
 
@@ -245,11 +245,12 @@ The automated tests use a deterministic simulated ComfyUI backend to compare int
 
 ## Running on cloud GPUs with Modal
 
-The repository owner can run a four-frame packaged preview on a Modal L40S from GitHub Actions. GitHub starts the job, Modal runs ComfyUI, and the video stays in private storage. You can run a released engine without installing ComfyUI or downloading model weights on your laptop.
+Use Modal to run the video engine on a cloud GPU without installing ComfyUI or downloading model weights to your laptop. For a full video, your storyboard sets the duration, frame rate and resolution. Your starter image guides the first frame, and optional Redux references guide how the scene evolves.
 
-- **First run** — [Configure GitHub and Modal](docs/modal.md#configure-github-and-modal), [provision the weights](docs/modal.md#provision-model-weights) and [deploy an engine](docs/modal.md#deploy-an-engine).
-- **Returning user** — [Run a packaged preview and retrieve the video](docs/modal.md#run-a-packaged-preview).
-- **Your own storyboard** — [Build the local Docker validator and rehearse a bundle upload](docs/modal.md#prepare-your-own-bundle). The rehearsal runs offline. Live submission of custom bundles is still under development.
+[Set up GitHub and Modal](docs/modal.md#configure-github-and-modal), [provision model weights](docs/modal.md#provision-model-weights) and [deploy an engine](docs/modal.md#deploy-an-engine) once. GitHub Actions starts each remote job, Modal runs ComfyUI, and the video stays in private storage.
+
+- **Your own video** — [Prepare and validate your storyboard and images](docs/modal.md#prepare-your-own-bundle). Validation runs locally. [Live submission of custom bundles](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69) is still in development.
+- **Optional setup check** — [Run a packaged preview and download the result](docs/modal.md#run-a-packaged-preview). This example generates four frames on an L40S to confirm that the deployed engine works.
 
 ## Storyboard basics
 

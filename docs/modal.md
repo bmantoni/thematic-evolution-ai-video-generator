@@ -2,9 +2,11 @@
 
 [Back to the README](../README.md) · [Local rendering](../README.md#running-locally) · [Storyboard settings](../README.md#storyboard-basics)
 
-**Already have a released engine?** [Run a packaged preview](#run-a-packaged-preview). You only need GitHub access as the repository owner and access to the private output Volume.
+A remote render uses a released engine on a Modal GPU. The storyboard controls the length and timing of the video. A private bundle keeps the storyboard, starter image and any Redux references together.
 
-**Bringing your own storyboard?** [Prepare your own bundle](#prepare-your-own-bundle). You can test it locally with Docker today. The live workflow currently renders packaged examples only. To generate your own video now, use [the local engine](../README.md#render-a-unified-storyboard-locally).
+- **Preparing your own video?** [Check your bundle with Docker](#prepare-your-own-bundle) before provisioning a GPU. Live custom submission is still in development. You can [render your own storyboard locally](../README.md#render-a-unified-storyboard-locally) today.
+- **Setting up a deployment?** Start with [GitHub and Modal configuration](#configure-github-and-modal), then provision the weights and deploy the engine.
+- **Checking an existing deployment?** The repository owner can [run a packaged preview](#run-a-packaged-preview) and retrieve the video from the private output Volume. This is the live render available through GitHub Actions today.
 
 ## Configure GitHub and Modal
 
