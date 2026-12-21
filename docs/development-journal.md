@@ -1,5 +1,11 @@
 # Development journal
 
+## December 21, 2026 · Shared limits across render attempts
+
+[Step 11](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/100) extended existing timeout handling after the owner pointed out that packaged jobs already had limits. Resetting those limits on each resume would let one job exceed its allowance. The offline worker now carries usage across attempts and excludes restored frames from generation speed. A decoded video check catches errors that a successful worker exit alone would miss.
+
+AE verified the first three milestones with synthetic data. A change to main during the documentation milestone stopped publication, so the documentation returned through the local handoff. Live billing, shutdown and visual quality remain untested.
+
 ## December 20, 2026 · Issue #97 private render CPU handoff
 
 The accepted Step 10 milestone 1 and 2 receipts record successful `sources`, `timing`, `regression` and `editable-tests` checks for stored snapshot validation and checkpoint continuation. The synthetic worker receives validated bytes after temporary staging ends. Continuations bind the original job independently of the current default and require a trusted source inventory digest. The packaged renderer retains its existing checkpoint flow. These offline results establish no hosted execution, GPU performance or visual outcome. Step 11 owns execution limits and video checks.

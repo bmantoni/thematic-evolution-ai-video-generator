@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "a87a281c1a9084938b0bcd3eb9e2bb74647f17d695171b56a4172712660cd5af",
+  "checksum": "5f6100f6ddc85b2c6828b7b340e0593065de53327c7b5e5a28652edaddb697d0",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -259,6 +259,31 @@
         "reply": "/handoff-milestone f45b9c812759e60c3449fa87fcbc7594bae98038 42eb20529a50e9ef38e48c514e6fc2ba4cc09a9e"
       },
       "next": "Recheck authorization before continuing."
+    },
+    {
+      "at": "2026-12-21T09:33:24.553253+00:00",
+      "action": "verify",
+      "data": {
+        "milestone": 4,
+        "run": 50770264213,
+        "parent": "a5f02aba2a80d31f040b87322e6f4f47f04e8507",
+        "outcome": "PASSED",
+        "receipt": "479f10cded6fe457877e8c19c46e917636355c100434739d7401dac0c25a69b1",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 20,
+          "counts": {
+            "planning": 4,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 17,
+            "review": 7
+          }
+        },
+        "stage": 4
+      },
+      "next": "Review the completed draft."
     }
   ],
   "state": {
@@ -272,7 +297,7 @@
       "Report startup, generation, total runtime and seconds per generated frame. Include peak GPU memory and billed cost when available. Distinguish unavailable measurements from estimates. Keep private content out of public results.",
       "Independently decode the resulting video and compare dimensions, frame count, frame rate, timestamps and duration with the validated plan. Demonstrate success and rejection of incomplete or incorrect output using small synthetic videos. Preserve existing packaged renders."
     ],
-    "status": "IMPLEMENTING",
+    "status": "READY_FOR_REVIEW",
     "milestones": [
       {
         "title": "Stop private renders at the approved job limits — Depends on none. Check: Reuse resources, check_server and render_preview timeouts. Simulate configurable startup, render and total sandbox limits plus compute costs. Verify fresh work and multiple resumes consume one pinned allowance, use validated inputs and verified frames, and stop at either limit or failure without retries. Risk: Resetting allowances on resume could exceed approved spend. A subprocess timeout longer than the remaining sandbox allowance could interrupt checkpoint preservation. Preserve packaged defaults. Review: review Scope: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py, tests/test_proof_image.py Evidence: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, tests/test_private_render.py Questions: none Capabilities: edit, test",
@@ -310,11 +335,15 @@
       {
         "title": "Document the bounded render and review process — Depends on 1, 2, 3. Check: Trace a fresh and resumed example through the documented offline interface. Explain trusted limits, cumulative usage, private reporting, video acceptance and later owner-only dispatch. Run sources, timing, regression and editable-tests within the existing offline limits. Record only verified outcomes. Risk: Treating historical estimates as approved limits or simulated measurements as live evidence could lead the owner to authorize an unsuitable render. Review: review Scope: README.md, docs/project-context.md, docs/rendering.md, docs/development-journal.md Evidence: AGENTS.md, README.md, docs/project-context.md, .engineering/verification.json Questions: none Capabilities: edit, test",
         "criterion": 2,
-        "status": "PLANNED",
+        "status": "VERIFIED",
         "evidence": [
           {
             "action": "fail",
             "detail": "CHECK_ERROR · verification/4-50766248031.json"
+          },
+          {
+            "action": "verify",
+            "detail": "PASSED · verification/4-50770264213.json"
           }
         ]
       }
@@ -344,10 +373,10 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 15,
-    "activity": "dialogue",
-    "updated": "2026-12-21T09:29:50.407912+00:00",
-    "next": "Recheck authorization before continuing.",
+    "revision": 16,
+    "activity": "verify",
+    "updated": "2026-12-21T09:33:24.553253+00:00",
+    "next": "Review the completed draft.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -411,6 +440,14 @@
         "outcome": "PASSED",
         "receipt": "997f6b97c931c3027bb94963569a2e913d0ce4766db26c7149898d817c64e7c1",
         "stage": 3
+      },
+      {
+        "milestone": 4,
+        "run": 50770264213,
+        "parent": "a5f02aba2a80d31f040b87322e6f4f47f04e8507",
+        "outcome": "PASSED",
+        "receipt": "479f10cded6fe457877e8c19c46e917636355c100434739d7401dac0c25a69b1",
+        "stage": 4
       }
     ],
     "failures": [
