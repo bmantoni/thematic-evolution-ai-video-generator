@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "7cea5a0b1a81c0ba95304122ec38e8e738452d42839dcd4b07538e2d4721f2c4",
+  "checksum": "5528851e2c8c304ad0f002d56f7f7de2a3a86566f8630f0dc76d4690f025ee0f",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -221,6 +221,31 @@
         "stage": 3
       },
       "next": "Check authorization and budget for milestone 4."
+    },
+    {
+      "at": "2026-12-21T09:25:39.382464+00:00",
+      "action": "fail",
+      "data": {
+        "milestone": 4,
+        "run": 50766248031,
+        "parent": "7027e0b636969168ca5f00427cb1fb00e6e125b6",
+        "outcome": "CHECK_ERROR",
+        "receipt": "fdb308369540ac5429048d0f9310ad9f702261fac64c6a4bf3ea84d67a6550a3",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 20,
+          "counts": {
+            "planning": 4,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 17,
+            "review": 7
+          }
+        },
+        "stage": 4
+      },
+      "next": "Inspect the failure receipt. No automatic retry."
     }
   ],
   "state": {
@@ -234,7 +259,7 @@
       "Report startup, generation, total runtime and seconds per generated frame. Include peak GPU memory and billed cost when available. Distinguish unavailable measurements from estimates. Keep private content out of public results.",
       "Independently decode the resulting video and compare dimensions, frame count, frame rate, timestamps and duration with the validated plan. Demonstrate success and rejection of incomplete or incorrect output using small synthetic videos. Preserve existing packaged renders."
     ],
-    "status": "IMPLEMENTING",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Stop private renders at the approved job limits — Depends on none. Check: Reuse resources, check_server and render_preview timeouts. Simulate configurable startup, render and total sandbox limits plus compute costs. Verify fresh work and multiple resumes consume one pinned allowance, use validated inputs and verified frames, and stop at either limit or failure without retries. Risk: Resetting allowances on resume could exceed approved spend. A subprocess timeout longer than the remaining sandbox allowance could interrupt checkpoint preservation. Preserve packaged defaults. Review: review Scope: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py, tests/test_proof_image.py Evidence: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, tests/test_private_render.py Questions: none Capabilities: edit, test",
@@ -273,7 +298,12 @@
         "title": "Document the bounded render and review process — Depends on 1, 2, 3. Check: Trace a fresh and resumed example through the documented offline interface. Explain trusted limits, cumulative usage, private reporting, video acceptance and later owner-only dispatch. Run sources, timing, regression and editable-tests within the existing offline limits. Record only verified outcomes. Risk: Treating historical estimates as approved limits or simulated measurements as live evidence could lead the owner to authorize an unsuitable render. Review: review Scope: README.md, docs/project-context.md, docs/rendering.md, docs/development-journal.md Evidence: AGENTS.md, README.md, docs/project-context.md, .engineering/verification.json Questions: none Capabilities: edit, test",
         "criterion": 2,
         "status": "PLANNED",
-        "evidence": []
+        "evidence": [
+          {
+            "action": "fail",
+            "detail": "CHECK_ERROR · verification/4-50766248031.json"
+          }
+        ]
       }
     ],
     "decisions": [
@@ -292,22 +322,22 @@
       7906986869,
       7907069795
     ],
-    "pending": null,
-    "suspended": null,
+    "pending": "Inspect verification failure. No retry.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 13,
-    "activity": "verify",
-    "updated": "2026-12-21T09:19:48.949740+00:00",
-    "next": "Check authorization and budget for milestone 4.",
+    "revision": 14,
+    "activity": "fail",
+    "updated": "2026-12-21T09:25:39.382464+00:00",
+    "next": "Inspect the failure receipt. No automatic retry.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 21,
+      "remaining": 20,
       "counts": {
         "planning": 4,
         "steering": 1,
         "replanning": 1,
-        "execution": 16,
+        "execution": 17,
         "review": 7
       }
     },
@@ -354,6 +384,14 @@
         "outcome": "PASSED",
         "receipt": "997f6b97c931c3027bb94963569a2e913d0ce4766db26c7149898d817c64e7c1",
         "stage": 3
+      },
+      {
+        "milestone": 4,
+        "run": 50766248031,
+        "parent": "7027e0b636969168ca5f00427cb1fb00e6e125b6",
+        "outcome": "CHECK_ERROR",
+        "receipt": "fdb308369540ac5429048d0f9310ad9f702261fac64c6a4bf3ea84d67a6550a3",
+        "stage": 4
       }
     ]
   }
