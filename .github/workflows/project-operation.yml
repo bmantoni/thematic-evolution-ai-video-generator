@@ -47,7 +47,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bmantoni/autonomous-engineering
-          ref: 08657c6d68715fb726fd7f9dd24a6c4eb6c43900
+          ref: 1d61065de997e1139e9c2fa44fcfda0e461b7700
           path: controller
       - id: start
         working-directory: controller
@@ -70,7 +70,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bmantoni/autonomous-engineering
-          ref: 08657c6d68715fb726fd7f9dd24a6c4eb6c43900
+          ref: 1d61065de997e1139e9c2fa44fcfda0e461b7700
           path: controller
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -180,7 +180,7 @@ jobs:
         with:
           persist-credentials: false
           repository: bmantoni/autonomous-engineering
-          ref: 08657c6d68715fb726fd7f9dd24a6c4eb6c43900
+          ref: 1d61065de997e1139e9c2fa44fcfda0e461b7700
           path: controller
       - working-directory: controller
         env:
