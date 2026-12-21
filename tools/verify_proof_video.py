@@ -1,10 +1,71 @@
 """Validate the retrieved private preview without Modal credentials."""
+from fractions import Fraction
 import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+
+
+def verify_video(video, plan):
+    """Read a finished local video against a validated RenderPlan without modifying it.
+
+    Presentation timestamps and stream duration are integer ticks. Compare them
+    as fractions so rounded decimal metadata cannot hide a cadence error.
+    Only a content-free result crosses the private verification boundary.
+    """
+    try:
+        path = Path(video).resolve(strict=True)
+        if not path.is_file():
+            raise ValueError('Expected a regular video file')
+        count = plan.output_frames
+        rate = Fraction(plan.output_fps)
+        duration = Fraction(count, 1) / rate
+        size = (plan.width, plan.height)
+        if count < 1 or rate <= 0 or float(duration) != plan.duration_seconds:
+            raise ValueError('Inconsistent render plan')
+        probe = subprocess.run([
+            'ffprobe', '-v', 'error', '-protocol_whitelist', 'file',
+            '-select_streams', 'v', '-show_frames', '-show_streams',
+            '-show_entries',
+            'stream=width,height,avg_frame_rate,time_base,duration_ts,start_pts,nb_frames:'
+            'frame=width,height,pts', '-of', 'json', str(path)],
+            capture_output=True, check=True, timeout=120)
+        if probe.stderr:
+            raise ValueError('Decoder reported an error')
+        data = json.loads(probe.stdout)
+        stream, = data['streams']
+        frames = data['frames']
+        tick = Fraction(stream['time_base'])
+        if (tick <= 0 or (stream['width'], stream['height']) != size
+                or Fraction(stream['avg_frame_rate']) != rate
+                or int(stream['start_pts']) != 0
+                or int(stream['duration_ts']) * tick != duration
+                or int(stream.get('nb_frames', count)) != count
+                or len(frames) != count):
+            raise ValueError('Incorrect video stream')
+        for index, frame in enumerate(frames):
+            if ((frame['width'], frame['height']) != size
+                    or frame['pts'] * tick != Fraction(index, 1) / rate):
+                raise ValueError('Incorrect decoded frame')
+
+        # Independently decode with fatal errors and no frame duplication or
+        # dropping. One RGB pixel per frame keeps the captured output small.
+        decoded = subprocess.run([
+            'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-protocol_whitelist', 'file',
+            '-i', str(path), '-map', '0:v:0', '-vf', 'scale=1:1',
+            '-fps_mode', 'passthrough', '-frames:v', str(count + 1),
+            '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'],
+            capture_output=True, check=True, timeout=120)
+        if decoded.stderr or len(decoded.stdout) != count * 3:
+            raise ValueError('Incorrect decoded frame count')
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError,
+            ArithmeticError, RuntimeError):
+        pass
+    else:
+        return {'verified': True, 'decoded_frames': count}
+    raise ValueError('Private video verification failed')
 
 
 def decode(video, *, benchmark=False):

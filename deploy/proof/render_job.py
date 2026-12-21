@@ -446,7 +446,18 @@ def pausing():
     return bool(SELECTION and SELECTION.get("pause"))
 
 
-def render_preview(directory=None):
+def phase_timeout(phase, remaining=None, *, sandbox=None, reserve=0):
+    """Bound a phase by its allowance and the remaining sandbox lifetime."""
+    defaults = {'startup': STARTUP, 'render': RENDER}
+    seconds = defaults[phase] if remaining is None else remaining
+    if sandbox is not None:
+        seconds = min(seconds, sandbox - reserve)
+    if seconds <= 0:
+        raise TimeoutError('Render allowance exhausted')
+    return seconds
+
+
+def render_preview(directory=None, *, render_seconds=None, sandbox_deadline=None, reserve=0):
     # The renderer needs local hard links. Copy only sealed checkpoints to the Volume.
     output = Path("/work/proof")
     resume = SELECTION and SELECTION["resume"]
@@ -462,7 +473,10 @@ def render_preview(directory=None):
         subprocess.run([sys.executable, *command, "--storyboard", storyboard(),
                         "--output", str(output), "--server", f"http://{HOST}:{PORT}",
                         *(["--resume"] if resume else [])],
-                       cwd=PROOF, timeout=RENDER, check=True,
+                       cwd=PROOF, timeout=phase_timeout(
+                           'render', render_seconds,
+                           sandbox=None if sandbox_deadline is None else sandbox_deadline - time.monotonic(),
+                           reserve=reserve), check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     except subprocess.TimeoutExpired as error:
         raise Failure(49) from error
@@ -471,7 +485,9 @@ def render_preview(directory=None):
     finally:
         if SELECTION and (output / "checkpoint.json").is_file():
             checkpoint_copy(output, directory / "checkpoint", SELECTION["pin"], restore=False)
-            subprocess.run(["sync", str(OUTPUT_ROOT)], check=True, timeout=30)
+            sync_timeout = 30 if sandbox_deadline is None else phase_timeout(
+                'render', 30, sandbox=sandbox_deadline - time.monotonic())
+            subprocess.run(["sync", str(OUTPUT_ROOT)], check=True, timeout=sync_timeout)
     if storyboard() == REDUX_BOARD:
         report = output / "redux.json"
         if report.is_symlink() or not report.is_file() or report.stat().st_size > 4096:
@@ -508,8 +524,21 @@ def write_new(directory, name, data):
         stream.write(data)
 
 
-def check_server(graph, *, gpu=False, timing=None, directory=None):
-    deadline = time.monotonic() + STARTUP
+def check_server(graph, *, gpu=False, timing=None, directory=None, startup_seconds=None,
+                 render_seconds=None, sandbox_deadline=None, reserve=0):
+    started = time.monotonic()
+    deadline = started + phase_timeout(
+        'startup', startup_seconds,
+        sandbox=None if sandbox_deadline is None else sandbox_deadline - started, reserve=reserve)
+    bounded = sandbox_deadline is not None or startup_seconds is not None
+
+    def readiness_timeout(seconds):
+        if not bounded:
+            return seconds
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise Failure(44)
+        return min(seconds, remaining)
     opener = build_opener(ProxyHandler({}))
     command = [sys.executable, "main.py", *([] if gpu else ["--cpu"]), "--listen", HOST, "--port", str(PORT),
                "--base-directory", "/work", "--disable-auto-launch", "--disable-all-custom-nodes",
@@ -525,27 +554,30 @@ def check_server(graph, *, gpu=False, timing=None, directory=None):
             if server.poll() is not None:
                 raise Failure(43)
             try:
-                with opener.open(f"http://{HOST}:{PORT}/object_info", timeout=5) as response:
+                with opener.open(f"http://{HOST}:{PORT}/object_info", timeout=readiness_timeout(5)) as response:
                     info = json.load(response)
             except (URLError, TimeoutError):
-                time.sleep(1)
+                time.sleep(readiness_timeout(1))
                 continue
             if time.monotonic() >= deadline:
                 raise Failure(44)
             check_nodes(graph, info)
             if gpu:
-                with opener.open(f"http://{HOST}:{PORT}/system_stats", timeout=5) as response:
+                with opener.open(f"http://{HOST}:{PORT}/system_stats", timeout=readiness_timeout(5)) as response:
                     devices = json.load(response)["devices"]
                 if not devices or devices[0]["type"] != "cuda":
                     raise Failure(48)
                 if time.monotonic() >= deadline:
                     raise Failure(44)
                 if timing is not None:
-                    timing["comfy"] = round(time.monotonic() - (deadline - STARTUP), 6)
+                    timing["comfy"] = round(time.monotonic() - started, 6)
                     output = Path("/work/proof")
                     timing.update(timed_render(PROOF, output, PORT))
                     return collect_preview(output, 20)
-                return render_preview(directory)
+                if render_seconds is None and sandbox_deadline is None:
+                    return render_preview(directory)
+                return render_preview(directory, render_seconds=render_seconds,
+                                      sandbox_deadline=sandbox_deadline, reserve=reserve)
             return
         raise Failure(44)
     finally:

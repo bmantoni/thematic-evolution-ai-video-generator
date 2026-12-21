@@ -140,7 +140,9 @@ Step 10 adds an offline Python handoff through `tools.private_render.run_private
 
 For `resume:<source-run>`, supply the original job ID as `expected_root` and the source job’s trusted output inventory SHA-256 as `checkpoint_sha256`. Keep both in independent job metadata. Resume uses the original settings, limits, engine and model pins even after the default changes. A mismatched checkpoint or invalid frame sequence stops before worker startup.
 
-The callback receives validated input bytes and job configuration. The function returns the updated registry and callback result. Keep payloads and checkpoint contents out of public logs. This simulation does not dispatch a hosted job or allocate a GPU. See the [Step 11 handoff](docs/project-context.md#private-render-worker-handoff) for the worker contract.
+The callback receives validated input bytes and job configuration. The function returns the updated registry and callback result. Keep payloads and checkpoint contents out of public logs. This simulation does not dispatch a hosted job or allocate a GPU. See the [private worker handoff](docs/project-context.md#private-render-worker-handoff) for the worker contract.
+
+For a [bounded offline render](docs/rendering.md#bounded-private-render-rehearsal), supply a `RenderBudget` and a simulated worker. Resumes share the original allowance. Supply `finished_video` to check the actual video against the validated plan before accepting it.
 
 The demo enables adaptive denoise and RIFE interpolation. It writes generated frames and `unified_music_demo/interpolated_24fps.mp4`. Use a new output directory for another render, or pass `--skip-interpolation` to generate without RIFE.
 

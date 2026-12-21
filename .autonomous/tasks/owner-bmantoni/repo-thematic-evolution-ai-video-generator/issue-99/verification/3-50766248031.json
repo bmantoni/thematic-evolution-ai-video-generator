@@ -1,0 +1,64 @@
+{
+  "report": {
+    "outcome": "PASSED",
+    "request": "34e21ca690941c989a1e52e772ad64c646a12f742614b6c461d4ed7c828c9ce9",
+    "policy": "62bb45ad4b15719115eb0cc07a83ef44fd9c120f85fb77fb4b7822d05c776c1e",
+    "handoff": "0f9411742aa0d730d097838348545865d95bfe5eb090bd077f18af877249b05a",
+    "files": {
+      "tools/verify_proof_video.py": "995fbbffa99d211559c9b05a6d30d291e779a459841baf2243d72f6009e2d443",
+      "tools/private_render.py": "628ed466911c3f1e35d3ca6e73f3e533f3d5cfd2a08ce12ba6fa17e9e6a3baf1",
+      "tests/test_offline_render.py": "759a4eda3726484a8ad4e90ca41c099827ee4a13384f0efad7b506e89bb9614d",
+      "tests/test_private_render.py": "2565aa5cf3b6cea858b998adc2837e9e843609fc4d89dd0f1a1cdbd5401a829f"
+    },
+    "blocked": false,
+    "blockers": [],
+    "image": "python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217",
+    "checks": [
+      {
+        "name": "sources",
+        "status": "passed"
+      },
+      {
+        "name": "timing",
+        "status": "passed"
+      },
+      {
+        "name": "regression",
+        "status": "passed"
+      },
+      {
+        "name": "editable-tests",
+        "status": "passed"
+      }
+    ]
+  },
+  "scope": {
+    "pr": 100,
+    "proposal": "9c7525c321208ef6978d500edd02b3b8b8f11a18",
+    "comment": 7907069795,
+    "through": 4,
+    "milestone": 3,
+    "stage": 3,
+    "issue": 99,
+    "head": "9a359ce1fa4df8e2a17b58bf66df939a3f5246b1",
+    "purpose": "execution",
+    "run": 50766248031,
+    "attempt": 1,
+    "limit": 50,
+    "expires": 1798563600
+  },
+  "ledger": "216422331a0199ba58abacae61f0ff65107ebad5",
+  "policy_revision": "826f63f573dbabc41619579eb83dee3df7026a40",
+  "usage": {
+    "expires": 1798563600,
+    "limit": 50,
+    "remaining": 21,
+    "counts": {
+      "planning": 4,
+      "steering": 1,
+      "replanning": 1,
+      "execution": 16,
+      "review": 7
+    }
+  }
+}

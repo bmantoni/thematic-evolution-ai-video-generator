@@ -1,0 +1,117 @@
+{
+  "milestones": [
+    {
+      "operation": "",
+      "title": "Stop private renders at the approved job limits",
+      "criterion": 1,
+      "depends_on": [],
+      "verification": "Reuse resources, check_server and render_preview timeouts. Simulate configurable startup, render and total sandbox limits plus compute costs. Verify fresh work and multiple resumes consume one pinned allowance, use validated inputs and verified frames, and stop at either limit or failure without retries.",
+      "risk": "Resetting allowances on resume could exceed approved spend. A subprocess timeout longer than the remaining sandbox allowance could interrupt checkpoint preservation. Preserve packaged defaults.",
+      "approval": "review",
+      "scope": [
+        "tools/private_render.py",
+        "deploy/proof/render_job.py",
+        "tools/engine_registry.py",
+        "render_settings.py",
+        "tests/test_private_render.py",
+        "tests/test_proof_image.py"
+      ],
+      "evidence": [
+        "tools/private_render.py",
+        "deploy/proof/render_job.py",
+        "tools/engine_registry.py",
+        "tests/test_private_render.py"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Report measured performance without exposing private content",
+      "criterion": 2,
+      "depends_on": [
+        1
+      ],
+      "verification": "Use controlled worker measurements to verify startup, generation, total runtime and generation seconds per newly generated frame. Check cumulative usage, zero new frames, optional peak GPU memory and billed cost. Distinguish simulated, estimated and unavailable values. Check public results for private data.",
+      "risk": "Counting restored frames would understate generation time per frame. Passing through worker output or exceptions could expose private inputs. Estimated charges could be mistaken for a bill.",
+      "approval": "review",
+      "scope": [
+        "tools/private_render.py",
+        "tests/test_private_render.py"
+      ],
+      "evidence": [
+        "tools/private_render.py",
+        "tests/test_private_render.py",
+        "docs/rendering.md",
+        "docs/project-context.md"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Verify the finished video against the validated plan",
+      "criterion": 3,
+      "depends_on": [
+        1,
+        2
+      ],
+      "verification": "Decode small synthetic videos with FFmpeg and FFprobe. Check every frame\u2019s dimensions and timestamp, decoded count, rational frame rate and duration against the plan. Accept matching output and reject truncation, extra frames, wrong sizing or timing, including uneven cadence. Retain packaged proof checks.",
+      "risk": "Container metadata can conceal missing frames or uneven playback. Replacing the fixed proof verifier could break packaged renders. Existing outputs must remain untouched.",
+      "approval": "review",
+      "scope": [
+        "tools/private_render.py",
+        "tools/verify_proof_video.py",
+        "tests/test_private_render.py",
+        "tests/test_offline_render.py"
+      ],
+      "evidence": [
+        "tools/verify_proof_video.py",
+        "tests/test_offline_render.py",
+        "tests/test_private_render.py",
+        "AGENTS.md"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    },
+    {
+      "operation": "",
+      "title": "Document the bounded render and review process",
+      "criterion": 2,
+      "depends_on": [
+        1,
+        2,
+        3
+      ],
+      "verification": "Trace a fresh and resumed example through the documented offline interface. Explain trusted limits, cumulative usage, private reporting, video acceptance and later owner-only dispatch. Run sources, timing, regression and editable-tests within the existing offline limits. Record only verified outcomes.",
+      "risk": "Treating historical estimates as approved limits or simulated measurements as live evidence could lead the owner to authorize an unsuitable render.",
+      "approval": "review",
+      "scope": [
+        "README.md",
+        "docs/project-context.md",
+        "docs/rendering.md",
+        "docs/development-journal.md"
+      ],
+      "evidence": [
+        "AGENTS.md",
+        "README.md",
+        "docs/project-context.md",
+        ".engineering/verification.json"
+      ],
+      "questions": [],
+      "capabilities": [
+        "edit",
+        "test"
+      ]
+    }
+  ]
+}

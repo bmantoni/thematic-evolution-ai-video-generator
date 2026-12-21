@@ -33,3 +33,26 @@ class RenderLimits:
 
 
 DEFAULT_LIMITS = RenderLimits()
+
+
+@dataclass(frozen=True)
+class RenderBudget:
+    """Approved simulated job limits. All phases share one compute rate."""
+    startup_seconds: int
+    render_seconds: int
+    total_seconds: int
+    max_cost_micros: int
+    rate_micros_per_second: int
+    checkpoint_seconds: int = 1
+
+    def __post_init__(self):
+        for field in fields(self):
+            value = getattr(self, field.name)
+            if type(value) is not int or value <= 0:
+                raise ValueError(f'{field.name} must be a positive integer')
+        if self.sandbox_seconds <= self.checkpoint_seconds:
+            raise ValueError('Insufficient allowance for work and checkpoint preservation')
+
+    @property
+    def sandbox_seconds(self):
+        return min(self.total_seconds, self.max_cost_micros // self.rate_micros_per_second)
