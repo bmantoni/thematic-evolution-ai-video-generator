@@ -262,6 +262,29 @@ Private preflight accepts fractional `generation_fps` values whose reduced decim
 
 All limits apply simultaneously. At 4 generated FPS and 24 output FPS, 30 seconds already reaches both frame caps. A 31-second board at those rates is rejected. Native 1536 × 864 reaches the pixel ceiling exactly. Storyboards cannot raise the policy. Unsupported settings, arbitrary workflow graphs, custom interpolation model names, external file references and executable bundle contents are outside this interface. Local renderer options are not automatically valid private storyboard fields.
 
+## Bounded private render rehearsal
+
+On Linux, pass a trusted `RenderBudget` to `tools.private_render.run_private` to simulate a job with time and cost limits. Without a budget, a new job exercises CPU preflight alone. The simulation reuses the packaged timeout logic and leaves the packaged defaults intact. It does not allocate a GPU or measure a provider bill.
+
+### Follow a job through a resume
+
+The [offline tests](../tests/test_private_render.py) provide working examples with synthetic storage and workers. In a Linux checkout with the test dependencies, FFmpeg and FFprobe, run:
+
+```sh
+python -B -m unittest discover -s tests -p test_private_render.py
+```
+
+1. **Start.** In `test_pinned_allowance_spans_fresh_and_two_verified_resumes`, the owner supplies `RenderBudget(6, 10, 12, 100, 3)`. This allows six startup seconds, ten render seconds and twelve total seconds, with a cost ceiling of 100 micro-units at three per second. The effective sandbox limit is the smaller of total seconds and the whole seconds the cost ceiling buys.
+2. **Charge the attempt.** The worker yields `('startup', 1)` and `('render', 2)` before doing the corresponding work. Each attempt also reserves and charges one checkpoint second by default. Four seconds and 12 micro-units have been used. Keep the returned registry private and retain the same simulated storage.
+3. **Resume.** Use a new run ID, `resume:<latest-run>`, the original `expected_root` and a trusted `checkpoint_sha256`. The worker receives the validated bytes and verified checkpoint prefix. Continue at the first unfinished frame. The original budget carries forward with eight total seconds left. A second identical attempt leaves four. The in-memory ledger prevents reuse of a stale allowance within the session. An overrun or worker failure closes the job without automatic retry.
+4. **Finish.** For a completed render, pass a trusted local path as `finished_video`. Omit it for checkpoint-only work. FFprobe checks dimensions, frame count, rate, duration and every frame timestamp against the plan. FFmpeg separately decodes and counts frames. Only a successful report with a `video` entry establishes video completion. Visual acceptance still belongs to the owner.
+
+### Read the report
+
+A measured worker returns `completed_frames` including restored frames, plus optional `generation_seconds`, `peak_gpu_memory_bytes` and `billed_cost_micros`. Generation time defaults to the render interval. The sanitized report separates `attempt` and `cumulative` values. Seconds per generated frame excludes restored frames and is unavailable when no new frames were generated. Missing measurements are `None`. Estimated cost uses elapsed time and the configured rate. Keep the registry, payloads, filenames and checkpoint contents private.
+
+Future owner-only dispatch must persist trusted usage across processes, supply approved limits and pricing, enforce real timeouts including shutdown and reconcile provider measurements. The offline worker declares its own intervals, so this rehearsal cannot establish live spending enforcement.
+
 ## Proposed Modal delivery and retention
 
 A dedicated private input Volume would let the owner upload data from a laptop without rebuilding or publishing the engine. Use a separate private output Volume to prevent rendered files from entering the verified input inventory. Before adoption, confirm that workspace membership and Volume permissions restrict access to the owner. Keep authentication in the owner's local Modal configuration and protected execution environment.
