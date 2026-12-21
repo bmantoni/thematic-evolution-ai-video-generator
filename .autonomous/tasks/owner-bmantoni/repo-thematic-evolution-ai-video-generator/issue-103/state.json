@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "e1f737bdfeacbbd0170361d1fef8a2144008f620be2539715e1a0b75d83d6b09",
+  "checksum": "b09535efc8d8e534560420c5b037e1840dcb1bf2bc4816d91f88a93ec399a213",
   "events": [
     {
       "at": "2026-12-21T09:37:44.977744+00:00",
@@ -216,6 +216,31 @@
         "stage": 3
       },
       "next": "Check authorization and budget for milestone 4."
+    },
+    {
+      "at": "2026-12-21T10:56:26.040076+00:00",
+      "action": "fail",
+      "data": {
+        "milestone": 4,
+        "run": 50782251527,
+        "parent": "983bb673573353c71a97e6cc6d550ea00c4e7367",
+        "outcome": "CHECK_ERROR",
+        "receipt": "0e9db8cea9b15382e46be0b47a53af26ffd5d94bbb46089cadc4b4c6441e4b1d",
+        "usage": {
+          "expires": 1798563600,
+          "limit": 50,
+          "remaining": 14,
+          "counts": {
+            "planning": 5,
+            "steering": 1,
+            "replanning": 1,
+            "execution": 22,
+            "review": 7
+          }
+        },
+        "stage": 4
+      },
+      "next": "Inspect the failure receipt. No automatic retry."
     }
   ],
   "state": {
@@ -229,7 +254,7 @@
       "Connect a fresh request and a resume to the validated private job, original release and remaining allowance. Require verified video completion for success. Keep private data out of public workflow inputs, logs and receipts.",
       "Demonstrate the dispatch path offline using synthetic inputs and simulated provider calls, including denial and failure without automatic retries. Clearly identify what still needs live validation."
     ],
-    "status": "IMPLEMENTING",
+    "status": "BLOCKED",
     "milestones": [
       {
         "title": "Accept bounded private selections while preserving packaged renders — Depends on none. Check: Exercise engine_release.authorize and both dispatch branches with synthetic events. Preserve owner, reviewed SHA, main, first attempt and explicit approvals. Reject malformed selections and missing limits before provisioning. Retain the existing packaged dispatch matrix. Risk: The current approval describes four packaged frames. Applying it unchanged to a larger private job could authorize unintended compute. Review: review Scope: tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Evidence: .github/workflows/render-engine.yml, tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
@@ -272,7 +297,12 @@
         "title": "Demonstrate the complete dispatch path offline — Depends on 3. Check: Drive bind and render with synthetic events, simulated storage and provider calls. Prove denial makes zero worker calls, failure makes one with no retry, and verified resume succeeds. Check logs, summaries and outputs for synthetic private markers. Run existing verification checks within policy limits. Risk: Testing callbacks alone could miss a broken workflow handoff or private information escaping through exceptions. Large video fixtures could exceed the offline suite limits. Review: review Scope: tests/test_engine_releases.py, tests/test_private_render.py, tests/test_private_inputs.py Evidence: tests/test_engine_releases.py, tests/test_private_render.py, tests/test_private_inputs.py, .engineering/verification.json Questions: none Capabilities: edit, test",
         "criterion": 3,
         "status": "PLANNED",
-        "evidence": []
+        "evidence": [
+          {
+            "action": "fail",
+            "detail": "CHECK_ERROR · verification/4-50782251527.json"
+          }
+        ]
       },
       {
         "title": "Document the offline dispatch and hosted handoff — Depends on 4. Check: Update the README, project context and journal per AGENTS.md. Record verified offline outcomes and describe the minimal selection, approval and resume contract. Identify protected workflow edits, durable private storage, hosted worker integration and live checks still outstanding. Risk: The current simulated stores last one session. Describing them as hosted storage would leave the owner unable to retrieve a previous upload or reliably resume a render. Review: review Scope: README.md, docs/project-context.md, docs/development-journal.md, docs/rendering.md Evidence: AGENTS.md, README.md, docs/project-context.md, docs/rendering.md Questions: none Capabilities: edit, test",
@@ -297,22 +327,22 @@
       7908933544,
       7909351167
     ],
-    "pending": null,
-    "suspended": null,
+    "pending": "Inspect verification failure. No retry.",
+    "suspended": "IMPLEMENTING",
     "active": null,
-    "revision": 14,
-    "activity": "verify",
-    "updated": "2026-12-21T10:52:59.131380+00:00",
-    "next": "Check authorization and budget for milestone 4.",
+    "revision": 15,
+    "activity": "fail",
+    "updated": "2026-12-21T10:56:26.040076+00:00",
+    "next": "Inspect the failure receipt. No automatic retry.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
-      "remaining": 15,
+      "remaining": 14,
       "counts": {
         "planning": 5,
         "steering": 1,
         "replanning": 1,
-        "execution": 21,
+        "execution": 22,
         "review": 7
       }
     },
@@ -348,6 +378,14 @@
         "outcome": "PASSED",
         "receipt": "e7c2c0a9d06b3cddd492398d247830d06fc53c66201f2cf4b208b2fad8be77ca",
         "stage": 3
+      },
+      {
+        "milestone": 4,
+        "run": 50782251527,
+        "parent": "983bb673573353c71a97e6cc6d550ea00c4e7367",
+        "outcome": "CHECK_ERROR",
+        "receipt": "0e9db8cea9b15382e46be0b47a53af26ffd5d94bbb46089cadc4b4c6441e4b1d",
+        "stage": 4
       }
     ],
     "failures": [
