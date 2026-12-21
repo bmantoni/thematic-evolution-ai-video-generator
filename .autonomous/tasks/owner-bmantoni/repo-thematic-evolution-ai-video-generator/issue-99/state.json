@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "fc9c79203f0face76223f19a095d77c1cd0cb47439378f47dc4ad0e3cb9687b2",
+  "checksum": "f2413611b6220d956ebcb6320b03ced9a18ccee8ebaed52e532ee29f09e7eeb8",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -17,6 +17,14 @@
         ]
       },
       "next": "Open a draft PR and attach its number."
+    },
+    {
+      "at": "2026-12-21T08:48:27.476721+00:00",
+      "action": "attach_pr",
+      "data": {
+        "pr": 100
+      },
+      "next": "Plan milestones against the criteria."
     }
   ],
   "state": {
@@ -24,7 +32,7 @@
     "issue": 99,
     "requirements": "Step 11 · Bound private renders, measure performance and verify the finished video\n\nPart of #69, following #98. As the owner, I want a private render to stay within the limits I approve and to know how long it took and whether the video is complete before I judge it visually.\n\nBuild on the Linux CPU handoff in tools/private_render.py and docs/project-context.md. Keep this step offline. Use a simulated worker, synthetic media and the existing FFmpeg tools. No live Modal or GPU work, credentials, deployment, or dispatch workflow. The estimates in docs/rendering.md are examples only.\n\n## Acceptance criteria\n\n- [ ] Use the validated inputs and original job settings for fresh and resumed work. Enforce caller-supplied time and compute spending limits across the job, including continuations. Stop at the limit or on failure without automatic retries. Demonstrate this with simulated time and costs.\n- [ ] Report startup, generation, total runtime and seconds per generated frame. Include peak GPU memory and billed cost when available. Distinguish unavailable measurements from estimates. Keep private content out of public results.\n- [ ] Independently decode the resulting video and compare dimensions, frame count, frame rate, timestamps and duration with the validated plan. Demonstrate success and rejection of incomplete or incorrect output using small synthetic videos. Preserve existing packaged renders.\n\nUse the existing offline checks. Document how the later owner-only dispatch will use this and which measurements still need live validation.",
     "branch": "task/issue-99",
-    "pr": null,
+    "pr": 100,
     "criteria": [
       "Use the validated inputs and original job settings for fresh and resumed work. Enforce caller-supplied time and compute spending limits across the job, including continuations. Stop at the limit or on failure without automatic retries. Demonstrate this with simulated time and costs.",
       "Report startup, generation, total runtime and seconds per generated frame. Include peak GPU memory and billed cost when available. Distinguish unavailable measurements from estimates. Keep private content out of public results.",
@@ -37,9 +45,9 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 1,
-    "activity": "create",
-    "updated": "2026-12-21T08:48:23.671901+00:00",
-    "next": "Open a draft PR and attach its number."
+    "revision": 2,
+    "activity": "attach_pr",
+    "updated": "2026-12-21T08:48:27.476721+00:00",
+    "next": "Plan milestones against the criteria."
   }
 }
