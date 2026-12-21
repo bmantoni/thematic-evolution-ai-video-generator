@@ -1,12 +1,12 @@
 # bmantoni/thematic-evolution-ai-video-generator #103
 
-**PLANNING** · Revision 1 · 2026-12-21T09:37:44.977744+00:00
+**PLANNING** · Revision 2 · 2026-12-21T09:37:48.421403+00:00
 
-Branch task/issue-103 · PR pending
+Branch task/issue-103 · PR 104
 
-Latest activity — create
+Latest activity — attach_pr
 
-Next — Open a draft PR and attach its number.
+Next — Plan milestones against the criteria.
 
 ## Original request
 

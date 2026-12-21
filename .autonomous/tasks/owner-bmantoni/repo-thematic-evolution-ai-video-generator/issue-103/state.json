@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "7569caa0750a380bc46eb8dcd38e178228468092c6cf8dccf70e2fb1b14c97f1",
+  "checksum": "a581d7990b7f29a69a21ffb5f49959f6426facdf0b6f3a6dbc32efefce3e23ba",
   "events": [
     {
       "at": "2026-12-21T09:37:44.977744+00:00",
@@ -17,6 +17,14 @@
         ]
       },
       "next": "Open a draft PR and attach its number."
+    },
+    {
+      "at": "2026-12-21T09:37:48.421403+00:00",
+      "action": "attach_pr",
+      "data": {
+        "pr": 104
+      },
+      "next": "Plan milestones against the criteria."
     }
   ],
   "state": {
@@ -24,7 +32,7 @@
     "issue": 103,
     "requirements": "Step 12 · Let the owner dispatch a private render on a released engine\n\nPart of #69, following #100. As the sole owner I want to select a previously uploaded private bundle, choose a released engine and start or resume a bounded render without rebuilding the engine or putting media or credentials in GitHub.\n\nTrace the existing Render with released engine workflow, its Python entry points and the Step 9–11 handoffs. Reuse working authorization, release selection, validation and limits. Briefly identify any missing connection between simulated storage or workers and the eventual hosted path. Keep the user-facing inputs minimal.\n\n## Acceptance criteria\n\n- [ ] Accept a private job selection only from an authorized owner dispatch on reviewed main with explicit limits and approval. Reject invalid requests before provisioning. Preserve the packaged render options.\n- [ ] Connect a fresh request and a resume to the validated private job, original release and remaining allowance. Require verified video completion for success. Keep private data out of public workflow inputs, logs and receipts.\n- [ ] Demonstrate the dispatch path offline using synthetic inputs and simulated provider calls, including denial and failure without automatic retries. Clearly identify what still needs live validation.\n\nPlan the complete path. Separate changes allowed by the current verification policy from any protected workflow or environment setup that needs owner handoff. Do not weaken policy. Step 13 will cover the full user walkthrough.\n\nThis task authorizes planning and, after plan approval, offline implementation and tests. No live uploads, Modal calls, GPU use, deployment, promotion, spending on infrastructure or merges.",
     "branch": "task/issue-103",
-    "pr": null,
+    "pr": 104,
     "criteria": [
       "Accept a private job selection only from an authorized owner dispatch on reviewed main with explicit limits and approval. Reject invalid requests before provisioning. Preserve the packaged render options.",
       "Connect a fresh request and a resume to the validated private job, original release and remaining allowance. Require verified video completion for success. Keep private data out of public workflow inputs, logs and receipts.",
@@ -37,9 +45,9 @@
     "pending": null,
     "suspended": null,
     "active": null,
-    "revision": 1,
-    "activity": "create",
-    "updated": "2026-12-21T09:37:44.977744+00:00",
-    "next": "Open a draft PR and attach its number."
+    "revision": 2,
+    "activity": "attach_pr",
+    "updated": "2026-12-21T09:37:48.421403+00:00",
+    "next": "Plan milestones against the criteria."
   }
 }
