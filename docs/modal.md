@@ -61,14 +61,12 @@ If a run fails, check the sandbox has stopped before starting another. See [rend
 
 This Windows rehearsal requires PowerShell and Docker Desktop with Linux containers. You can do it before setting up Modal. It uses simulated storage and makes no network requests during validation.
 
-1. [Assemble a private bundle](rendering.md#assemble-a-private-bundle) outside the checkout. Put the storyboard, starter, optional references and `manifest.json` in one folder. The manifest names the files and records their hashes. Choose [resolution in the storyboard](../README.md#optional-storyboard-resolution).
-2. From the repository root, [build the local validator image](rendering.md#prepare-the-validator-once) tagged `private-uploader:local`. The first build needs access to the base image and Pillow. Keep your bundle outside the build context.
-3. Load the [PowerShell function](rendering.md#simulate-an-upload-with-docker-desktop) once per session and run it with your folder.
+Follow [Check a private storyboard bundle](rendering.md) for the one-time build, folder layout and first run. The PowerShell script creates the manifest for you. Once the image is built and the bundle has a manifest, paste this command into PowerShell at the repository root. Replace the quoted path with your folder.
 
 ```powershell
-Invoke-UploadCheck 'C:\Private\bundle'
+.\tools\check-bundle.ps1 -Bundle 'C:\Private\bundle'
 ```
 
 A successful check means the bundle passed validation, selection and repeat upload in memory. The simulated storage disappears on exit. No remote job ID is created. Do not enter a local path, storyboard or credentials in a GitHub workflow.
 
-Live custom rendering still needs a private transfer to durable storage and a hosted worker connected to the owner dispatch. Track progress in [the rendering roadmap](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69). For offline development, see [transfer and retrieval examples](rendering.md#optional-python-transfer-session) and [bounded worker tests](rendering.md#bounded-private-render-rehearsal).
+Live custom rendering still needs a private transfer to durable storage and a hosted worker connected to the owner dispatch. Track progress in [the rendering roadmap](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69). For offline development, see [transfer and retrieval test](rendering.md#owner-run-windows-smoke-check) and [bounded worker tests](rendering.md#bounded-private-render-rehearsal).

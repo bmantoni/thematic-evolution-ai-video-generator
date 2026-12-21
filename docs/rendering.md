@@ -1,242 +1,78 @@
-# Private render preparation
+# Check a private storyboard bundle
 
-## Available today
-
-The local renderer supports [portable sizing](storyboards.md). `render_inputs.validate_bundle` validates a data-only private bundle offline and returns an in-memory snapshot and render plan. It creates no output. The [released-engine workflow](../deploy/proof/README.md) continues to use its packaged inputs. The [Windows transfer walkthrough](#windows-transfers-with-simulated-storage) exercises the offline transfer APIs. Live storage and owner dispatch for custom bundles remain future work.
+Use this guide to check your storyboard and images on a Windows laptop before a future cloud render. The files stay on your laptop. The upload is simulated in memory and does not start a render. For a live packaged preview, see [Running on Modal](modal.md#run-a-packaged-preview).
 
 ## Windows transfers with simulated storage
 
-For an upload rehearsal you need only PowerShell and Docker Desktop running Linux containers. Start in the project root. Use private, owner-controlled NTFS folders outside synced or shared locations. Keep the tree unchanged during transfer. The checks catch accidental mistakes and assume no competing local writers. The optional full retrieval and cleanup exercise also uses 64-bit Python 3.12 on Windows. Keep one Python session open because each `PrivateStorage` instance holds two independent stores in memory. Exiting loses both stores. Downloaded files remain on disk. No engine rebuild, Modal account, GPU or storage credentials are needed.
+**Where to type:** Open PowerShell in the repository folder containing `chain_flux.py`. Start Docker Desktop in Linux container mode. Copy each PowerShell command below into that terminal and press Enter. [The script](../tools/check-bundle.ps1) is already in the repository. You do not need to save a script, start Python, install ComfyUI or enter credentials.
 
 ### Prepare the validator once
 
-Use a trusted local Docker context without credential or proxy injection. Build a small validator image from the same reviewed source revision as the host tool. This one-time preparation requires access to the Python base image and Pillow package unless already supplied locally. Use a fresh build directory containing only the listed public sources. Never use a bundle, home directory or working tree containing private data as the build context. Rebuild when validator code or dependencies change.
+Run this once and repeat when the validator code changes. The first build downloads the Python base image and Pillow. It copies only the required public files into the build.
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$build = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-New-Item -ItemType Directory -Path $build | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $build 'tools') | Out-Null
-Copy-Item -LiteralPath render_inputs.py,render_settings.py,render_validation.py,storyboard_resolution.py,storyboard_timing.py,chain_flux.py,checkpoint_store.py,flux-fp16-image-to-image.json -Destination $build
-Copy-Item -LiteralPath tools/private_inputs.py -Destination (Join-Path $build 'tools')
-@'
-FROM python:3.12-slim
-WORKDIR /validator
-RUN python -m pip install --no-cache-dir Pillow
-COPY . .
-ENTRYPOINT ["python","-B","tools/private_inputs.py"]
-'@ | docker build -t private-uploader:local -q -f - $build
-if ($LASTEXITCODE -ne 0) { throw 'Validator build failed' }
+.\tools\check-bundle.ps1 -Build
 ```
 
-Save the resulting local image ID for the optional Python exercise.
+A successful build prints an image ID starting with `sha256:`. The script remembers the image by its name, `private-uploader:local`. You can close PowerShell between runs.
+
+### Assemble a private bundle
+
+In File Explorer, create a new private folder **outside** the repository, such as `C:\Private\bundle`. Use an ordinary local NTFS folder outside OneDrive. Put only the storyboard, starter image and any reference images inside it. This is an example folder layout, not a command.
+
+```text
+C:\Private\bundle\
+  board.json
+  starter.png
+  refs\
+    one.png
+```
+
+- Save the storyboard as `board.json` in UTF-8. You can start with [this example storyboard](storyboards.md#prepare-a-matched-pair). Paste the JSON into the file using a text editor.
+- Set `start_image` to the starter's filename, such as `starter.png`. For a reference, use a relative path with forward slashes such as `refs/one.png` in `reference_image`. If there are no references, omit the `refs` folder.
+- Keep the folder unchanged while checking it. Leave `manifest.json` out on the first run. The script creates it from the storyboard and exact file contents.
 
 ### Simulate an upload with Docker Desktop
 
-Prepare a [private bundle](#assemble-a-private-bundle). Its manifest names the storyboard, starter and references, so you only supply one directory. Paste this function into PowerShell once per session. Use the built-in Windows fsutil tool to check that each file has exactly one link. If the check is unavailable, stop and use the Python session below. Check Windows links before the read-only mount because Docker can hide their Windows attributes. The container validates, publishes in memory, selects and repeats the upload. All stored data disappears on exit. No files go to a remote service and no render starts.
+**New bundle:** In the same repository folder, run this command. Replace the quoted example path with your folder. Keep the quotes, especially if the path contains spaces.
 
 ```powershell
-function Invoke-UploadCheck([string]$Bundle) {
-    $ErrorActionPreference = 'Stop'
-    if ($Bundle -notmatch '^[A-Za-z]:\\[^,"]+$' -or $Bundle -match '(^|\\)\.\.?(\\|$)') {
-        throw 'Choose an absolute local bundle folder'
-    }
-    function Assert-OrdinaryItem($Item) {
-        if ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            throw 'Links and junctions are unsupported'
-        }
-        if (!$Item.PSIsContainer) {
-            $links = @(& fsutil.exe hardlink list $Item.FullName 2>$null)
-            if ($LASTEXITCODE -ne 0 -or $links.Count -ne 1) {
-                throw 'Expected one verified file link'
-            }
-        }
-    }
-    function Test-BundleTree($Folder) {
-        foreach ($item in Get-ChildItem -LiteralPath $Folder -Force) {
-            Assert-OrdinaryItem $item
-            if ($item.PSIsContainer) { Test-BundleTree $item.FullName }
-        }
-    }
-    $root = Get-Item -LiteralPath $Bundle -Force
-    if (!$root.PSIsContainer -or !$root.Parent) { throw 'Choose a bundle folder' }
-    for ($dir = $root; $dir; $dir = $dir.Parent) { Assert-OrdinaryItem $dir }
-    Test-BundleTree $root.FullName
-    docker run --rm --pull=never --network=none --read-only `
-        --tmpfs /tmp:rw,noexec,nosuid,nodev,size=96m `
-        --mount "type=bind,source=$($root.FullName),target=/bundle,readonly" `
-        private-uploader:local simulate-upload
-    if ($LASTEXITCODE -ne 0) { throw 'Simulation failed' }
-}
-Invoke-UploadCheck 'C:\Private\bundle'
+.\tools\check-bundle.ps1 -Bundle 'C:\Private\bundle' -CreateManifest
 ```
 
-### Optional Python transfer session
+The script checks the files, writes a new `manifest.json` and tests the upload. It refuses to replace an existing manifest.
 
-This second route lets you keep simulated storage alive for retrieval and cleanup. Use the image ID (`sha256:` followed by hexadecimal digits) from the build. Use a trusted image and local daemon because both can see selected bytes. The host rejects unsafe components, links and reparse points, including junctions, and captures the selected tree before starting Docker. Only captured names and bytes travel on standard input. There are no host bind mounts. The container runs with networking disabled, no image pull, a read-only root filesystem and temporary scratch space. The host checks the returned digest map against the captured bytes. The validator needs no storage access. Do not pass secrets through the image, Docker configuration or environment. Keep the input directory free of unrelated files because validation must inspect the entire captured inventory before publication.
-
-### Upload and select a snapshot
-
-Prepare the [bundle](#assemble-a-private-bundle) outside the repository. Use a local absolute drive path with ordinary directories throughout. Avoid synced folders, device paths, mapped shares and junctions. In PowerShell start `python -B` and enter the following Python commands at the prompt. Enter paths without surrounding quotes when prompted. Keep the session and all identifiers private.
-
-```python
-from pathlib import Path
-from tools.private_inputs import PrivateStorage, upload_bundle, select_snapshot, retrieve_job, cleanup_job
-storage = PrivateStorage()
-image = input('Trusted local validator image ID: ')
-source = Path(input('Absolute bundle directory: '))
-pin = upload_bundle(source, storage, image=image)
-snapshot = select_snapshot(storage, pin, image=image)
-assert snapshot.manifest_sha256 == pin
-assert upload_bundle(source, storage, image=image) == pin
-```
-
-`pin` is the lowercase SHA-256 of the original manifest bytes. Keep it in trusted private job state. Payloads are created conditionally under `snapshots/<pin>/`, checked against the complete payload inventory and committed with `manifest.json` last. An interrupted upload without the marker cannot be selected. Retry unchanged bytes to resume a matching partial upload or reuse a complete snapshot. A conflict fails without replacing stored objects. Changing the manifest produces a different pin. Step 10 must independently validate the pinned inputs on Linux before compute. Laptop validation alone cannot authorize a render.
-
-### Retrieve one synthetic job
-
-The simulator has no worker. In the same Python session create a tiny synthetic result and its trusted inventory pin. In a future integration obtain this pin independently from trusted job state. Never trust an inventory digest supplied only by the output store.
-
-```python
-import hashlib, json
-job = 'smoke'
-prefix = 'jobs/' + job + '/'
-data = b'synthetic result'
-record = {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
-raw = json.dumps({'version': 1, 'job_id': job, 'files': {'result.txt': record}}).encode('utf-8')
-output_pin = hashlib.sha256(raw).hexdigest()
-created = storage.outputs.create(prefix + 'result.txt', data)
-assert created
-created = storage.outputs.create(prefix + 'inventory.json', raw)
-assert created
-parent = Path(input('Existing absolute private output parent: '))
-destination = parent / 'smoke-result'
-result = retrieve_job(storage, job, output_pin, destination)
-assert (result / 'result.txt').read_bytes() == data
-```
-
-Choose an owner-only parent outside the bundle with no links or junctions. The destination must be fresh. Retrieval checks the exact job inventory, relative paths, lengths and SHA-256 values, stages payloads beside the destination and publishes without replacement. The inventory stays in storage. If retrieval fails, investigate privately and choose a fresh destination before retrying. Preserve existing results.
-
-### Preview and confirm cleanup
-
-Run the preview alone first. Inspect the listing only in a private terminal. Each entry includes the object key, version, size and digest. Confirm the store, job, inventory pin and every object before proceeding.
-
-```python
-preview = cleanup_job(storage, job, output_pin)
-print(preview)
-```
-
-Only after deciding to remove that exact simulated output job, run this separate command in the same session.
-
-```python
-removed = cleanup_job(storage, job, output_pin, confirm=preview.confirmation)
-```
-
-The confirmation binds the store identity and full versioned selection. Changes invalidate it, including replacement with identical bytes at a new version. Stop and review a new preview on failure. Do not automate reconfirmation. Cleanup excludes inputs, other jobs, receipts outside `jobs/` and the downloaded copy. Shared inputs have no authoritative reference index and are ineligible for cleanup.
-
-### Private storage permissions
-
-For any future live adapter, restrict both private stores to the owner and explicitly authorized service identities. Give the uploader read, list and conditional create access to input snapshots, with no overwrite or delete permission. Give the worker read-only access to selected inputs and scoped creation of its own output payloads and inventory. Retrieval and preview need list and read access to the selected output job and its versions. Grant conditional removal only to the separately authorized cleanup identity for that job. Require atomic selection checks before removal. Keep sanitized receipts in a separate retention scope without cleanup access. Keep provider credentials on the trusted storage client outside validation. The in-memory locks and versions demonstrate these semantics locally and do not establish provider guarantees.
-
-### Owner-run Windows smoke check
-
-Hosted Linux checks simulate the Docker subprocess and Windows boundary. They cannot establish actual Windows filesystem behavior, junction rejection or Docker Desktop operation. Use only synthetic data on a local NTFS drive. Prepare a fresh owner-only working directory outside the repository. Install Pillow in the host Python environment for fixture creation only. Start `python -B` from the project root and run the following before the upload example.
-
-```python
-from pathlib import Path
-from PIL import Image
-import hashlib, json
-work = Path(input('Existing absolute synthetic working directory: '))
-source = work / 'bundle'
-source.mkdir()
-Image.new('RGB', (64, 32), 'blue').save(source / 'start.png')
-board = {'duration': 1, 'start_image': 'start.png', 'timeline': [{'seconds': 0, 'denoise': 0.4}]}
-with (source / 'board.json').open('x', encoding='utf-8') as f:
-    f.write(json.dumps(board))
-
-hashes = {name: hashlib.sha256((source / name).read_bytes()).hexdigest() for name in ('board.json', 'start.png')}
-manifest = {'version': 1, 'storyboard': 'board.json', 'starter': 'start.png', 'references': [], 'sha256': hashes}
-with (source / 'manifest.json').open('x', encoding='utf-8') as f:
-    f.write(json.dumps(manifest))
-
-```
-
-1. Run the upload and selection example in this session, supplying the synthetic bundle path. Expect successful repeated publication with the same pin. Confirm Docker Desktop used the local Linux image without a host mount.
-2. In a second PowerShell window set `$work` to the same synthetic working directory and run `New-Item -ItemType Junction -Path (Join-Path $work 'alias') -Target (Join-Path $work 'bundle')`. In Python try `upload_bundle(work / 'alias', storage, image=image)`. Expect `Private input capture or validation failed`. The alias points to an otherwise valid bundle, so a successful upload indicates a host boundary failure. Repeat with a directory symbolic link where Windows permits it.
-3. Run the synthetic retrieval example with the working directory as parent. Repeat `retrieve_job(storage, job, output_pin, destination)` and expect `Private job retrieval failed`. Verify the original downloaded bytes remain unchanged.
-4. Preview cleanup, then try `cleanup_job(storage, job, output_pin, confirm='wrong')`. Expect `Private job cleanup failed` and an unchanged preview. Review and confirm the original selection. Check `storage.outputs.inventory(prefix) == {}`, `select_snapshot(storage, pin, image=image).manifest_sha256 == pin` and `(result / 'result.txt').read_bytes() == data`.
-5. After the Python exercise, load the PowerShell function and run the following in the second window. The first invocation should pass. The second must stop before Docker with `Expected one verified file link`. Use a fresh synthetic directory for future checks because the extra link stays in place.
+**Existing bundle:** If you already have a manifest, use this command instead. It checks the saved hashes without modifying your files.
 
 ```powershell
-$bundle = Join-Path $work 'bundle'
-Invoke-UploadCheck $bundle
-New-Item -ItemType HardLink -Path (Join-Path $work 'extra') -Target (Join-Path $bundle 'start.png') | Out-Null
-Invoke-UploadCheck $bundle
+.\tools\check-bundle.ps1 -Bundle 'C:\Private\bundle'
 ```
 
-6. Keep all transcripts private. Report only the platform, check categories and pass or fail. Exclude filenames, paths, object keys, identifiers, hashes, tokens, content, credentials, storage locations and raw diagnostics. No live storage or compute is part of this check.
-
-## Assemble a private bundle
-
-Work outside the repository in a private directory on your laptop. Keep credentials, executable code, model weights and generated outputs outside the bundle. Never attach private media, prompts, manifests or access tokens to public issues, commits or workflow logs.
-
-Create a separate directory for each variant. For the [example storyboard](storyboards.md#prepare-a-matched-pair), use this layout.
+**Success looks like this** in the terminal. This line is output.
 
 ```text
-baseline/
-  manifest.json
-  board.json
-  starter.png
-  refs/
-    one.png
+Simulated upload, selection and repeat passed. No remote upload or render.
 ```
+
+**You're done.** No files are sent to Modal. The remaining sections are for troubleshooting and development.
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| Script not found | In PowerShell, open the folder that contains both `tools` and `chain_flux.py`. |
+| Docker cannot find the image or engine | Start Docker Desktop with Linux containers and run the build command again. |
+| Manifest already exists | Omit `-CreateManifest` to verify the existing bundle. |
+| Storyboard or image changed | Copy the updated files into a new folder without the old manifest and use `-CreateManifest`. Even whitespace changes the storyboard hash. |
+| Validation fails | Check filenames and [limits](#private-preflight-limits). Remove extra files such as thumbnail caches. Ensure each declared reference is used by a generated frame. |
+| Link check fails | Use regular copies on a local NTFS drive. The script checks links and junctions before mounting the folder read-only. It requires Windows `fsutil` to verify file link counts. |
+
+## Bundle format reference
 
 1. Save the storyboard as UTF-8 JSON at the bundle root. Use `"start_image": "starter.png"` and the actual native starter. Use real PNG or JPEG images with matching file extensions. Each JPEG must end at its first image end marker. Concatenated images and trailing payloads are rejected.
 2. Declare each distinct timeline `reference_image` once in the manifest. Every declared reference must be selected for at least one generated frame. A selection after the last frame or one replaced or cleared before the frame is generated does not count. For a one-second board at 4 FPS the last generated frame is at 0.75 seconds. Use `[]` for a board without references and omit the unused `refs` directory. A null reference clears a reference selection.
 3. Use simple relative names with forward slashes. Each component starts with an ASCII letter or digit and may contain letters, digits, dots, underscores and hyphens. Avoid trailing dots. The maximum is four components, 96 characters per component and 240 characters overall. Absolute paths, traversal, links, duplicate names, extra directories and undeclared files are rejected. Remove incidental files such as thumbnail caches before validation.
-4. Calculate SHA-256 over the exact bytes of each payload after all edits. The inventory contains the board, starter and references. Exclude `manifest.json` itself. Use lowercase 64-character hexadecimal digests. JSON keys must be unique and numbers finite.
-
-The following optional Python example runs from the bundle directory after placing the three payload files. It uses exclusive creation so an existing manifest is preserved. Adjust the filenames together with the board when preparing other bundles.
-
-```python
-from hashlib import sha256
-import json
-from pathlib import Path
-
-board = 'board.json'
-starter = 'starter.png'
-references = ['refs/one.png']
-names = [board, starter, *references]
-manifest = {
-    'version': 1,
-    'storyboard': board,
-    'starter': starter,
-    'references': references,
-    'sha256': {name: sha256(Path(name).read_bytes()).hexdigest() for name in names},
-}
-with Path('manifest.json').open('x', encoding='utf-8') as target:
-    json.dump(manifest, target, indent=2, sort_keys=True)
-```
-
-Make a fresh `native/` bundle for the second resolution. Copy the unchanged media and change only the board's resolution before creating its manifest. Preserve both manifests privately. Even whitespace changes alter the board digest.
-
-## Validate locally
-
-Use a Linux environment with no-follow directory access and the project dependencies. From the project root, the following Python example assumes `~/private-renders/baseline` contains the bundle and `~/private-renders` is an existing trusted directory. The output path must be separate from the input tree and must not exist.
-
-```python
-from pathlib import Path
-from render_inputs import validate_bundle
-
-parent = Path.home() / 'private-renders'
-bundle = validate_bundle(parent / 'baseline', parent / 'baseline-output')
-plan = bundle.plan
-print(plan.width, plan.height, plan.generated_frames, plan.output_frames)
-```
-
-The baseline example should report `1024 576 120 720`. For the native bundle use `native` and `native-output` and expect `1536 864 120 720`. Validation checks the inventory, digests, image contents, sizing, timeline and resource bounds before any GPU work. It does not establish GPU capacity or model availability.
-
-Keep `bundle.manifest_sha256` in trusted private job state. Pass the original digest as `expected_manifest_sha256` on subsequent validation. A changed payload fails its hash check and a rewritten manifest fails the original pin. Use the returned snapshot bytes for consumption so later filesystem changes cannot alter validated inputs. A new manifest requires a new job decision.
+4. The manifest generator calculates SHA-256 over the exact bytes of each payload after all edits. The inventory contains the board, starter and references. Exclude `manifest.json` itself. Use lowercase 64-character hexadecimal digests. JSON keys must be unique and numbers finite.
 
 ## Private preflight limits
 
@@ -262,13 +98,41 @@ Private preflight accepts fractional `generation_fps` values whose reduced decim
 
 All limits apply simultaneously. At 4 generated FPS and 24 output FPS, 30 seconds already reaches both frame caps. A 31-second board at those rates is rejected. Native 1536 × 864 reaches the pixel ceiling exactly. Storyboards cannot raise the policy. Unsupported settings, arbitrary workflow graphs, custom interpolation model names, external file references and executable bundle contents are outside this interface. Local renderer options are not automatically valid private storyboard fields.
 
+## Developer checks
+
+Skip these checks for ordinary bundle preparation. The Python scripts below are already in the repository. Run the commands in the indicated terminal from the repository root.
+
+### Owner-run Windows smoke check
+
+In PowerShell, with the validator image built, Docker Desktop running and Python 3.12 with Pillow installed, run the [synthetic transfer test](../tools/smoke_private_transfer.py).
+
+```powershell
+python -B tools/smoke_private_transfer.py
+```
+
+It creates a disposable bundle in the Windows temporary directory, checks both the PowerShell and Python upload routes, rejects junctions and hard links, retrieves a synthetic result and tests cleanup in memory. It checks that a wrong confirmation fails and the downloaded copy survives simulated cleanup. The temporary directory is removed on exit. Expect three success messages. No private files or real storage are involved.
+
+### Validate locally
+
+In a Linux shell with project dependencies installed, run the bundle validation tests.
+
+```sh
+python -B -m unittest discover -s tests -p test_render_inputs.py
+```
+
+For integrations, pass the selected manifest digest as `expected_manifest_sha256` to `render_inputs.validate_bundle`. Consume the validated snapshot bytes directly. A changed manifest requires a new job decision.
+
+### Private storage permissions
+
+For any future live adapter, restrict both private stores to the owner and explicitly authorized service identities. Give the uploader read, list and conditional create access to input snapshots, with no overwrite or delete permission. Give the worker read-only access to selected inputs and scoped creation of its own output payloads and inventory. Retrieval and preview need list and read access to the selected output job and its versions. Grant conditional removal only to the separately authorized cleanup identity for that job. Require atomic selection checks before removal. Keep sanitized receipts in a separate retention scope without cleanup access. Keep provider credentials on the trusted storage client outside validation. The in-memory locks and versions demonstrate these semantics locally and do not establish provider guarantees.
+
 ## Bounded private render rehearsal
 
 On Linux, pass a trusted `RenderBudget` to `tools.private_render.run_private` to simulate a job with time and cost limits. Without a budget, a new job exercises CPU preflight alone. The simulation reuses the packaged timeout logic and leaves the packaged defaults intact. It does not allocate a GPU or measure a provider bill.
 
 ### Follow a job through a resume
 
-The [offline tests](../tests/test_private_render.py) provide working examples with synthetic storage and workers. In a Linux checkout with the test dependencies, FFmpeg and FFprobe, run:
+The [offline tests](../tests/test_private_render.py) provide working examples with synthetic storage and workers. From the repository root in a Linux shell with the test dependencies, FFmpeg and FFprobe, run the following command.
 
 ```sh
 python -B -m unittest discover -s tests -p test_private_render.py
@@ -315,9 +179,3 @@ For planning only, use the historical proof profile's approximate $0.61 per 900 
 The provisional combined estimate is about $2.39 with a proposed $3.75 compute ceiling. Storage and GitHub charges are additional. These planning bounds exceed the existing proof sandbox's 900-second lifetime. They do not alter any workflow limits or grant spending authority. Enforce the approved time and spending bounds before dispatch, including shutdown and any continuation. Stop on failure, memory exhaustion or a reached bound. No automatic paid retries.
 
 Record startup, generation and total elapsed time separately, generation seconds per generated frame, peak GPU memory if available, actual billed cost and cost per generated frame. Decode each result and check dimensions on every frame, 720 frames, 24 FPS, timestamps and 30-second duration. Compare native-to-baseline runtime and cost ratios and document missing measurements. Give the owner private review links for both outputs.
-
-## AE and owner handoffs
-
-The owner reported workflow cleanup complete and applied the autonomous label. The standard integration stops at plan review. AE can prepare the plan and, after owner approval, implement scoped changes, offline tests and documentation. The accepted offline work covers sizing, private validation, checkpoint integration and synthetic output checks. This guide describes a proposed hosted path.
-
-The owner must review delivery and access controls, aspect policy, hardware limits, current prices, spending and timeouts before explicitly authorizing either live render. Release promotion, dispatch and publication require separate authority. Keep the issue open through private visual review and owner acceptance of both results.
