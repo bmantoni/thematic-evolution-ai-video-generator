@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "b09535efc8d8e534560420c5b037e1840dcb1bf2bc4816d91f88a93ec399a213",
+  "checksum": "9a2bd81ee245b0d692580d9ea33e22bf11765d51431889e378cc9e99a04777e3",
   "events": [
     {
       "at": "2026-12-21T09:37:44.977744+00:00",
@@ -241,6 +241,19 @@
         "stage": 4
       },
       "next": "Inspect the failure receipt. No automatic retry."
+    },
+    {
+      "at": "2026-12-21T11:01:20.431393+00:00",
+      "action": "dialogue",
+      "data": {
+        "parent": "d76a1046aa48049a2756a22a625e33d8cc0c1bca",
+        "comment": 7909866044,
+        "digest": "9d724d97d2b45d6cfc8b7f140f4e7c5212039e974e1a4bba70853413efa9d0cc",
+        "intent": "resume",
+        "answers": [],
+        "reply": "Try again\r\n\r\nGuidance: Follow the existing MagicMock credential pattern in tests/test_engine_releases.py. Do not embed synthetic credential values."
+      },
+      "next": "Recheck authorization before continuing."
     }
   ],
   "state": {
@@ -254,7 +267,7 @@
       "Connect a fresh request and a resume to the validated private job, original release and remaining allowance. Require verified video completion for success. Keep private data out of public workflow inputs, logs and receipts.",
       "Demonstrate the dispatch path offline using synthetic inputs and simulated provider calls, including denial and failure without automatic retries. Clearly identify what still needs live validation."
     ],
-    "status": "BLOCKED",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Accept bounded private selections while preserving packaged renders — Depends on none. Check: Exercise engine_release.authorize and both dispatch branches with synthetic events. Preserve owner, reviewed SHA, main, first attempt and explicit approvals. Reject malformed selections and missing limits before provisioning. Retain the existing packaged dispatch matrix. Risk: The current approval describes four packaged frames. Applying it unchanged to a larger private job could authorize unintended compute. Review: review Scope: tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Evidence: .github/workflows/render-engine.yml, tools/engine_release.py, tools/engine_registry.py, tests/test_engine_releases.py Questions: none Capabilities: edit, test",
@@ -321,19 +334,25 @@
         "comment": 7909351167,
         "question": "Owner feedback",
         "decision": "resume"
+      },
+      {
+        "comment": 7909866044,
+        "question": "Owner feedback",
+        "decision": "resume"
       }
     ],
     "processed": [
       7908933544,
-      7909351167
+      7909351167,
+      7909866044
     ],
-    "pending": "Inspect verification failure. No retry.",
-    "suspended": "IMPLEMENTING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 15,
-    "activity": "fail",
-    "updated": "2026-12-21T10:56:26.040076+00:00",
-    "next": "Inspect the failure receipt. No automatic retry.",
+    "revision": 16,
+    "activity": "dialogue",
+    "updated": "2026-12-21T11:01:20.431393+00:00",
+    "next": "Recheck authorization before continuing.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -378,14 +397,6 @@
         "outcome": "PASSED",
         "receipt": "e7c2c0a9d06b3cddd492398d247830d06fc53c66201f2cf4b208b2fad8be77ca",
         "stage": 3
-      },
-      {
-        "milestone": 4,
-        "run": 50782251527,
-        "parent": "983bb673573353c71a97e6cc6d550ea00c4e7367",
-        "outcome": "CHECK_ERROR",
-        "receipt": "0e9db8cea9b15382e46be0b47a53af26ffd5d94bbb46089cadc4b4c6441e4b1d",
-        "stage": 4
       }
     ],
     "failures": [
@@ -396,6 +407,14 @@
         "outcome": "CHECK_ERROR",
         "receipt": "17cf858b41c75370b4a0bd3b9a344dc19e439d0af6fc28328f70279c60a7da09",
         "stage": 1
+      },
+      {
+        "milestone": 4,
+        "run": 50782251527,
+        "parent": "983bb673573353c71a97e6cc6d550ea00c4e7367",
+        "outcome": "CHECK_ERROR",
+        "receipt": "0e9db8cea9b15382e46be0b47a53af26ffd5d94bbb46089cadc4b4c6441e4b1d",
+        "stage": 4
       }
     ],
     "dialogue": [
@@ -406,6 +425,14 @@
         "intent": "resume",
         "answers": [],
         "reply": "Try again\r\n\r\nGuidance: Use mocked credential access in tests without embedding credential-like values. Use opaque job references as specified in the approved plan."
+      },
+      {
+        "parent": "d76a1046aa48049a2756a22a625e33d8cc0c1bca",
+        "comment": 7909866044,
+        "digest": "9d724d97d2b45d6cfc8b7f140f4e7c5212039e974e1a4bba70853413efa9d0cc",
+        "intent": "resume",
+        "answers": [],
+        "reply": "Try again\r\n\r\nGuidance: Follow the existing MagicMock credential pattern in tests/test_engine_releases.py. Do not embed synthetic credential values."
       }
     ]
   }
