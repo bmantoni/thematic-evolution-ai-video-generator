@@ -137,10 +137,7 @@ class StoredPrivateRender(unittest.TestCase):
         self.reject()
 
     def prepare_resume(self, count=2, *, checkpoint_pin=None, starter=None, budget=None):
-        import io
-        from checkpoint_store import Checkpoint
         from render_settings import RenderLimits
-        from storyboard_resolution import fit_starter
         from tools import engine_registry as registry
 
         self.limits = RenderLimits(max_generated_frames=17)
@@ -151,6 +148,13 @@ class StoredPrivateRender(unittest.TestCase):
         self.worker.reset_mock()
         self.state = registry.promote(self.state, registry.BASELINE)
         self.assertNotEqual(self.state['default'], self.original_config['pin']['release'])
+        self.save_resume_checkpoint(count, checkpoint_pin=checkpoint_pin, starter=starter)
+
+    def save_resume_checkpoint(self, count=2, *, checkpoint_pin=None, starter=None):
+        import io
+        from checkpoint_store import Checkpoint
+        from storyboard_resolution import fit_starter
+
         root = self.output.parent / 'saved'
         root.mkdir()
         checkpoint = Checkpoint(root)
@@ -282,7 +286,7 @@ class StoredPrivateRender(unittest.TestCase):
         self.assertEqual(config['checkpoint']['completed_frames'], 1)
         self.assertEqual(updated['pins']['51236'], self.state['pins'][RUN])
 
-    def simulated_worker(self, startup=1, render=2):
+    def simulated_worker(self, startup=1, render=2, *, interrupted=False):
         def simulate(inputs, config):
             self.assertEqual(inputs.starter_bytes, self.starter)
             self.assertEqual(inputs.storyboard_bytes, self.board)
@@ -292,9 +296,340 @@ class StoredPrivateRender(unittest.TestCase):
             self.events.append(('ready', config['render_timeout']))
             yield 'render', render
             self.events.append(('rendered', render))
+            if interrupted:
+                return dict(status='interrupted', private_path=str(self.output), logs=self.board)
             return 'accepted'
         self.events = []
         self.worker.side_effect = simulate
+
+    def private_context(self):
+        from tools.engine_release import PrivateDispatch
+        from render_settings import RenderBudget
+        self.simulated_worker(interrupted=True)
+        self.opaque = 'b' * 32
+        self.budget = RenderBudget(6, 10, 12, 100, 3)
+        return PrivateDispatch(self.storage, self.state, {self.opaque: self.digest},
+                               {}, self.output, self.worker)
+
+    def workflow_step(self, context, operation, *, run=RUN, selector='default',
+                      actor='bmantoni', approved='true'):
+        import io
+        import traceback
+        from contextlib import redirect_stderr, redirect_stdout
+        from dataclasses import asdict
+        from tools import engine_release as cli
+
+        parent = self.output.parent
+        event = parent / 'event.json'
+        summary = parent / 'summary.txt'
+        outputs = parent / 'outputs.txt'
+        summary.touch()
+        outputs.touch()
+        inputs = dict(reviewed_sha=HEAD, approve_private_render=approved,
+                      bounds_confirmed='true', target=f'private:{self.opaque}:{selector}',
+                      private_budget=json.dumps(asdict(self.budget)))
+        event.write_text(json.dumps({'inputs': inputs}), encoding='utf-8')
+        env = dict(GITHUB_ACTOR=actor, GITHUB_TRIGGERING_ACTOR='bmantoni',
+                   GITHUB_REPOSITORY=cli.build.REPOSITORY, GITHUB_EVENT_NAME='workflow_dispatch',
+                   GITHUB_RUN_ATTEMPT='1', GITHUB_REF='refs/heads/main', GITHUB_SHA=HEAD,
+                   GITHUB_RUN_ID=run, GITHUB_EVENT_PATH=str(event), RUNNER_TEMP=str(parent),
+                   GITHUB_STEP_SUMMARY=str(summary), GITHUB_OUTPUT=str(outputs),
+                   MODAL_ENVIRONMENT=job.ENVIRONMENT)
+        logs = io.StringIO()
+        receipt = None
+        try:
+            with (redirect_stdout(logs), redirect_stderr(logs),
+                  patch.dict(env, MODAL_TOKEN_ID=MagicMock(), MODAL_TOKEN_SECRET=MagicMock()),
+                  patch.object(subprocess, 'check_output', return_value=HEAD) as git,
+                  patch.object(cli.client, 'run') as packaged):
+                try:
+                    receipt = cli.main(operation, env, private_context=context)
+                except Exception:
+                    traceback.print_exc(file=logs)
+                    raise
+                finally:
+                    git.assert_called_once_with(['git', 'rev-parse', 'HEAD'], cwd=cli.ROOT, text=True)
+                    packaged.assert_not_called()
+        finally:
+            public = '\n'.join((logs.getvalue(), summary.read_text(encoding='utf-8'),
+                                outputs.read_text(encoding='utf-8'), json.dumps(receipt)))
+            for marker in (self.opaque, self.digest, self.prefix, str(parent),
+                           'synthetic-private-folder', 'private-board.json', 'private-ref.png',
+                           'start.png', 'synthetic-provider-detail', 'finished.mp4'):
+                self.assertNotIn(marker, public)
+        return receipt
+
+    def test_workflow_denial_never_reaches_worker(self):
+        context = self.private_context()
+        for denied in (dict(actor='unauthorized'), dict(approved='false')):
+            with self.subTest(denied=denied), self.assertRaisesRegex(ValueError, 'Unapproved'):
+                self.workflow_step(context, 'bind', **denied)
+        self.assertNotIn(RUN, context.pending)
+        self.assertIsNone(self.workflow_step(context, 'bind'))
+        for denied in (dict(actor='unauthorized'), dict(approved='false')):
+            with self.subTest(denied=denied), self.assertRaisesRegex(ValueError, 'Unapproved'):
+                self.workflow_step(context, 'render', **denied)
+        self.worker.assert_not_called()
+        self.assertNotIn(RUN, context.state['pins'])
+
+    def test_workflow_provider_failure_is_sanitized_without_retry(self):
+        context = self.private_context()
+
+        def fail(inputs, config):
+            yield 'startup', 1
+            raise RuntimeError(f'synthetic-provider-detail {self.output} {self.digest}')
+
+        self.worker.side_effect = fail
+        self.assertIsNone(self.workflow_step(context, 'bind'))
+        self.worker.assert_not_called()
+        with self.assertRaisesRegex(RuntimeError, '^Private render worker failed$') as caught:
+            self.workflow_step(context, 'render')
+        self.assertIsNone(caught.exception.__context__)
+        self.worker.assert_called_once()
+        self.assertTrue(self.storage.outputs._private_allowances[RUN].closed)
+        with self.assertRaises(ValueError):
+            self.workflow_step(context, 'render')
+        self.worker.assert_called_once()
+
+    def test_workflow_interruption_and_verified_resume(self):
+        from tools import engine_registry as registry
+
+        context = self.private_context()
+        self.assertIsNone(self.workflow_step(context, 'bind'))
+        self.worker.assert_not_called()
+        interrupted = self.workflow_step(context, 'render')
+        self.assertEqual(interrupted['status'], 'interrupted')
+        self.assertEqual(interrupted['cumulative']['total_seconds'], 4)
+        self.worker.assert_called_once()
+        self.original_inputs, self.original_config = self.worker.call_args.args
+        self.save_resume_checkpoint()
+        context.checkpoints[self.opaque, RUN] = RUN, self.checkpoint_sha
+        context.state = registry.promote(context.state, registry.BASELINE)
+        self.assertNotEqual(context.state['default'], self.original_config['pin']['release'])
+        continuation = dict(run='51235', selector='resume:' + RUN)
+        self.assertIsNone(self.workflow_step(context, 'bind', **continuation))
+        self.worker.assert_called_once()
+
+        def finish(inputs, config):
+            yield 'startup', 1
+            yield 'render', 2
+            path = config['finished_video']
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'synthetic-provider-detail')
+            return dict(status='completed', completed_frames=inputs.plan.generated_frames,
+                        logs=self.board, path=str(path), video={'verified': False})
+
+        self.worker.side_effect = finish
+        frames = self.original_inputs.plan.output_frames
+        evidence = dict(verified=True, decoded_frames=frames, private='synthetic-provider-detail')
+        with patch('tools.verify_proof_video.verify_video', return_value=evidence) as verify:
+            receipt = self.workflow_step(context, 'render', **continuation)
+        self.assertEqual(self.worker.call_count, 2)
+        inputs, config = self.worker.call_args.args
+        self.assertEqual(inputs.storyboard_bytes, self.board)
+        self.assertEqual(inputs.starter_bytes, self.starter)
+        self.assertEqual(config['checkpoint']['files'], self.saved)
+        self.assertEqual(config['checkpoint']['completed_frames'], 2)
+        self.assertEqual(config['pin'], self.original_config['pin'])
+        self.assertEqual(config['release'], self.release)
+        self.assertEqual(config['resources']['timeout'], 8)
+        verify.assert_called_once_with(config['finished_video'], inputs.plan)
+        self.assertEqual(config['finished_video'].read_bytes(), b'synthetic-provider-detail')
+        self.assertEqual(set(receipt), {'status', 'attempt', 'cumulative', 'video'})
+        self.assertEqual(receipt['status'], 'completed')
+        self.assertEqual(receipt['video'], dict(verified=True, decoded_frames=frames))
+        self.assertEqual(receipt['cumulative']['total_seconds'], 8)
+        self.assertEqual(context.state['private_usage'][RUN]['remaining_seconds'], 4)
+        self.assertTrue(self.storage.outputs._private_allowances[RUN].closed)
+
+    def test_dispatch_default_stays_pinned_between_bind_and_render(self):
+        from tools import engine_registry as registry
+        context = self.private_context()
+        request = self.opaque, 'default', self.budget
+        original = self.state['default']
+        self.assertIsNone(context.dispatch('bind', HEAD, RUN, request))
+        self.worker.assert_not_called()
+        self.assertNotIn(RUN, context.state['pins'])
+        context.state = registry.promote(context.state, registry.BASELINE)
+        self.assertNotEqual(context.state['default'], original)
+        result = context.dispatch('render', HEAD, RUN, request)
+        self.assertEqual(result['status'], 'interrupted')
+        self.assertEqual(set(result), {'status', 'attempt', 'cumulative'})
+        self.assertEqual(result['cumulative']['total_seconds'], 4)
+        self.assertEqual(context.state['private_usage'][RUN]['remaining_seconds'], 8)
+        self.assertNotIn(str(self.output), json.dumps(result))
+        self.assertFalse(self.storage.outputs._private_allowances[RUN].closed)
+        self.assertEqual(context.state['pins'][RUN]['release'], original)
+        self.assertEqual(self.worker.call_args.args[1]['release'], self.release)
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        self.worker.assert_called_once()
+
+    def test_dispatch_explicit_release_with_different_default(self):
+        from tools import engine_registry as registry
+        context = self.private_context()
+        request = self.opaque, self.state['default'], self.budget
+        context.state = registry.promote(context.state, registry.BASELINE)
+        context.dispatch('bind', HEAD, RUN, request)
+        context.dispatch('render', HEAD, RUN, request)
+        self.assertEqual(context.state['pins'][RUN]['release'], request[1])
+        self.worker.assert_called_once()
+
+    def test_dispatch_resume_requires_independent_matching_records(self):
+        from dataclasses import replace
+        context = self.private_context()
+        self.prepare_resume(budget=self.budget)
+        context.state = self.state
+        request = self.opaque, 'resume:' + RUN, self.budget
+        key = self.opaque, RUN
+        for record in (None, ('51230', self.checkpoint_sha), (RUN, '0' * 64)):
+            if record is not None:
+                context.checkpoints[key] = record
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                context.dispatch('bind', HEAD, '51235', request)
+        context.checkpoints[key] = RUN, self.checkpoint_sha
+        with self.assertRaises(ValueError):
+            context.dispatch('bind', HEAD, '51235',
+                             (*request[:2], replace(self.budget, total_seconds=13)))
+        context.dispatch('bind', HEAD, '51235', request)
+        context.checkpoints[key] = RUN, '0' * 64
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, '51235', request)
+        self.worker.assert_not_called()
+        context.checkpoints[key] = RUN, self.checkpoint_sha
+        receipt = context.dispatch('render', HEAD, '51235', request)
+        self.assertEqual(receipt['status'], 'interrupted')
+        self.assertEqual(receipt['cumulative']['total_seconds'], 8)
+        self.assertEqual(context.state['private_usage'][RUN]['remaining_seconds'], 4)
+        self.assertEqual(context.state['private_usage'][RUN]['cost_micros'], 24)
+        self.worker.assert_called_once()
+        config = self.worker.call_args.args[1]
+        self.assertEqual(config['checkpoint']['completed_frames'], 2)
+        self.assertEqual(config['pin'], self.original_config['pin'])
+        self.assertNotEqual(config['pin']['release'], context.state['default'])
+        self.assertEqual(config['resources']['timeout'], 8)
+
+    def test_dispatch_requires_explicit_budget_even_for_direct_calls(self):
+        context = self.private_context()
+        for budget in (None, {}, 12):
+            with self.subTest(budget=budget), self.assertRaises(ValueError):
+                context.dispatch('bind', HEAD, RUN, (self.opaque, 'default', budget))
+        with self.assertRaises(ValueError):
+            client.run_private(self.storage, self.digest, self.state, RUN, 'default',
+                               self.output, self.worker, dispatch=True)
+        self.assertFalse(context.pending)
+        self.worker.assert_not_called()
+
+    def test_dispatch_verified_completion_is_terminal_and_sanitized(self):
+        context = self.private_context()
+        request = self.opaque, 'default', self.budget
+
+        def finish(inputs, config):
+            yield 'startup', 1
+            yield 'render', 2
+            path = config['finished_video']
+            self.assertEqual(path, self.output / RUN / 'finished.mp4')
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'synthetic simulated video')
+            return dict(status='completed', completed_frames=inputs.plan.generated_frames,
+                        path=str(path), logs=self.board, video={'verified': False})
+
+        def evidence(path, plan):
+            self.assertEqual(path.read_bytes(), b'synthetic simulated video')
+            return dict(verified=True, decoded_frames=plan.output_frames, path=str(path))
+
+        self.worker.side_effect = finish
+        context.dispatch('bind', HEAD, RUN, request)
+        with patch('tools.verify_proof_video.verify_video', side_effect=evidence) as verify:
+            receipt = context.dispatch('render', HEAD, RUN, request)
+        inputs, config = self.worker.call_args.args
+        verify.assert_called_once_with(config['finished_video'], inputs.plan)
+        self.assertEqual(set(receipt), {'status', 'attempt', 'cumulative', 'video'})
+        self.assertEqual(receipt['status'], 'completed')
+        self.assertEqual(receipt['video'], dict(verified=True, decoded_frames=inputs.plan.output_frames))
+        self.assertNotIn(str(self.output), json.dumps(receipt))
+        self.assertTrue(self.storage.outputs._private_allowances[RUN].closed)
+        self.assertEqual(context.state['private_usage'][RUN]['total_seconds'], 4)
+        self.worker.assert_called_once()
+
+    def test_dispatch_missing_video_cannot_succeed_on_worker_acceptance(self):
+        context = self.private_context()
+        self.simulated_worker()
+        request = self.opaque, 'default', self.budget
+        context.dispatch('bind', HEAD, RUN, request)
+        with self.assertRaisesRegex(ValueError, '^Invalid private render attempt$'):
+            context.dispatch('render', HEAD, RUN, request)
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        self.worker.assert_called_once()
+        ledger = self.storage.outputs._private_allowances[RUN]
+        self.assertTrue(ledger.closed)
+        self.assertEqual(ledger.remaining, 8)
+
+    def test_dispatch_invalid_video_closes_allowance_without_retry(self):
+        context = self.private_context()
+        request = self.opaque, 'default', self.budget
+
+        def corrupt(inputs, config):
+            yield 'startup', 1
+            yield 'render', 2
+            path = config['finished_video']
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'not a video')
+            return dict(status='completed', video={'verified': True})
+
+        self.worker.side_effect = corrupt
+        context.dispatch('bind', HEAD, RUN, request)
+        with self.assertRaisesRegex(ValueError, '^Invalid private render attempt$'):
+            context.dispatch('render', HEAD, RUN, request)
+        self.worker.assert_called_once()
+        self.assertTrue(self.storage.outputs._private_allowances[RUN].closed)
+        self.assertNotIn(RUN, context.state['pins'])
+
+    def test_dispatch_rejects_lost_ledger_before_resumed_worker(self):
+        context = self.private_context()
+        self.prepare_resume(budget=self.budget)
+        context.state = self.state
+        context.checkpoints[self.opaque, RUN] = RUN, self.checkpoint_sha
+        request = self.opaque, 'resume:' + RUN, self.budget
+        context.dispatch('bind', HEAD, '51235', request)
+        self.storage.outputs._private_allowances.clear()
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, '51235', request)
+        self.worker.assert_not_called()
+
+    def test_dispatch_exhaustion_closes_attempt_without_retry(self):
+        context = self.private_context()
+        self.simulated_worker(startup=1, render=11, interrupted=True)
+        request = self.opaque, 'default', self.budget
+        context.dispatch('bind', HEAD, RUN, request)
+        with self.assertRaises(client.PrivateLimitExceeded):
+            context.dispatch('render', HEAD, RUN, request)
+        ledger = self.storage.outputs._private_allowances[RUN]
+        self.assertEqual(ledger.remaining, 0)
+        self.assertTrue(ledger.closed)
+        self.assertEqual(self.events, [('ready', 10)])
+        self.worker.assert_called_once()
+
+    def test_dispatch_rejects_unknown_changed_or_corrupt_selection_before_worker(self):
+        context = self.private_context()
+        request = self.opaque, 'default', self.budget
+        with self.assertRaises(ValueError):
+            context.dispatch('bind', HEAD, RUN, ('c' * 32, *request[1:]))
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        context.dispatch('bind', HEAD, RUN, request)
+        with self.assertRaises(ValueError):
+            context.dispatch('render', 'c' * 40, RUN, request)
+        context.snapshots[self.opaque] = 'd' * 64
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        context.snapshots[self.opaque] = self.digest
+        self.objects[self.prefix + 'private-ref.png'] = b'changed'
+        with self.assertRaises(ValueError):
+            context.dispatch('render', HEAD, RUN, request)
+        self.worker.assert_not_called()
+        self.assertNotIn(RUN, context.state['pins'])
 
     def test_pinned_allowance_spans_fresh_and_two_verified_resumes(self):
         from dataclasses import replace
