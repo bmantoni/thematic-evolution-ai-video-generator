@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checksum": "5528851e2c8c304ad0f002d56f7f7de2a3a86566f8630f0dc76d4690f025ee0f",
+  "checksum": "a87a281c1a9084938b0bcd3eb9e2bb74647f17d695171b56a4172712660cd5af",
   "events": [
     {
       "at": "2026-12-21T08:48:23.671901+00:00",
@@ -246,6 +246,19 @@
         "stage": 4
       },
       "next": "Inspect the failure receipt. No automatic retry."
+    },
+    {
+      "at": "2026-12-21T09:29:50.407912+00:00",
+      "action": "dialogue",
+      "data": {
+        "parent": "f45b9c812759e60c3449fa87fcbc7594bae98038",
+        "comment": 7907658633,
+        "digest": "9d996b7d267083b0c50931671318210d4705f75f8fc1afc637318d71d0317f1b",
+        "intent": "resume",
+        "answers": [],
+        "reply": "/handoff-milestone f45b9c812759e60c3449fa87fcbc7594bae98038 42eb20529a50e9ef38e48c514e6fc2ba4cc09a9e"
+      },
+      "next": "Recheck authorization before continuing."
     }
   ],
   "state": {
@@ -259,7 +272,7 @@
       "Report startup, generation, total runtime and seconds per generated frame. Include peak GPU memory and billed cost when available. Distinguish unavailable measurements from estimates. Keep private content out of public results.",
       "Independently decode the resulting video and compare dimensions, frame count, frame rate, timestamps and duration with the validated plan. Demonstrate success and rejection of incomplete or incorrect output using small synthetic videos. Preserve existing packaged renders."
     ],
-    "status": "BLOCKED",
+    "status": "IMPLEMENTING",
     "milestones": [
       {
         "title": "Stop private renders at the approved job limits — Depends on none. Check: Reuse resources, check_server and render_preview timeouts. Simulate configurable startup, render and total sandbox limits plus compute costs. Verify fresh work and multiple resumes consume one pinned allowance, use validated inputs and verified frames, and stop at either limit or failure without retries. Risk: Resetting allowances on resume could exceed approved spend. A subprocess timeout longer than the remaining sandbox allowance could interrupt checkpoint preservation. Preserve packaged defaults. Review: review Scope: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, render_settings.py, tests/test_private_render.py, tests/test_proof_image.py Evidence: tools/private_render.py, deploy/proof/render_job.py, tools/engine_registry.py, tests/test_private_render.py Questions: none Capabilities: edit, test",
@@ -316,19 +329,25 @@
         "comment": 7907069795,
         "question": "Review the revised proposal. Fresh approval required.",
         "decision": "Approved milestones 1–4 at 9c7525c321208ef6978d500edd02b3b8b8f11a18"
+      },
+      {
+        "comment": 7907658633,
+        "question": "Owner feedback",
+        "decision": "resume"
       }
     ],
     "processed": [
       7906986869,
-      7907069795
+      7907069795,
+      7907658633
     ],
-    "pending": "Inspect verification failure. No retry.",
-    "suspended": "IMPLEMENTING",
+    "pending": null,
+    "suspended": null,
     "active": null,
-    "revision": 14,
-    "activity": "fail",
-    "updated": "2026-12-21T09:25:39.382464+00:00",
-    "next": "Inspect the failure receipt. No automatic retry.",
+    "revision": 15,
+    "activity": "dialogue",
+    "updated": "2026-12-21T09:29:50.407912+00:00",
+    "next": "Recheck authorization before continuing.",
     "usage": {
       "expires": 1798563600,
       "limit": 50,
@@ -349,6 +368,14 @@
         "intent": "revise",
         "answers": [],
         "reply": null
+      },
+      {
+        "parent": "f45b9c812759e60c3449fa87fcbc7594bae98038",
+        "comment": 7907658633,
+        "digest": "9d996b7d267083b0c50931671318210d4705f75f8fc1afc637318d71d0317f1b",
+        "intent": "resume",
+        "answers": [],
+        "reply": "/handoff-milestone f45b9c812759e60c3449fa87fcbc7594bae98038 42eb20529a50e9ef38e48c514e6fc2ba4cc09a9e"
       }
     ],
     "answers": {},
@@ -384,7 +411,9 @@
         "outcome": "PASSED",
         "receipt": "997f6b97c931c3027bb94963569a2e913d0ce4766db26c7149898d817c64e7c1",
         "stage": 3
-      },
+      }
+    ],
+    "failures": [
       {
         "milestone": 4,
         "run": 50766248031,
