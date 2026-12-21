@@ -1,6 +1,6 @@
 # Modal engine operations
 
-Stage the [allowlisted files](../../tools/stage_proof_image.py) as described in the [project README](../../README.md#preparing-the-private-comfyui-image). The staged context includes the committed renderer, both storyboards and their inputs. It excludes the Git database, environment files, outputs, weights and credentials.
+Stage the [allowlisted files](../../tools/stage_proof_image.py) as described in the [Modal guide](../../docs/modal.md#inspect-the-engine-build-context). The staged context includes the committed renderer, both storyboards and their inputs. It excludes the Git database, environment files, outputs, weights and credentials.
 
 ## Pinned inputs
 

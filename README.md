@@ -2,11 +2,23 @@
 
 [![Watch the full-length project demo on YouTube](https://i.ytimg.com/vi/X2T_MiwQwBw/hqdefault.jpg)](https://www.youtube.com/watch?v=X2T_MiwQwBw)
 
-An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through a local ComfyUI server. Each processed frame becomes the input to the next iteration.
+An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through ComfyUI. Each processed frame becomes the input to the next iteration.
 
 **[v1.2.0](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.2.0)** includes Redux visual references and luminance coherence. The two reference productions demonstrate checkpointed generation, camera movement, interpolation and musical modulation.
 
-## Setup
+## Choose where to render
+
+| Goal | Start here |
+| --- | --- |
+| Render your own storyboard on your GPU | [Set up locally](#running-locally) or [run the unified demo](#render-a-unified-storyboard-locally) |
+| Render on a cloud GPU with a released engine | [Run on Modal](#running-on-cloud-gpus-with-modal) |
+| Check your storyboard and images on Windows | [Validate your bundle with Docker](docs/rendering.md) |
+
+[Storyboard settings](#storyboard-basics) describe the creative inputs, including [resolution](#optional-storyboard-resolution), camera movement and Redux references. Choose dimensions in the storyboard when the selected engine supports them.
+
+## Running locally
+
+Use your own GPU and ComfyUI server. No Modal account, GitHub Actions setup or Docker image is required. If your local tools are installed, [skip to generation](#render-a-unified-storyboard-locally).
 
 ```mermaid
 flowchart LR
@@ -93,7 +105,7 @@ The final command should return `True`. RIFE uses Vulkan; a compatible GPU and d
 
 The example storyboard below enables interpolation. RIFE generates intermediate frames for 24 FPS playback from the 4 FPS render and retains the original generated PNGs. See [Neural interpolation](#neural-interpolation) for configuration details.
 
-## Usage Instructions
+## Render a unified storyboard locally
 
 `storyboard_unified_demo.json` is the root starting point. It runs about 30 seconds and uses one timeline for generation and musical modulation. Run these commands from the repository root.
 
@@ -109,46 +121,6 @@ python chain_flux.py --storyboard storyboard_unified_demo.json
 ```
 
 For a fresh checkout without the local demo starter, run `python chain_flux.py --storyboard storyboard_unified_demo.json --image samples/fibnacci-brigher-1.png`.
-
-#### Optional storyboard resolution
-
-Add a top-level `resolution` object alongside `start_image` to choose the starter dimensions in pixels. For example, merge these fields into your existing storyboard.
-
-```json
-{
-  "start_image": "samples/my-starter.png",
-  "resolution": {
-    "width": 1024,
-    "height": 576,
-    "allow_upscale": false
-  }
-}
-```
-
-- **Existing storyboards** can omit `resolution`. The renderer converts the starter to RGB, rounds each dimension down to a multiple of 16 and applies the original centered Lanczos fit. This can crop edges slightly.
-- **Explicit sizing** requires positive JSON integers for both dimensions, each divisible by 16. The requested aspect ratio must match the original image exactly, including when using `--image`. Invalid settings and aspect mismatches raise errors. Explicit sizing never rounds or crops.
-- **Native and smaller sizes** preserve native RGB pixels or use Lanczos downsampling. A 1536 × 864 starter can use `width` 1536 and `height` 864 unchanged, or the 1024 × 576 example above. Both are 16:9.
-- **Larger sizes** require `"allow_upscale": true` inside `resolution`. This optional boolean defaults to `false`. Upscaling uses Lanczos and emits a warning because enlarging the starter cannot recover missing detail.
-
-Use an engine version that supports `resolution`. The renderer keeps the effective dimensions through recursive generation and checks them during checkpoint recovery. Larger images can require more GPU memory and render time. A dry run validates the settings, while aspect ratio and upscaling checks require opening the starter. Private bundle preflight performs those checks offline.
-
-See [portable storyboard sizing and timing](docs/storyboards.md) for the two experiment sizes and [private render preparation](docs/rendering.md) for the manifest, resource limits and proposed Modal experiment. For a private bundle on Windows, follow [Windows transfers with simulated storage](docs/rendering.md#windows-transfers-with-simulated-storage). Use `Invoke-UploadCheck 'C:\Private\bundle'` after the one-time Docker build and PowerShell function setup. The manifest names all files. Only the longer retrieval and cleanup exercise needs host Python. Upload, retrieval and confirmed cleanup use temporary in-memory stores. The released-engine workflow still uses its packaged inputs.
-
-### Private dispatch with a released engine
-
-Step 12 supports an offline rehearsal of owner-authorized private dispatch. Select an opaque job reference and the default or a specific released engine, confirm explicit time and cost limits, and approve the private render. A resume uses the original release and remaining allowance. Success requires a verified video.
-
-See [private dispatch and hosted handoff](docs/rendering.md#private-dispatch-and-hosted-handoff) for the request format, synthetic tests and remaining integration work. The GitHub workflow still offers packaged renders only. The simulated upload and dispatch stores cannot recover a previous session. Keep media, manifests and credentials out of workflow inputs.
-
-### Private render validation on Linux CPU
-
-Step 10 adds an offline Python handoff through `tools.private_render.run_private`. In the same session as the simulated upload, supply the storage, selected manifest SHA-256, release registry state, new run ID, release selector, output path and a simulated worker callback. For a fresh job, `default` selects the current compatible release. The CPU stage retrieves the selected snapshot, checks its inventory and revalidates the bundle against the release and resource limits. Missing, changed or incompatible inputs stop before the callback.
-
-For `resume:<source-run>`, supply the original job ID as `expected_root` and the source job’s trusted output inventory SHA-256 as `checkpoint_sha256`. Keep both in independent job metadata. Resume uses the original settings, limits, engine and model pins even after the default changes. A mismatched checkpoint or invalid frame sequence stops before worker startup.
-
-The callback receives validated input bytes and job configuration. The function returns the updated registry and callback result. Keep payloads and checkpoint contents out of public logs. This simulation does not dispatch a hosted job or allocate a GPU. See the [private worker handoff](docs/project-context.md#private-render-worker-handoff) for the worker contract.
-
-For a [bounded offline render](docs/rendering.md#bounded-private-render-rehearsal), supply a `RenderBudget` and a simulated worker. Resumes share the original allowance. Supply `finished_video` to check the actual video against the validated plan before accepting it.
 
 The demo enables adaptive denoise and RIFE interpolation. It writes generated frames and `unified_music_demo/interpolated_24fps.mp4`. Use a new output directory for another render, or pass `--skip-interpolation` to generate without RIFE.
 
@@ -271,6 +243,15 @@ python -B -m unittest -q
 
 The automated tests use a deterministic simulated ComfyUI backend to compare interrupted and uninterrupted output. A local postprocessing smoke test used the installed RIFE and FFmpeg and verified 48 frames at 24 FPS from eight synthetic input frames. Live FLUX interruption recovery remains pending.
 
+## Running on cloud GPUs with Modal
+
+Modal runs ComfyUI on a cloud GPU and saves the video in private storage. You can use a deployed engine without downloading model weights or installing ComfyUI on your laptop.
+
+**Can I render my own storyboard on Modal yet?** The current GitHub workflow runs the included examples only. You can [check your storyboard, starter image and references](docs/rendering.md) on Windows now. To generate your own video today, [run the storyboard locally](#render-a-unified-storyboard-locally).
+
+- **First setup** — [Configure GitHub and Modal](docs/modal.md#configure-github-and-modal), [provision the weights](docs/modal.md#provision-model-weights) and [deploy the engine](docs/modal.md#deploy-an-engine).
+- **Test a deployment** — [Run an example and download the video](docs/modal.md#run-a-packaged-preview). This check generates four frames on an L40S.
+
 ## Storyboard basics
 
 Timeline events take effect at the first generated frame at or after their timestamp. Ordinary settings persist until changed; transitions are step changes except when adaptive denoise is enabled. `color_reference` is a one-shot event.
@@ -300,6 +281,30 @@ Timeline events take effect at the first generated frame at or after their times
 | `interpolation` | Optional top-level RIFE postprocessing configuration |
 
 The supplied workflow defaults to 20 steps, CFG 1, Euler sampler, simple scheduler and denoise 0.3. Changing generation FPS also changes the number of camera and diffusion iterations per second.
+
+### Optional storyboard resolution
+
+Add a top-level `resolution` object alongside `start_image` to choose the starter dimensions in pixels. For example, merge these fields into your existing storyboard.
+
+```json
+{
+  "start_image": "samples/my-starter.png",
+  "resolution": {
+    "width": 1024,
+    "height": 576,
+    "allow_upscale": false
+  }
+}
+```
+
+- **Existing storyboards** can omit `resolution`. The renderer converts the starter to RGB, rounds each dimension down to a multiple of 16 and applies the original centered Lanczos fit. This can crop edges slightly.
+- **Explicit sizing** requires positive JSON integers for both dimensions, each divisible by 16. The requested aspect ratio must match the original image exactly, including when using `--image`. Invalid settings and aspect mismatches raise errors. Explicit sizing never rounds or crops.
+- **Native and smaller sizes** preserve native RGB pixels or use Lanczos downsampling. A 1536 × 864 starter can use `width` 1536 and `height` 864 unchanged, or the 1024 × 576 example above. Both are 16:9.
+- **Larger sizes** require `"allow_upscale": true` inside `resolution`. This optional boolean defaults to `false`. Upscaling uses Lanczos and emits a warning because enlarging the starter cannot recover missing detail.
+
+Use an engine version that supports `resolution`. The renderer keeps the effective dimensions through recursive generation and checks them during checkpoint recovery. Larger images can require more GPU memory and render time. A dry run validates the settings, while aspect ratio and upscaling checks require opening the starter.
+
+See [storyboard sizing and timing](docs/storyboards.md) for a matched pair of examples.
 
 ### Tuning guide
 
@@ -638,20 +643,6 @@ The [installation record](.engineering/ae.json) tracks the two [standard callers
 
 Review the project operation workflow separately. It uses the local runner path only. Allow the pinned checkout, Codex and setup-node actions and both artifact actions listed in the workflow. Keep Actions PR creation enabled. Preserve the ledger and task branches.
 
-## Provision model weights on Modal (maintainers only)
-
-For the private cloud environment, use [Provision model weights](.github/workflows/provision-models.yml) once for the [four base weights](.engineering/model-sources.json) and [two Redux weights](.engineering/redux-model-sources.json). Existing verified inventories are checked in place. No repeat download is needed for matching files. The Modal workers read from Hugging Face directly. Review [access, storage, time limits and recovery](deploy/proof/README.md#model-transfer-review) first.
-
-## Preparing the private ComfyUI image
-
-Stage the [Linux image](deploy/proof/Dockerfile) offline from a committed checkout into a new directory outside the repository.
-
-```sh
-python -B tools/stage_proof_image.py ../proof-context
-```
-
-Compare the printed commit with the revision under review. The allowlist includes both packaged storyboards and their assets. Staging contacts no external service. See the [build and GPU controls](deploy/proof/README.md) and [historical performance comparison](deploy/proof/README.md#matched-benchmark).
-
 ### Review and check a task draft before merging
 
 For an independent source review, use **Review engineering plans** on main and select **code-review**. Supply the task PR number and full draft SHA. The reviewer uses one AUTONOMY_BUDGET slot and posts an advisory comment.
@@ -659,9 +650,3 @@ For an independent source review, use **Review engineering plans** on main and s
 For the public recursive preview, use **Project operation** on main with the tracked issue number, the full draft SHA in `candidate_sha`, `check-recursive-preview`, parameters `{}`, an expiry within 24 hours and approval `preview`. Inspect the main SHA, candidate SHA, one-unit limit, 120-second timeout and zero provider cost. Only the owner may authorize execution by dispatching those exact inputs with the returned digest.
 
 The isolated check uses the public fixture and simulated inference. It retains a small JSON report. It cannot access private inputs, deploy or promote an engine, use a GPU or merge the draft. Leaving the candidate SHA blank selects the existing main-only path.
-
-### Versioned engine releases
-
-After pushing to main, use [Deploy Engine](.github/workflows/deploy-engine.yml) to build and rehearse a reviewed revision. The preselected `candidate` target registers the verified release while keeping the current default. Use its release ID in a separate deployment to promote it. [Render with released engine](.github/workflows/render-engine.yml) pins the default or an explicit release before the four-frame proof starts. For the [four-frame Redux test](deploy/proof/releases.md#test-redux-and-luminance-coherence), use `redux:DIGEST` with the full V2 release ID. Use `pause:DIGEST` with a full release ID to save two verified frames. A retry or checkpoint resume uses the original release. Follow the [deployment and rollback guide](deploy/proof/releases.md) for authorization, limits and retention.
-
-The [Redux inventory guide](deploy/proof/releases.md#redux-inventory) covers the two additional weights. Preview the four-frame plan offline with `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run`. The local renderer supports optional storyboard resolution. Owner-dispatched private inputs on Modal are tracked in [#69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69). See [private render preparation](docs/rendering.md) before planning a hosted run.

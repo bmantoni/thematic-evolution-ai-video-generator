@@ -36,7 +36,7 @@ The Windows suite passed 176 tests with 14 platform skips. The registry race pas
 
 [PR #93](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/93) assumes one owner using private local folders without concurrent writers. Windows file identity comparisons across different APIs broke ordinary uploads. We switched to Python filesystem calls and kept checks for reparse points, unexpected changes and overwrite attempts. The Docker image also needed the workflow template and the smoke storyboard needed a generation setting.
 
-The [PowerShell walkthrough](rendering.md#windows-transfers-with-simulated-storage) checks Windows links before a read-only mount. The optional Python session sends captured bytes over stdin. Both passed synthetic Windows and Docker Desktop checks, including junction rejection. The Docker shortcut now checks NTFS link counts before mounting because hard links lack the reparse attribute. Windows symlink creation was unavailable. Retrieval, overwrite protection, preview and confirmed cleanup passed with simulated storage. No live upload or render occurred.
+The [PowerShell walkthrough](rendering.md) checks Windows links before a read-only mount. The optional Python session sends captured bytes over stdin. Both passed synthetic Windows and Docker Desktop checks, including junction rejection. The Docker shortcut now checks NTFS link counts before mounting because hard links lack the reparse attribute. Windows symlink creation was unavailable. Retrieval, overwrite protection, preview and confirmed cleanup passed with simulated storage. No live upload or render occurred.
 
 ## December 18, 2026 · Issue #69 offline sizing and private bundles
 
@@ -44,7 +44,7 @@ The accepted milestone receipts record `sources`, `timing` and `regression` for 
 
 Milestone 4 receipt `223d5949d5dd6aa9ef7e4512bb9c3f6879aeb9eeb12232c9b6a0c698bc025a01` covers `tests/test_offline_inputs.py` and `tests/test_offline_render.py`. The fixtures use a synthetic native starter, reject changed payloads and a rehashed resolution change under the original manifest pin, and exercise both 1024 × 576 and 1536 × 864. They check 120 generation uploads at the selected size and 720 decoded H.264 frames with matching dimensions and timestamps at 24 FPS over 30 seconds. Inference and interpolation are simulated. The offline environment uses Python 3.12 on Linux with Pillow, NumPy, headless OpenCV, FFmpeg/libx264 and FFprobe.
 
-This entry summarizes earlier accepted evidence. The documentation milestone adds no new test run or GPU measurement. The [experiment estimates](rendering.md#proposed-l40s-comparison) extrapolate from the earlier 20-frame L40S benchmark. Native-resolution throughput, memory fit, interpolation cost and creative quality remain unmeasured.
+This entry summarizes earlier accepted evidence. The documentation milestone adds no new test run or GPU measurement. The [experiment estimates](rendering-internals.md#proposed-l40s-comparison) extrapolate from the earlier 20-frame L40S benchmark. Native-resolution throughput, memory fit, interpolation cost and creative quality remain unmeasured.
 
 The owner reported workflow cleanup complete and applied the autonomous label. AE planning hands off for owner review before implementation. The private Volume design and paid experiment bounds still require review and explicit live authorization. No dispatch, promotion or publication is recorded here. Visual acceptance remains pending.
 
