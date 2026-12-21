@@ -8,7 +8,9 @@ The local recursive renderer supports optional [storyboard resolution](storyboar
 
 The accepted offline fixtures exercise 1024 × 576 and 1536 × 864 with 120 generated frames and 720 decoded frames at 24 FPS. Inference and interpolation are simulated. See [the developer reference](rendering-internals.md) for file formats, limits and estimates.
 
-The released-engine workflow retains packaged inputs. [Step 9 Windows transfers](rendering.md) assume one trusted owner with private local folders and no concurrent writers. The Docker-only simulation checks Windows links in PowerShell before mounting one read-only bundle. The full Python exercise uses host capture, a Linux validator over Docker standard input, distinct in-memory stores, manifest-last publication, pinned job retrieval and version-bound output cleanup. Storage lasts one Python session. The synthetic Windows check covers junctions and Docker Desktop separately from hosted Linux tests. Dedicated private Volumes, live cleanup, owner dispatch, hosted continuation pins and live L40S comparisons remain proposed. No live result or visual acceptance is established by the offline checks.
+[The owner CLI](modal.md#render-your-video) captures the validated files once. It uploads those bytes to a private input Volume, verifies them, sends an allowlisted renderer package to one network-isolated L40S on the V2 runtime and retrieves the finished frames. The client pins the package digest, runtime image, manifest and plan in the local request. RIFE and FFmpeg run on the laptop. A completed result can be fetched again without another GPU. The GitHub workflow still uses packaged examples.
+
+The Windows checker and synthetic transfer tests use simulated storage. The CLI uses real Volumes. Cross-run GPU resume and cleanup remain separate from retrieval.
 
 ### Private dispatch with a released engine
 

@@ -2,7 +2,7 @@
 
 Use this check to catch missing images, incompatible dimensions or a storyboard that exceeds the render limits. It creates a file called `manifest.json` so you can tell if anything changes later.
 
-**Your files stay on your laptop.** This command checks them locally. Uploading your own files to Modal is still in development. To make a video today, [render locally](../README.md#render-a-unified-storyboard-locally) or [try an included example on Modal](modal.md#run-a-packaged-preview).
+**The check runs locally.** When your files pass, [run your video on Modal](modal.md#render-your-video) or [use your local GPU](../README.md#render-a-unified-storyboard-locally).
 
 ## 1. Set up the checker once
 
@@ -49,6 +49,8 @@ Simulated upload, selection and repeat passed. No remote upload or render.
 ```powershell
 .\tools\check-bundle.ps1 -Bundle 'C:\Private\bundle'
 ```
+
+Ready to render? [Start your cloud render](modal.md#render-your-video).
 
 ## Troubleshooting
 

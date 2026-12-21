@@ -159,20 +159,24 @@ def finish(destination, plan, crf, rife):
                        '-i', str(destination / 'frame_%06d.png'), '-vf', f'fps={plan.output_fps}',
                        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(video)]
         subprocess.run(command, check=True)
-    print(verify_video(video, plan), video)
+    evidence = verify_video(video, plan)
+    print(f"Verified {evidence['decoded_frames']} frames. Video saved to {video}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path)
     parser.add_argument('--output', required=True, type=Path)
-    parser.add_argument('--rife', type=Path)
+    parser.add_argument('--rife', type=Path, default=shutil.which('rife-ncnn-vulkan'),
+                        help='RIFE executable, defaults to rife-ncnn-vulkan on PATH')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--render', action='store_true', help='Upload privately and run one paid L40S')
     mode.add_argument('--retrieve', action='store_true', help='Download and finish only, no new GPU')
     parser.add_argument('--seconds', type=int, choices=range(1, 3601), metavar='1-3600')
     args = parser.parse_args()
     destination = args.output.absolute()
+    if args.retrieve and (args.bundle or args.seconds):
+        parser.error('Retrieval uses the saved request. Omit --bundle and --seconds.')
     receipt = destination / 'request.json'
     if args.retrieve:
         request = json.loads(receipt.read_bytes())
@@ -181,22 +185,35 @@ def main():
     else:
         if not args.bundle or (args.render and not args.seconds):
             parser.error('Supply --bundle and explicitly set --seconds when rendering')
+        if destination.exists():
+            parser.error('Use a new output folder, or --retrieve to finish an existing job.')
+        if destination.resolve().is_relative_to(args.bundle.resolve()):
+            parser.error('Choose an output folder outside the input bundle.')
         data, plan, crf = prepare(args.bundle)
         check_tools(plan, args.rife)
         code = package()
         request = dict(id=uuid.uuid4().hex, image=IMAGE, engine=hashlib.sha256(code).hexdigest(),
                        manifest=data.manifest_sha256, plan=vars(plan), timeout=args.seconds, crf=crf)
         bootstrap(code, request)
-        print(plan, flush=True)
+        print(f'{plan.width} x {plan.height}, {plan.generated_frames} generated frames, '
+              f'{plan.output_frames} video frames at {plan.output_fps} FPS, {plan.duration_seconds:g}s',
+              flush=True)
         if not args.render:
+            print('Check passed. No upload or GPU requested.')
             return
+        print(f'One L40S for up to {args.seconds} seconds. No automatic retries.', flush=True)
         destination.mkdir(parents=True)
         job.write_new(destination, receipt.name, json.dumps(request, indent=2).encode())
     import modal
     if args.render:
         launch(modal, request, code, data, destination)
     report = retrieve(volume(modal, job.OUTPUTS), request, destination)
-    (destination / 'report.json').write_text(json.dumps(report, indent=2))
+    saved = destination / 'report.json'
+    if saved.exists():
+        if json.loads(saved.read_bytes()) != report:
+            raise ValueError('Saved report differs from remote result')
+    else:
+        job.write_new(destination, saved.name, json.dumps(report, indent=2).encode())
     finish(destination, plan, request['crf'], args.rife)
 
 

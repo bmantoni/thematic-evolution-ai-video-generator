@@ -2,9 +2,66 @@
 
 [Back to the README](../README.md) · [Local rendering](../README.md#running-locally) · [Storyboard settings](../README.md#storyboard-basics)
 
-Use GitHub Actions to run an included storyboard on a Modal GPU and download the video. If the engine is already deployed, [skip to the preview](#run-a-packaged-preview).
+## Render your video
 
-**Using your own images?** [Check them on Windows](rendering.md) without a Modal account. Uploading your own storyboard and starting it on Modal is still [in development](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69). You can [render it locally](../README.md#render-a-unified-storyboard-locally) today.
+Start here if you have access to the project's `visualizer-dev` workspace. You'll get `finished.mp4` in the output folder you choose. Modal generates the source frames. Your computer downloads them and creates the video. Keep the laptop awake and the terminal open until verification finishes.
+
+### 1. Set up your laptop
+
+Follow [Check your storyboard and images](rendering.md) first. Keep Docker Desktop running. You also need Python 3.12, FFmpeg and FFprobe on your PATH. For smooth motion with interpolation enabled, [install RIFE with its rife-v4 model](../README.md#running-locally).
+
+Open PowerShell in the repository folder. Run these commands once to install the client outside your project and media folders.
+
+```powershell
+python -m venv "$HOME\.modal-render-env"
+& "$HOME\.modal-render-env\Scripts\python.exe" -m pip install "modal==1.7.0" "Pillow==13.0.0"
+```
+
+If you haven't signed in or your token has expired, run this command and approve the sign-in in your browser. Select the workspace with the engine and models. Keep credentials out of your storyboard and GitHub.
+
+```powershell
+& "$HOME\.modal-render-env\Scripts\modal.exe" token new --expires-in 12h
+```
+
+### 2. Choose your folders and check the settings
+
+In the same PowerShell window, set these paths for your video. Use an existing bundle containing `manifest.json` and a **new** output folder outside the repository. Replace the RIFE path with the one on your computer. You can omit `--rife $rife` when RIFE is on PATH or interpolation is off.
+
+```powershell
+$python = "$HOME\.modal-render-env\Scripts\python.exe"
+$bundle = 'C:\Private\bundle'
+$output = 'C:\Private\video-01'
+$rife = 'C:\Tools\rife-ncnn-vulkan\rife-ncnn-vulkan.exe'
+& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife
+```
+
+Check the printed resolution, duration and frame count. This check runs locally. A 30-second storyboard at 4 generated FPS and 24 output FPS with interpolation should show 120 generated frames and 720 video frames.
+
+### 3. Start one paid render
+
+Check your [Modal pricing](https://modal.com/pricing) and account limit first. The command below permits one L40S for up to 3,600 seconds including startup. Lower `--seconds` to shorten the limit. It limits time, not your exact bill. Storage and downloads may incur additional charges. The command never retries a paid job automatically.
+
+```powershell
+& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife --render --seconds 3600
+```
+
+Watch for the upload confirmation and frame numbers. After the GPU stops, allow time for the download, local interpolation and encoding. Open `finished.mp4` after the terminal reports the verified frame count. The source PNGs remain in your output folder.
+
+### Retrieve a completed job
+
+If the download or local processing failed, keep the original output folder and `request.json`. Restore the PowerShell variables above if you opened a new terminal. This command retrieves the original result and finishes it locally. It never starts a GPU.
+
+```powershell
+& $python -m tools.cloud_render --retrieve --output $output --rife $rife
+```
+
+If generation itself stopped, check the sandbox in Modal before deciding whether to start another paid job. This command cannot resume partially generated work. A new render requires a new output folder.
+
+**Privacy and storage** — Inputs remain in the workspace Volume `visualizer-private-inputs`. Frames and the download archive remain in `visualizer-proof-outputs-39`. The `id` in your local `request.json` identifies both folders. Anyone with access to those Volumes may see them. There is no automatic deletion.
+
+## For maintainers
+
+The command uses the existing Redux image and a snapshot of the renderer from your checkout. Run it from a trusted checkout. It leaves the default release unchanged. The GitHub Actions workflow below runs included examples only.
 
 ## Configure GitHub and Modal
 
