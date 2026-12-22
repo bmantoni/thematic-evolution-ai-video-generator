@@ -107,6 +107,17 @@ def camera_value(key, ramp, time, duration):
 
 
 
+def flux_canvas(image):
+    """Keep native Full HD pixels centered on a 16-aligned sampling canvas."""
+    if image.size != (1920, 1080):
+        return image
+    canvas = Image.new('RGB', (1920, 1088))
+    canvas.paste(image, (0, 4))
+    canvas.paste(ImageOps.flip(image.crop((0, 0, 1920, 4))), (0, 0))
+    canvas.paste(ImageOps.flip(image.crop((0, 1076, 1920, 1080))), (0, 1084))
+    return canvas
+
+
 def generated_image(raw, size):
     """Reject unexpected engine dimensions before decoding or blending feedback."""
     with Image.open(io.BytesIO(raw)) as image:
@@ -405,6 +416,7 @@ def main():
                 flux_input = feedback_color(flux_input, v['pre_flux_color'])
             if flux_input.size != size:
                 raise ValueError(f'Feedback image size {flux_input.size} does not match effective resolution {size}')
+            flux_input = flux_canvas(flux_input)
             g=copy.deepcopy(w); g['56:57']['inputs']['image']=upload(flux_input); g['56:51']['inputs']['text']=v['prompt']; g['56:52']['inputs'].update({k:v[k] for k in ('seed','denoise','steps','cfg','sampler_name','scheduler')}); g['9']['inputs']['filename_prefix']='recursive_flux/frame'
             if 'redux_reference' in v:
                 digest = v['redux_reference']['sha256']
@@ -423,7 +435,9 @@ def main():
                 time.sleep(2)
             else: raise TimeoutError(pid)
             r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output'))
-            generated = generated_image(raw, size)
+            generated = generated_image(raw, flux_input.size)
+            if generated.size != size:
+                generated = generated.crop((0, 4, size[0], size[1] + 4))
             blend, coherence = v['feedback_blend'], v['color_coherence']
             if luminance:
                 im = precision_feedback.stabilize(generated, transformed, reference,

@@ -115,6 +115,27 @@ Download anything you want to keep first. **Deleting an unfinished job also remo
 
 The prompt requires the exact phrase shown. Press Enter to cancel. Without an interactive terminal, cleanup only previews. The tool never removes local files, shared weights or entire volumes.
 
+## Try a full minute at 1080p
+
+Use the development checkout for this trial. The promoted v1.3.0 engine supports up to 120 generated frames, 720 output frames and 1,327,104 pixels. The development engine accepts 240 generated frames, 1,440 output frames and 2,073,600 pixels. Use a native starter and set these fields in your storyboard.
+
+```json
+{
+  "duration": 60,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "resolution": {"width": 1920, "height": 1080}
+}
+```
+
+Enable interpolation and keep your existing timeline. From the repository in Ubuntu or WSL, with RIFE configured, replace the bundle path below. The second command prompts before paid compute. The example allows up to 140 minutes of GPU time.
+
+```bash
+bundle=~/Videos/Visualizer/miles-1080p-60s
+./visualizer render --dev --bundle "$bundle" --modal-max-render-time 8400 --check
+./visualizer render --dev --bundle "$bundle" --modal-max-render-time 8400
+```
+
 ## Understand the estimate
 
 Use `./visualizer render --bundle "$bundle" --check` in Bash to see two figures before committing to a paid run.

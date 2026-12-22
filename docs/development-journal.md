@@ -1,5 +1,21 @@
 # Development journal
 
+## One minute of Miles From Mars at native Full HD (#112)
+
+We used the first minute of the saved luminance storyboard, the original Redux references and a new dark 1920 × 1080 starter. The development checkout ran on one Modal L40S with an 8,400-second ceiling. The default release stayed at v1.3.0. The engine reflected four extra rows above and below the frame for FLUX and removed them before the next feedback step.
+
+| Measurement | Result |
+| --- | --- |
+| Source generation | 240 frames in 5,398.8 seconds (22.5 seconds per frame) |
+| Monitored remote time | 93 minutes 58 seconds |
+| Estimated compute | $3.46–$3.82 excluding transfer and storage |
+| Local finishing | RIFE, 24 FPS, 15 scheduled effects |
+| Verified clean and effects exports | 1,440 frames each, 60 seconds, 1920 × 1080 |
+
+The worker plan applied the desert prompt at zero-based frames 119 through 147 with changing seeds. Denoise fell from 0.74 to about 0.31 across that passage. Sampled frames showed a dark panel, ring and small forms instead of the earlier open desert. This run changed the starter and used randomized seeds, so it cannot isolate the impact of resolution. The owner rejected the result because the scene changed too little. For the next concept, test a new starter and storyboard in a short clip that includes the intended transition before paying for a longer run.
+
+A fresh WSL terminal needed the project virtual environment even for status because the command imports Pillow through the render client.
+
 ## Modal storage cleanup (#112)
 
 Local job history missed older runs in custom folders, so the storage view reads the two render volumes directly. The same ID can own an uploaded bundle and results. Both individual frames and their ZIP take space. Shared model volumes stay outside the inventory.

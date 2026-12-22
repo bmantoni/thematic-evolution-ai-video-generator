@@ -38,6 +38,16 @@ class ResolutionTests(unittest.TestCase):
                 self.render(output, resume=True)
         self.assertEqual(self.snapshot(output), before)
 
+    def test_native_full_hd_feedback(self):
+        self.configure((1920, 1080))
+        Image.new('RGB', (1920, 1080), (120, 30, 70)).save(self.starter)
+        output = self.root / 'full-hd'
+        run = self.render(output)
+        self.assertEqual(run.upload_sizes, [(1920, 1088)] * 3)
+        for path in output.glob('*.png'):
+            with Image.open(path) as image:
+                self.assertEqual(image.size, (1920, 1080))
+
     def test_recursive_uploads_and_restored_frames_match_uninterrupted(self):
         for size in ((1024, 576), (1536, 864)):
             with self.subTest(size=size):

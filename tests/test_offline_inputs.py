@@ -64,10 +64,10 @@ class OfflineInputTests(unittest.TestCase):
 
     def test_correct_hashes_do_not_authorize_invalid_settings(self):
         self.configure((1536, 864))
-        for change in ({'duration': 31}, {'generation_fps': 0},
+        for change in ({'duration': 61}, {'generation_fps': 0},
                        {'resolution': {'width': 1024, 'height': 575}},
                        {'resolution': {'width': 1024, 'height': 512}},
-                       {'resolution': {'width': 1792, 'height': 1008, 'allow_upscale': True}}):
+                       {'resolution': {'width': 2048, 'height': 1152, 'allow_upscale': True}}):
             with self.subTest(change=change):
                 self.files['board.json'] = json.dumps({**self.board, **change}).encode()
                 self.write_bundle()

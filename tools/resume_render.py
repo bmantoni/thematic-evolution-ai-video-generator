@@ -11,6 +11,7 @@ from render_inputs import _inventory
 from render_settings import DEFAULT_LIMITS
 from tools import cloud_render as cloud, jobs
 from tools.private_render import job, read_bounded
+from tools.preferences import MAX_RENDER_SECONDS
 from tools.render_progress import compute_cost
 
 
@@ -110,7 +111,7 @@ def continue_cloud(modal, folder, request, rife):
     code = pinned_code(request)
     data, post = original_inputs(cloud.volume(modal, cloud.INPUTS), request)
     limit = request['timeout']
-    if type(limit) is not int or not 1 <= limit <= 3600:
+    if type(limit) is not int or not 1 <= limit <= MAX_RENDER_SECONDS:
         raise ValueError('Invalid original runtime limit')
     key = uuid.uuid4().hex
     child = dict(request, id=key, resume=source)
