@@ -1,0 +1,63 @@
+"""Exercise the portable launcher without contacting ComfyUI, GitHub or Modal."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+import interpolate_frames
+from tools import cloud_render
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PlatformTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == 'linux', 'Linux performs native bundle validation')
+    def test_check_without_docker_and_no_replacement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / 'bundle with spaces'
+            folder.mkdir()
+            command = [sys.executable, '-B', str(ROOT / 'visualizer'), 'check', '--bundle', folder.name]
+
+            def check(*args):
+                return subprocess.run([*command, *args], cwd=temp, capture_output=True, text=True)
+
+            board = dict(start_image='starter.png', duration=1)
+            (folder / 'board.json').write_text(json.dumps(board))
+            expected = folder / 'manifest.json'
+            self.assertNotEqual(check('--create-manifest').returncode, 0)
+            self.assertFalse(expected.exists())
+            Image.new('RGB', (64, 32)).save(folder / 'starter.png')
+            result = check('--create-manifest')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            original = expected.read_bytes()
+            self.assertEqual(check().returncode, 0)
+            self.assertNotEqual(check('--create-manifest').returncode, 0)
+            Image.new('RGB', (64, 32), 'red').save(folder / 'starter.png')
+            self.assertNotEqual(check().returncode, 0)
+            self.assertEqual(original, expected.read_bytes())
+
+    def test_wsl_windows_worktree_reads_public_registry(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / '.git').write_text('gitdir: C:/Users/owner/project/.git/worktrees/demo\n')
+            with (patch.object(cloud_render, 'ROOT', root), patch.object(sys, 'platform', 'linux'),
+                  patch.object(cloud_render.registry, 'read_public', return_value='remote'),
+                  patch.object(cloud_render.registry, 'read', side_effect=AssertionError)):
+                self.assertEqual(cloud_render.read_registry(), 'remote')
+
+    def test_translate_only_for_windows_rife_under_linux(self):
+        with (patch.object(sys, 'platform', 'linux'),
+              patch('shutil.which', return_value='/usr/bin/wslpath'),
+              patch('subprocess.check_output', return_value='D:/Project files/frames\n') as convert):
+            path = Path('Project files') / 'frames'
+            self.assertEqual(interpolate_frames.rife_path(Path('rife'), path), str(path))
+            convert.assert_not_called()
+            self.assertEqual(interpolate_frames.rife_path(Path('rife.EXE'), path), 'D:/Project files/frames')
+            convert.assert_called_once_with(['wslpath', '-w', str(path)], text=True)
+        with patch.object(sys, 'platform', 'win32'):
+            self.assertEqual(interpolate_frames.rife_path(Path('rife.exe'), path), str(path))

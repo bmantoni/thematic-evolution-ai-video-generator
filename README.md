@@ -10,6 +10,7 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 
 | Goal | Start here |
 | --- | --- |
+| Work from Ubuntu or WSL 2 | [Linux setup, bundle checks and GPU tools](docs/linux.md) |
 | Render your own storyboard on your GPU | [Set up locally](#running-locally) or [run the unified demo](#render-a-unified-storyboard-locally) |
 | Render your own storyboard on a cloud GPU | [Run on Modal](#running-on-cloud-gpus-with-modal) |
 | Check your storyboard and images on Windows | [Validate your bundle with Docker](docs/rendering.md) |
@@ -257,7 +258,7 @@ From PowerShell in the repository folder, with the Python environment activated 
 .\visualizer.cmd render --bundle 'C:\Private\bundle' --render --seconds 3600
 ```
 
-On Linux or WSL, use `./visualizer render` with Linux paths. The Windows wrapper only forwards arguments to Python. Both targets print the output folder and produce `finished.mp4`. When the storyboard schedules post effects, open `modulated.mp4` for the final version.
+On Linux or WSL, [check your bundle](docs/linux.md#run-an-offline-check) with `./visualizer check`, then use `./visualizer render` with Linux paths. The Windows wrapper only forwards arguments to Python. Both targets print the output folder and produce `finished.mp4`. When the storyboard schedules post effects, open `modulated.mp4` for the final version.
 
 ## Running on cloud GPUs with Modal
 

@@ -1,5 +1,11 @@
 # Development journal
 
+## Linux and WSL parity (#113)
+
+Windows, Ubuntu 24.04 on WSL 2 and the Linux test container produced identical serialized plans for all 120 source frames and eight finishing events of the approved 30-second bundle. Ubuntu validated the same manifest directly. Linux Git could not follow a Windows worktree's drive-letter gitdir, so the client now uses the existing public registry reader for those worktrees. A WSL preflight resolved v1.3.0 without uploading.
+
+WSL exposed the NVIDIA GPU to CUDA diagnostics while Vulkan listed only llvmpipe. Passing translated paths to the existing Windows RIFE executable kept interpolation on the laptop GPU. A two-frame synthetic smoke test returned four frames at 4 FPS, encoded and checked in Ubuntu. This tests the client and finishing path. Local model inference and paid Modal execution were outside this check. The full offline container suite passed 312 tests.
+
 ## Milestone 17 (#111) - V3 candidate registered
 
 [Deploy Engine run 4](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/51044588862) built and rehearsed the candidate from reviewed main `5958471b6314712b6b744e5865d77cf4b4b82201`. The published context digest matched the locally staged files. Registry commit `2c642300fa41e9b2f7b11be66a020b00e71bacea` added release `fa68b1f974611f53514bca054d20e5697b3698b84ed1b1c69e83570cedcd39c9` while retaining the V2 default, both previous releases and all four earlier render pins.

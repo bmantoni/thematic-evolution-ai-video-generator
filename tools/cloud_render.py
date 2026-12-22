@@ -5,7 +5,7 @@ import base64
 import hashlib
 import io
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import shutil
 import subprocess
 import sys
@@ -35,8 +35,14 @@ RUNNER = ('deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
 
 
 def read_registry():
-    if not (ROOT / '.git').exists():
+    metadata = ROOT / '.git'
+    if not metadata.exists():
         return registry.read_public()
+    if sys.platform == 'linux' and metadata.is_file():
+        # A worktree created by Git for Windows can contain a drive-letter gitdir.
+        gitdir = metadata.read_text(encoding='utf-8').strip().removeprefix('gitdir: ')
+        if PureWindowsPath(gitdir).is_absolute():
+            return registry.read_public()
     with chdir(ROOT):
         return registry.read()
 

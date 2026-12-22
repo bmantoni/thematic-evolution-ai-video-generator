@@ -1,14 +1,16 @@
-"""Emit a validated manifest for a read-only bundle on Linux."""
+"""Check a bundle locally or emit its manifest for the Windows Docker wrapper."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.private_inputs import _capture, _validate
+from tools.private_inputs import _capture, _docker, _validate, capture_bundle
 
 
-def manifest(directory):
+def manifest(directory, *, image=None):
     files = _capture(directory)
     if 'manifest.json' in files:
         raise ValueError('A manifest already exists')
@@ -20,8 +22,39 @@ def manifest(directory):
                   references=references,
                   sha256={name: hashlib.sha256(data).hexdigest() for name, data in files.items()})
     raw = json.dumps(result, sort_keys=True)
-    _validate({**files, 'manifest.json': raw.encode()})
+    payloads = {**files, 'manifest.json': raw.encode()}
+    if image is None:
+        _validate(payloads)
+    else:
+        verified = _docker(payloads, image)
+        if verified != {name: hashlib.sha256(data).hexdigest() for name, data in payloads.items()}:
+            raise ValueError('Validator returned a different bundle')
     return raw
+
+
+def check_main():
+    parser = argparse.ArgumentParser(description='Check a private bundle without uploading or generating.')
+    parser.add_argument('--bundle', type=Path, required=True)
+    parser.add_argument('--create-manifest', action='store_true',
+                        help='Write manifest.json only after validation. Never replace an existing file.')
+    args = parser.parse_args()
+    root = args.bundle.absolute()
+    image = 'private-uploader:local' if sys.platform == 'win32' else None
+    try:
+        if args.create_manifest:
+            target = root / 'manifest.json'
+            if target.exists():
+                parser.error('Manifest already exists. Omit --create-manifest to verify it.')
+            data = manifest(root, image=image).encode('utf-8')
+            with target.open('xb') as output:
+                output.write(data)
+            print('Created manifest.json.')
+        else:
+            capture_bundle(str(root), image=image)
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.SubprocessError) as exc:
+        hint = ' Check Docker Desktop and the checker image.' if image else ''
+        parser.error(f'Check board.json, the starter, references and manifest.{hint} {exc}')
+    print('Bundle verified. No upload or GPU requested.')
 
 
 if __name__ == '__main__':
