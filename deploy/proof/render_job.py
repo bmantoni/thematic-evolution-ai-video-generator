@@ -525,7 +525,7 @@ def write_new(directory, name, data):
 
 
 def check_server(graph, *, gpu=False, timing=None, directory=None, startup_seconds=None,
-                 render_seconds=None, sandbox_deadline=None, reserve=0):
+                 render_seconds=None, sandbox_deadline=None, reserve=0, on_ready=None):
     started = time.monotonic()
     deadline = started + phase_timeout(
         'startup', startup_seconds,
@@ -569,6 +569,8 @@ def check_server(graph, *, gpu=False, timing=None, directory=None, startup_secon
                     raise Failure(48)
                 if time.monotonic() >= deadline:
                     raise Failure(44)
+                if on_ready is not None:
+                    return on_ready()
                 if timing is not None:
                     timing["comfy"] = round(time.monotonic() - started, 6)
                     output = Path("/work/proof")

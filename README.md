@@ -11,7 +11,7 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 | Goal | Start here |
 | --- | --- |
 | Render your own storyboard on your GPU | [Set up locally](#running-locally) or [run the unified demo](#render-a-unified-storyboard-locally) |
-| Render on a cloud GPU with a released engine | [Run on Modal](#running-on-cloud-gpus-with-modal) |
+| Render your own storyboard on a cloud GPU | [Run on Modal](#running-on-cloud-gpus-with-modal) |
 | Check your storyboard and images on Windows | [Validate your bundle with Docker](docs/rendering.md) |
 
 [Storyboard settings](#storyboard-basics) describe the creative inputs, including [resolution](#optional-storyboard-resolution), camera movement and Redux references. Choose dimensions in the storyboard when the selected engine supports them.
@@ -245,12 +245,11 @@ The automated tests use a deterministic simulated ComfyUI backend to compare int
 
 ## Running on cloud GPUs with Modal
 
-Modal runs ComfyUI on a cloud GPU and saves the video in private storage. You can use a deployed engine without downloading model weights or installing ComfyUI on your laptop.
+[Render your own storyboard on Modal](docs/modal.md). The CLI selects the promoted release by default. You can pin a release ID or pass `--dev` to try checkout changes. The current V2 release requires `--dev` for custom bundles until a compatible release is deployed. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
 
-**Can I render my own storyboard on Modal yet?** The current GitHub workflow runs the included examples only. You can [check your storyboard, starter image and references](docs/rendering.md) on Windows now. To generate your own video today, [run the storyboard locally](#render-a-unified-storyboard-locally).
-
-- **First setup** — [Configure GitHub and Modal](docs/modal.md#configure-github-and-modal), [provision the weights](docs/modal.md#provision-model-weights) and [deploy the engine](docs/modal.md#deploy-an-engine).
-- **Test a deployment** — [Run an example and download the video](docs/modal.md#run-a-packaged-preview). This check generates four frames on an L40S.
+- **Your first video** — [Prepare your storyboard and images](docs/rendering.md), then [run the cloud command](docs/modal.md#render-your-video).
+- **An existing job** — [Download and finish it again](docs/modal.md#retrieve-a-completed-job) without starting another GPU.
+- **Maintainers** — [Configure the workspace](docs/modal.md#configure-github-and-modal) or [test a deployment with an included example](docs/modal.md#run-a-packaged-preview).
 
 ## Storyboard basics
 

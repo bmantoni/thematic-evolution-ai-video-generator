@@ -23,6 +23,21 @@ class PrivateRenderValidationTests(unittest.TestCase):
     def plan(self, **fields):
         return validate_storyboard({**self.board, **fields}, self.starter, {})
 
+    def test_unified_feedback_pulses(self):
+        def validate(**changes):
+            effect = dict(stage='pre_flux', effect='hue_pulse', strength=18,
+                          attack_beats=1, decay_beats=4)
+            effect.update(changes)
+            return self.plan(storyboard_version=2, music=dict(bpm=130),
+                             timeline=[dict(bar=1, effects=[effect])])
+
+        self.assertEqual(validate().generated_frames, 4)
+        self.assertEqual(validate(effect='saturation_pulse', strength=.6).generated_frames, 4)
+        for changes in (dict(stage='post'), dict(effect='bloom_pulse'), dict(decay_beats=0),
+                        dict(strength=float('nan')), dict(path='other')):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                validate(**changes)
+
     def test_decimal_generation_count_at_integer_boundary(self):
         self.assertEqual(self.plan(duration=100, generation_fps=1.1, output_fps=2).generated_frames, 110)
         self.assertEqual(self.plan(duration=100.01, generation_fps=1.1, output_fps=2).generated_frames, 111)

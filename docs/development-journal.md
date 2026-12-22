@@ -1,5 +1,55 @@
 # Development journal
 
+## Milestone 15 (#109) - Select the engine once
+
+The successful creative trial used the V2 runtime plus a local renderer. Treating that combination as a released engine would make a render depend on uncommitted edits. Custom jobs now resolve the registered image before upload and use its renderer. Only explicit development jobs overlay checkout code. The existing V2 default rejected a private bundle before upload as expected. A live release trial awaits a compatible candidate in #111.
+
+## 2026-12-21 - Native render with the original creative timing
+
+Compared every generation setting in the first 120 saved local plan entries with the cloud dry run before launch. All matched, including randomized seeds, pre-Flux color pulses and reference hashes. The starter was a new native 1536 x 864 image, so the composition differed. A separately looked-up Modal app lets the sandbox run independently of its log monitor. A disconnected monitor must not trigger another paid job. The interruption path was tested with mocks.
+
+One L40S run took 1,980.3 seconds including startup and shutdown, with no retry. All 120 frame hashes checked out. Local RIFE and FFmpeg produced 720 frames at 24 FPS. Eight post effects were applied in a separate export. Both exports decoded for exactly 30 seconds. Sampled frames stayed coherent through both reference changes. The last 0.46 seconds include the start of the next scene and a strong bloom pulse. The owner approved this result and observed improved detail. More comparisons are needed.
+
+
+## December 21, 2026 · Rendering from a laptop on a Modal L40S
+
+[Draft #108](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/108) connects one owner command to a real GPU. The private checker captured the storyboard and images on the laptop. The client verified the uploaded bytes, mounted the input and model Volumes read-only, and started network-isolated ComfyUI. The existing V2 image supplied the GPU runtime. An allowlisted snapshot supplied the current resolution-aware renderer. This left the default release and packaged GitHub workflow unchanged.
+
+We chose a direct CLI for this first run. The signed-in owner already has the input files and local RIFE installation. GitHub never needs the media or a copy of the owner's Modal token. The workspace retains private inputs and generated frames. Retrieval can repeat without another GPU. Resuming an interrupted GPU generation remains a separate capability.
+
+The one approved native run completed without a retry. We retrieved all 120 source images and checked their hashes. The laptop ran RIFE and encoded H.264. FFprobe checked the resolution, cadence and duration, and FFmpeg decoded all 720 frames at 1536 × 864 and 24 FPS for exactly 30 seconds. The final file was 15,475,700 bytes. The owner rejected the visual result. A matched lower-resolution comparison remains pending.
+
+White speckles appear by source frame 10 (2.5 seconds) and spread into streaks before the first reference at 7.5 seconds. The artifacts are already present before RIFE. Extending the four-frame test preserved the same noise seed across all 120 frames. Repeating the same noise during recursive zoom is the leading hypothesis. The six-second diagnostic changed only the seed schedule over the shared opening. Its 24 planned seeds matched the local luminance run. The client lost connectivity and the sandbox exited with status 137 after starting frame 23. We recovered 22 PNGs from the private volume and finished 5.5 seconds locally (132 decoded frames at 24 FPS). The randomized frames stayed clean at 2.5 and 5.25 seconds where the fixed seed produced severe artifacts. This supports changing seeds for recursive generation. The diagnostic ended before reference conditioning began. No GPU retry ran.
+
+| Measurement | Native run |
+| --- | ---: |
+| Generation through frame packaging | 32 min 51 s |
+| Sandbox request through shutdown | 33 min 14 s |
+| Local request file to completed MP4 | About 34 min 19 s |
+| Source-frame interval after startup, frames 2–119 | 16.20 s |
+
+The sandbox was limited to 60 minutes. We did not retrieve a final invoice. Elapsed time includes overhead and does not establish billed cost.
+
+### How much did higher resolution cost in time and VRAM?
+
+The native run used 1536 × 864, 20 Euler steps, 4 generated FPS and a 30-second timeline. The two middle quarters used different Redux references. The first and final quarters had no active reference. We timed successive frame starts, including the previous result download from ComfyUI, feedback, checkpointing and submission of the next frame. The first interval was 33.6 seconds.
+
+| Segment | Mean seconds per generated frame |
+| --- | ---: |
+| No reference, frames 2–30 | 15.13 |
+| First Redux reference, frames 31–60 | 17.21 |
+| Second Redux reference, frames 61–90 | 17.19 |
+| No reference, frames 91–119 | 15.20 |
+
+We sampled device-wide `nvidia-smi` usage 55 times about one second apart in each of two windows on the same L40S. Available device memory was 46,068 MiB. A sampled maximum can miss a brief peak. Allocations include caches and other GPU processes.
+
+| Sample window | VRAM range | Mean VRAM | Mean GPU utilization |
+| --- | ---: | ---: | ---: |
+| Second reference active | 21.0–25.1 GiB | 22.3 GiB | 79.9% |
+| After clearing references | 21.0–22.6 GiB | 21.5 GiB | 77.3% |
+
+The [earlier matched run](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49775510174) used 1024 × 576. Frames 2–20 averaged 25.9 seconds on the laptop and 7.1 seconds on Modal. The laptop reports 12,227 MiB of dedicated VRAM. The new run has 2.25 times the pixels and a different storyboard, engine and feedback settings. The old benchmark did not record peak memory. We cannot isolate resolution cost, predict the laptop's native runtime or infer minimum VRAM from these samples. A controlled comparison would use the same current engine, inputs and timeline at both resolutions.
+
 ## December 21, 2026 · Issue #103 offline private dispatch
 
 The accepted Step 12 milestone 1–4 receipts record successful `sources`, `timing`, `regression` and `editable-tests` checks. Synthetic dispatch tests cover owner authorization, default release pinning through a change of default, explicit release selection, independent resume evidence, lost allowance state and rejection of changed or corrupt selections before worker execution. They also exercise sanitized completion, missing or invalid video and exhaustion without automatic retry.

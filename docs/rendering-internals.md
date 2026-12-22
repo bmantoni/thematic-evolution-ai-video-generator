@@ -2,7 +2,7 @@
 
 For commands to run on your laptop, see [Check your storyboard and images](rendering.md).
 
-The offline tests cover file validation, release selection, starting and resuming a job, and output checks. [Connecting these steps to Modal](#work-remaining-for-hosted-dispatch) still requires persistent storage, a workflow change and a hosted worker.
+For live work, the [owner CLI](modal.md#render-your-video) uploads directly to Modal and retrieves generated frames. The separate [GitHub Actions integration](#work-remaining-for-hosted-dispatch) below is a simulation, including resume across GPU attempts.
 
 ## Bundle format reference
 

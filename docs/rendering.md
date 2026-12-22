@@ -2,7 +2,7 @@
 
 Use this check to catch missing images, incompatible dimensions or a storyboard that exceeds the render limits. It creates a file called `manifest.json` so you can tell if anything changes later.
 
-**Your files stay on your laptop.** This command checks them locally. Uploading your own files to Modal is still in development. To make a video today, [render locally](../README.md#render-a-unified-storyboard-locally) or [try an included example on Modal](modal.md#run-a-packaged-preview).
+**The check runs locally.** When your files pass, [run your video on Modal](modal.md#render-your-video) or [use your local GPU](../README.md#render-a-unified-storyboard-locally).
 
 ## 1. Set up the checker once
 
@@ -30,6 +30,14 @@ C:\Private\bundle\
 - Set `start_image` to the starter filename. For the example, use a 16:9 image such as 1536 × 864. [Choose a resolution](storyboards.md#choose-a-size) that fits your starter.
 - Put optional reference images in `refs`. Use forward slashes in the storyboard, as in `"reference_image": "refs/one.png"`. If you have no references, omit the folder. In the example, replace the timeline entry with `{"seconds": 0, "denoise": 0.4}`.
 
+For beat-synced color changes during generation, use a version 2 storyboard with `music.bpm`. A timeline entry can include a pulse like this one.
+
+```json
+{"bar": 3, "effects": [{"stage": "pre_flux", "effect": "hue_pulse", "strength": 18, "attack_beats": 1, "decay_beats": 4}]}
+```
+
+The cloud engine applies `hue_pulse` and `saturation_pulse` before generating each affected frame. Keep post-processing effects such as bloom and recurring music rules in a separate local copy of the storyboard for `modulate_video.py`.
+
 ## 3. Check the folder
 
 In the same PowerShell window, replace the quoted path with your folder and run the command below. Keep the quotes. Leave the files unchanged while it runs.
@@ -49,6 +57,8 @@ Simulated upload, selection and repeat passed. No remote upload or render.
 ```powershell
 .\tools\check-bundle.ps1 -Bundle 'C:\Private\bundle'
 ```
+
+Ready to render? [Start your cloud render](modal.md#render-your-video).
 
 ## Troubleshooting
 
