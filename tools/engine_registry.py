@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import subprocess
+from urllib.request import Request, urlopen
 from pathlib import Path
 
 from deploy.proof import render_job as job
@@ -262,6 +263,31 @@ def read(*, bootstrap=False):
     state = json.loads(git("show", base + ":registry.json"))
     resolve(state, "default")
     return base, state
+
+
+def read_public():
+    """Resolve the branch once, then fetch only data at that immutable commit."""
+    api = 'https://api.github.com/repos/bmantoni/thematic-evolution-ai-video-generator'
+
+    def fetch(path, accept, limit):
+        request = Request(api + path, headers={'Accept': accept, 'User-Agent': 'thematic-visualizer'})
+        with urlopen(request, timeout=20) as response:
+            body = response.read(limit + 1)
+        if len(body) > limit:
+            raise ValueError('Unexpected registry response size')
+        return body
+
+    try:
+        ref = json.loads(fetch('/git/ref/heads/engine-releases', 'application/vnd.github+json', 16384))
+        revision = ref['object']['sha']
+        if not re.fullmatch('[a-f0-9]{40}', revision):
+            raise ValueError('Unexpected registry revision')
+        state = json.loads(fetch('/contents/registry.json?ref=' + revision,
+                                 'application/vnd.github.raw+json', 8 * 1024 * 1024))
+        resolve(state, 'default')
+        return revision, state
+    except (OSError, TypeError, KeyError, ValueError, AttributeError) as exc:
+        raise ValueError(f'Could not read the public engine registry from GitHub: {exc}') from exc
 
 
 def publish(base, state, message):

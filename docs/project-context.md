@@ -8,7 +8,7 @@ The local recursive renderer supports optional [storyboard resolution](storyboar
 
 The accepted offline fixtures exercise 1024 × 576 and 1536 × 864 with 120 generated frames and 720 decoded frames at 24 FPS. Inference and interpolation are simulated. See [the developer reference](rendering-internals.md) for file formats, limits and estimates.
 
-[The owner CLI](modal.md#render-your-video) resolves the promoted release or a full release ID once per job. V1 and V2 lack private bundle support. Until Milestone 17 deploys a compatible candidate, use explicit `--dev` mode. This snapshots checkout code on the V2 runtime. Release mode sends only the job runner and uses the selected image's renderer. Both modes save the request before upload and finish locally with RIFE and FFmpeg.
+[The owner CLI](modal.md#render-your-video) resolves the promoted release or a full release ID once per job. V1 and V2 lack private bundle support. Version names in `engine-versions.json` map application releases to tested immutable engine IDs. Extracted ZIP clients read GitHub metadata over HTTPS. Explicit `--dev` mode snapshots checkout code on the V2 runtime. Release mode sends only the job runner and uses the selected image's renderer. Both modes save the request before upload and finish locally with RIFE and FFmpeg.
 
 For #110, the same checked bundle now drives local ComfyUI with `--local` or the Modal modes. The engine consumes the generation settings and pre-Flux effects. The client retains a digest-checked storyboard for post effects and verifies both exports. The local CLI uses the bundle limits. Direct `chain_flux.py` use remains available for longer local projects.
 

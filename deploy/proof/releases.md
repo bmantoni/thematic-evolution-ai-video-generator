@@ -1,5 +1,20 @@
 # Deploy and select a visualizer engine
 
+## Package an application release
+
+Keep the promoted default separate from version names. Append the tag and tested release digest to `engine-versions.json`, update `RELEASE-NOTES.md` and commit the reviewed client changes. Preserve older mappings. The application commit can include client changes after deployment. The engine files must still match the registered image.
+
+Run the following from the checkout root with Python 3.12, requirements.txt dependencies, FFmpeg, Git and Internet access. Replace the version and choose a new output path.
+
+```powershell
+Get-Content tools/release-tests.Dockerfile -Raw | docker build -t visualizer-release-tests:local -
+python -m tools.package_release v1.3.0 --output ../releases --test-image visualizer-release-tests:local
+```
+
+Run these PowerShell commands on Windows with Docker Desktop running. On Linux with all test dependencies installed, omit the image build and the `--test-image` option. The command archives committed files from HEAD (or `--ref <commit>`), excluding autonomous task history. It checks engine hashes against GitHub, extracts a temporary copy, runs unittest discovery and checks the sample plan. It prints the ZIP checksum for the release page. Tag the printed commit and attach the tested ZIP to the GitHub release. Publishing and promoting are separate owner actions.
+
+## Engine deployment
+
 A push to main makes a revision available to review. It starts no build or render. These workflows are for the four-frame render tests in `visualizer-dev`. The original rehearsal, GPU proof and benchmark keep their historical image. The release workflow packages the new Redux and precision modules. The optional Redux test exercises both references and measures luminance correction.
 
 ## Register or promote an engine

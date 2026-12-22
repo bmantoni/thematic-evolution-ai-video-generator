@@ -25,15 +25,16 @@ If you haven't signed in or your token has expired, run this command and approve
 
 ### 2. Choose an engine and check the settings
 
-Run these examples from the repository root. The default and pinned modes use Git to read the `engine-releases` branch from `origin`. No private media goes to GitHub.
+Run these examples from the extracted ZIP or repository root. The ZIP reads public release metadata from GitHub over HTTPS. A checkout reads the same registry from `origin` with Git. No private media goes to GitHub.
 
 | Mode | What runs on the GPU |
 | --- | --- |
 | No engine flag | The promoted release when you start the job |
+| `--release v1.3.0` | The exact engine tested for this application version |
 | `--release <id>` | The registered image for that full 64-character ID, including a candidate |
 | `--dev` | Your current renderer files on the development runtime, including uncommitted changes |
 
-**Until the first compatible release is available, use `--dev` for custom bundles.** V1 and V2 support packaged examples. Selecting either for a custom job stops before upload. Only use development mode with a trusted checkout.
+To keep a render on the same engine after the default changes, add `--release v1.3.0` to both commands. The older packaged-example releases cannot render private bundles. Use `--dev` only with trusted source files.
 
 In the same PowerShell window, set these paths for your video. Use an existing bundle containing `manifest.json` and a **new** output folder outside the repository. Replace the RIFE path with the one on your computer. You can omit `--rife $rife` when RIFE is on PATH or interpolation is off.
 
@@ -42,12 +43,10 @@ $python = "$HOME\.modal-render-env\Scripts\python.exe"
 $bundle = 'C:\Private\bundle'
 $output = 'C:\Private\video-01'
 $rife = 'C:\Tools\rife-ncnn-vulkan\rife-ncnn-vulkan.exe'
-& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife --dev
+& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife
 ```
 
-Check the printed resolution, duration and frame count. This check fetches release metadata unless you use `--dev`. It never uploads files or starts compute. The examples use your checkout. Once a compatible release is available, remove `--dev` from both commands to use the promoted version. To keep the exact version you checked, replace `--dev` with `--release` followed by the printed release ID.
-
-With the Python environment activated, use `./visualizer render` on Linux or WSL. The short Windows form is `.\visualizer.cmd render --bundle $bundle --dev --rife $rife`. Omit `--output` to let a new job choose a unique folder under `~/Videos/Visualizer`. Use the printed folder for retrieval.
+Check the printed resolution, duration and frame count. This check fetches release metadata unless you use `--dev`. It never uploads files or starts compute. With the Python environment activated, use `./visualizer render` on Linux or WSL. The short Windows form is `.\visualizer.cmd render --bundle $bundle --rife $rife`. Omit `--output` to let a new job choose a unique folder under `~/Videos/Visualizer`. Use the printed folder for retrieval.
 
  A 30-second storyboard at 4 generated FPS and 24 output FPS with interpolation should show 120 generated frames and 720 video frames.
 
@@ -56,7 +55,7 @@ With the Python environment activated, use `./visualizer render` on Linux or WSL
 Check your [Modal pricing](https://modal.com/pricing) and account limit first. The command below permits one L40S for up to 3,600 seconds including startup. Lower `--seconds` to shorten the limit. It limits time, not your exact bill. Storage and downloads may incur additional charges. The command never retries a paid job automatically.
 
 ```powershell
-& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife --dev --render --seconds 3600
+& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife --render --seconds 3600
 ```
 
 Watch for the upload confirmation and frame numbers. After the GPU stops, allow time for the download, local interpolation and encoding. After verification, the CLI automatically applies scheduled post effects to a separate `modulated.mp4`. Keep `effects.json` with `request.json` for retrieval. The source PNGs remain in your output folder.
