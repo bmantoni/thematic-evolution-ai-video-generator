@@ -245,7 +245,7 @@ The automated tests use a deterministic simulated ComfyUI backend to compare int
 
 ## Running on cloud GPUs with Modal
 
-[Render your own storyboard on Modal](docs/modal.md). One command uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
+[Render your own storyboard on Modal](docs/modal.md). The CLI selects the promoted release by default. You can pin a release ID or pass `--dev` to try checkout changes. The current V2 release requires `--dev` for custom bundles until a compatible release is deployed. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
 
 - **Your first video** — [Prepare your storyboard and images](docs/rendering.md), then [run the cloud command](docs/modal.md#render-your-video).
 - **An existing job** — [Download and finish it again](docs/modal.md#retrieve-a-completed-job) without starting another GPU.

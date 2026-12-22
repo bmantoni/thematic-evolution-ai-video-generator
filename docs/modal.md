@@ -23,7 +23,19 @@ If you haven't signed in or your token has expired, run this command and approve
 & "$HOME\.modal-render-env\Scripts\modal.exe" token new --expires-in 12h
 ```
 
-### 2. Choose your folders and check the settings
+### 2. Choose an engine and check the settings
+
+Run these examples from the repository root. The default and pinned modes use Git to read the `engine-releases` branch from `origin`. No private media goes to GitHub.
+
+| Mode | What runs on the GPU |
+| --- | --- |
+| No engine flag | The promoted release when you start the job |
+| `--release <id>` | The registered image for that full 64-character ID, including a candidate |
+| `--dev` | Your current renderer files on the development runtime, including uncommitted changes |
+
+**Until the first compatible release is available, use `--dev` for custom bundles.** V1 and V2 support packaged examples. Selecting either for a custom job stops before upload. Only use development mode with a trusted checkout.
+
+
 
 In the same PowerShell window, set these paths for your video. Use an existing bundle containing `manifest.json` and a **new** output folder outside the repository. Replace the RIFE path with the one on your computer. You can omit `--rife $rife` when RIFE is on PATH or interpolation is off.
 
@@ -35,7 +47,11 @@ $rife = 'C:\Tools\rife-ncnn-vulkan\rife-ncnn-vulkan.exe'
 & $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife
 ```
 
-Check the printed resolution, duration and frame count. This check runs locally. A 30-second storyboard at 4 generated FPS and 24 output FPS with interpolation should show 120 generated frames and 720 video frames.
+Check the printed resolution, duration and frame count. This check fetches release metadata unless you use `--dev`. It never uploads files or starts compute. To try your local changes, append `--dev` to both the check and paid commands. To guarantee the checked version runs even if the default changes, pass the printed ID with `--release` on the paid command.
+
+With the Python environment activated, use `./visualizer render` on Linux or WSL. The short Windows form is `.\visualizer.cmd render --bundle $bundle --dev --rife $rife`. Omit `--output` to let a new job choose a unique folder under `~/Videos/Visualizer`. Use the printed folder for retrieval.
+
+ A 30-second storyboard at 4 generated FPS and 24 output FPS with interpolation should show 120 generated frames and 720 video frames.
 
 ### 3. Start one paid render
 
@@ -46,6 +62,8 @@ Check your [Modal pricing](https://modal.com/pricing) and account limit first. T
 ```
 
 Watch for the upload confirmation and frame numbers. After the GPU stops, allow time for the download, local interpolation and encoding. Open `finished.mp4` after the terminal reports the verified frame count. The source PNGs remain in your output folder.
+
+**Closing PowerShell does not stop the GPU.** If your connection drops, the sandbox can keep running and billing until it finishes or reaches the time limit. Look up the ID from `sandbox.txt` in Modal to check progress or stop it. Wait for completion and retrieve the original job instead of starting another render.
 
 ### Retrieve a completed job
 
@@ -61,7 +79,7 @@ If generation itself stopped, check the sandbox in Modal before deciding whether
 
 ## For maintainers
 
-The command uses the existing Redux image and a snapshot of the renderer from your checkout. Run it from a trusted checkout. It leaves the default release unchanged. The GitHub Actions workflow below runs included examples only.
+The job saves its image, engine identity, model inventories, bundle digest and plan in `request.json`. Retrieval uses that request even after a promotion. Rendering never promotes a release. The GitHub Actions workflow below runs included examples only.
 
 ## Configure GitHub and Modal
 

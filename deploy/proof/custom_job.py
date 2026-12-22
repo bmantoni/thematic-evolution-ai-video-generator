@@ -42,9 +42,8 @@ def generate(root, board, starter, output, count, destination):
     return dict(frames=hashes, generation_seconds=round(time.monotonic()-started, 3))
 
 
-def run(request):
+def run(request, root):
     from render_inputs import validate_bundle
-    root = Path(__file__).resolve().parents[2]
     key = request['id']
     incoming = Path('/work/bundle')
     shutil.copytree(Path('/inputs') / key, incoming)

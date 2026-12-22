@@ -36,7 +36,7 @@ EVENT_KEYS = {
     'seconds', 'bar', 'beat', 'prompt', 'denoise', 'zoom', 'rotation', 'pan_x',
     'pan_y', 'seed', 'seed_mode', 'color_coherence', 'luminance_coherence',
     'feedback_blend', 'steps', 'cfg', 'sampler_name', 'scheduler',
-    'color_reference', 'reference_image', 'reference_strength',
+    'color_reference', 'reference_image', 'reference_strength', 'effects',
 }
 
 
@@ -258,6 +258,18 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
             _range(entry['bar'], 1, 1_000_000, 'bar', integer=True)
         if not set(entry) - {'seconds', 'bar', 'beat'}:
             raise ValueError('Timeline entry requires generation settings')
+        if 'effects' in entry:
+            effects = entry['effects']
+            if not unified or not isinstance(effects, list) or not 1 <= len(effects) <= 8:
+                raise ValueError('Expected 1 to 8 pre-Flux effects on a unified timeline entry')
+            for effect in effects:
+                _object(effect, {'stage', 'effect', 'strength', 'attack_beats', 'decay_beats'}, 'effect')
+                if effect.get('stage') != 'pre_flux' or effect.get('effect') not in (
+                        'hue_pulse', 'saturation_pulse'):
+                    raise ValueError('Only pre-Flux hue and saturation pulses run on the GPU')
+                _range(effect.get('strength'), -360, 360, 'strength')
+                _range(effect.get('attack_beats', 0), 0, 256, 'attack_beats')
+                _range(effect.get('decay_beats', 2), 0.000001, 256, 'decay_beats')
         _event(entry, references, limits)
     if 'reference_seed' in board:
         _range(board['reference_seed'], 0, 2**64 - 1, 'reference_seed', integer=True)

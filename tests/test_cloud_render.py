@@ -12,6 +12,8 @@ from unittest.mock import MagicMock, patch
 import zipfile
 
 from tools import cloud_render as cloud
+from tests.test_engine_releases import private_candidate
+from tools import engine_registry as registry
 from tools.private_inputs import Snapshot
 
 
@@ -41,7 +43,63 @@ class CloudRender(unittest.TestCase):
         self.store = Store()
         self.plan = cloud.RenderPlan(64, 32, 4, 24, 2, 12, .5, True)
         self.data = Snapshot('a' * 64, b'{}', {'one.png': b'private payload'})
-        self.request = dict(id='test', plan=vars(self.plan), timeout=3600, crf=17)
+        self.request = dict(id='test', image='im-private', plan=vars(self.plan), timeout=3600, crf=17)
+
+    def test_default_and_explicit_pin_survive_promotion(self):
+        old = private_candidate()
+        new = dict(old, image='im-next', engine='b' * 40)
+        state = registry.promote(registry.initial(), old)
+        with patch.object(registry, 'read', return_value=('original', state)) as read:
+            code, pin = cloud.select_engine(False, 'default')
+            read.assert_called_once()
+        self.assertEqual(pin['release'], registry.digest(old))
+        self.assertEqual(pin['inventory'], old['inventory'])
+        self.assertEqual(pin['redux'], old['redux'])
+        with zipfile.ZipFile(io.BytesIO(code)) as archive:
+            self.assertEqual(set(archive.namelist()), set(cloud.RUNNER))
+        promoted = registry.promote(state, new)
+        with patch.object(registry, 'read', return_value=('later', promoted)):
+            self.assertEqual(cloud.select_engine(False, 'default')[1]['image'], 'im-next')
+            self.assertEqual(cloud.select_engine(False, pin['release'])[1]['engine'], old['engine'])
+        modal = MagicMock()
+        box = modal.Sandbox.create.return_value
+        box.object_id, box.returncode = 'sandbox', 0
+        with (patch.object(cloud, 'verified_mount'), patch.object(cloud, 'upload'),
+              patch.object(registry, 'read', side_effect=AssertionError)):
+            cloud.launch(modal, {**self.request, **pin}, code, self.data, self.path)
+        modal.Image.from_id.assert_called_once_with(old['image'])
+
+    def test_release_bootstrap_loads_image_modules_in_isolation(self):
+        image = self.path / 'image'
+        image.mkdir()
+        (image / 'render_inputs.py').write_text("marker = 'from image'")
+        # Execute the actual isolated bootstrap with a probe in place of GPU work.
+        program = cloud.bootstrap(cloud.package(cloud.RUNNER), dict(mode='release'))
+        program = program.replace("root = '/tmp/visualizer'", f"root = {str(self.path / 'worker')!r}")
+        program = program.replace("from deploy.proof.render_job import PROOF",
+                                  f"from pathlib import Path; PROOF = Path({str(image)!r})")
+        program = program.replace("run({'mode': 'release'}, engine)",
+                                  "import render_inputs; print(render_inputs.marker, engine.name)")
+        self.assertEqual(subprocess.check_output([sys.executable, '-I', '-c', program],
+                                                text=True).strip(), 'from image image')
+
+    def test_legacy_and_missing_releases_stop_before_upload(self):
+        for flags in ([], ['--release', 'c' * 64], ['--release', 'bad']):
+            with (patch.object(registry, 'read', return_value=('rev', registry.initial())),
+                  patch.object(sys, 'argv', ['render', '--bundle', 'test', '--render',
+                                             '--seconds', '120', *flags]),
+                  patch.object(sys, 'stderr', io.StringIO()), patch.object(cloud, 'prepare') as prepare,
+                  patch.object(cloud, 'launch') as launch, self.assertRaises(SystemExit)):
+                cloud.main()
+            prepare.assert_not_called()
+            launch.assert_not_called()
+
+    def test_development_is_explicit_and_offline(self):
+        with patch.object(registry, 'read', side_effect=AssertionError):
+            code, pin = cloud.select_engine(True, 'default')
+        self.assertEqual(pin['mode'], 'dev')
+        self.assertEqual(pin['engine'], hashlib.sha256(code).hexdigest())
+        self.assertIn('chain_flux.py', zipfile.ZipFile(io.BytesIO(code)).namelist())
 
     def test_upload_manifest_last_and_readback_before_compute(self):
         cloud.upload(self.store, 'test', self.data)
@@ -60,7 +118,7 @@ class CloudRender(unittest.TestCase):
 
     def test_dry_run_requires_no_remote_calls(self):
         dest = self.path / 'output'
-        args = ['render', '--bundle', 'bundle', '--output', str(dest)]
+        args = ['render', '--dev', '--bundle', 'bundle', '--output', str(dest)]
         with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
               patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17)),
               patch.object(cloud, 'launch') as launch):
@@ -92,6 +150,20 @@ class CloudRender(unittest.TestCase):
         self.assertTrue(opts['block_network'])
         self.assertNotIn('secrets', opts)
 
+    def test_lost_monitor_leaves_existing_sandbox_running(self):
+        modal = MagicMock()
+        box = modal.Sandbox.create.return_value
+        box.object_id = 'existing'
+        box.returncode = None
+        box.stdout.__iter__.side_effect = ConnectionError
+        with (patch.object(cloud, 'verified_mount'), patch.object(cloud, 'upload'),
+              self.assertRaises(ConnectionError)):
+            cloud.launch(modal, self.request, cloud.package(), self.data, self.path)
+        modal.Sandbox.create.assert_called_once()
+        self.assertIs(modal.Sandbox.create.call_args.kwargs['app'], modal.App.lookup.return_value)
+        box.terminate.assert_not_called()
+        self.assertEqual((self.path / 'sandbox.txt').read_text(), 'existing')
+
     def test_failed_upload_cannot_start_sandbox(self):
         modal = MagicMock()
         with (patch.object(cloud, 'verified_mount'), patch.object(cloud, 'upload', side_effect=ValueError),
@@ -118,6 +190,7 @@ class CloudRender(unittest.TestCase):
         modal = MagicMock()
         with (patch.object(sys, 'argv', ['render', '--retrieve', '--output', str(self.path)]),
               patch.dict(sys.modules, modal=modal), patch.object(cloud, 'check_tools'),
+              patch.object(registry, 'read', side_effect=AssertionError),
               patch.object(cloud, 'volume', return_value=self.store), patch.object(cloud, 'finish')):
             cloud.main()
             cloud.main()

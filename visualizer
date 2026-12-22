@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+import argparse
+import sys
+
+from tools.cloud_render import main
+
+parser = argparse.ArgumentParser(prog='visualizer')
+parser.add_argument('command', choices=['render'])
+parser.parse_args(sys.argv[1:2])
+sys.argv[:2] = ['visualizer render']
+main()

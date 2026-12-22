@@ -1,5 +1,6 @@
 """Owner-run custom rendering. One Modal sandbox, followed by local encoding."""
 import argparse
+from contextlib import chdir
 import base64
 import hashlib
 import io
@@ -13,26 +14,47 @@ import uuid
 import zipfile
 
 from render_validation import RenderPlan, validate_storyboard
+from tools import engine_registry as registry
 from tools.private_inputs import capture_bundle
 from tools.private_render import job, verified_mount, read_bounded
 from tools.verify_proof_video import verify_video
 
 ROOT = Path(__file__).resolve().parents[1]
-# Use the deployed Redux runtime (CUDA, ComfyUI, weights) with a snapshot of
-# this checkout's renderer. No release promotion or rebuilding the base image.
-IMAGE = 'im-4Yw2S2L8LnaCC3jqXxFrOd'
+# Only explicit development renders overlay a checkout on the tested Redux runtime.
+DEV_IMAGE = 'im-4Yw2S2L8LnaCC3jqXxFrOd'
 INPUTS = 'visualizer-private-inputs'
 ENGINE = ('chain_flux.py', 'checkpoint_store.py', 'storyboard_timing.py',
-          'storyboard_resolution.py', 'precision_feedback.py', 'redux_reference.py',
+          'storyboard_resolution.py', 'precision_feedback.py', 'redux_reference.py', 'modulate_video.py',
           'render_inputs.py', 'render_settings.py', 'render_validation.py',
           'flux-fp16-image-to-image.json', job.REDUX_SOURCE,
           'deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
 
 
-def package():
+RUNNER = ('deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
+
+
+def select_engine(dev, selector):
+    if dev:
+        code = package()
+        return code, dict(mode='dev', image=DEV_IMAGE, engine=hashlib.sha256(code).hexdigest(),
+                          inventory=job.RECEIPT, models=job.MODELS, redux=job.REDUX)
+    with chdir(ROOT):
+        revision, state = registry.read()
+    release = registry.resolve(state, selector)
+    if registry.PRIVATE_CAPABILITY not in release.get('capabilities', []):
+        raise ValueError(f"Release {registry.digest(release)} cannot render private bundles. "
+                         "Select a compatible --release ID or explicitly use --dev.")
+    key = registry.validate_private_release(release)
+    code = package(RUNNER)
+    return code, dict(mode='release', registry=revision, release=key, image=release['image'],
+                      engine=release['engine'], inventory=release['inventory'], models=release['models'],
+                      redux=release['redux'], runner=hashlib.sha256(code).hexdigest())
+
+
+def package(files=ENGINE):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
-        for name in ENGINE:
+        for name in files:
             data = (ROOT / name).read_bytes()
             archive.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED)
     return stream.getvalue()
@@ -50,7 +72,11 @@ with zipfile.ZipFile(io.BytesIO(base64.b64decode('{encoded}'))) as z:
     z.extractall(root)
 sys.path.insert(0, root)
 from deploy.proof.custom_job import run
-run({request!r})
+from deploy.proof.render_job import PROOF
+from pathlib import Path
+engine = PROOF if {request.get('mode') == 'release'} else Path(root)
+sys.path.insert(0, str(engine))
+run({request!r}, engine)
 """
     if len(program.encode()) > 125000:
         raise ValueError('Engine package exceeds the sandbox argument limit')
@@ -58,7 +84,13 @@ run({request!r})
 
 
 def prepare(bundle):
-    data = capture_bundle(str(bundle.absolute()), image='private-uploader:local' if sys.platform == 'win32' else None)
+    try:
+        data = capture_bundle(str(bundle.absolute()), image='private-uploader:local' if sys.platform == 'win32' else None)
+    except ValueError as exc:
+        if sys.platform == 'win32':
+            raise ValueError('Check Docker Desktop, rebuild the validator if needed, and recheck '
+                             'the bundle with tools/check-bundle.ps1.') from exc
+        raise
     index = json.loads(data.manifest)
     board = json.loads(data.payloads[index['storyboard']].decode('utf-8-sig'))
     plan = validate_storyboard(board, data.payloads[index['starter']],
@@ -94,24 +126,27 @@ def launch(modal, request, code, data, destination):
     upload(inputs, request['id'], data)
     print('Private upload verified.', flush=True)
     mounts['/inputs'] = inputs.with_mount_options(read_only=True)
-    with modal.App('visualizer-custom').run(environment_name=job.ENVIRONMENT) as app:
-        started = time.monotonic()
-        box = modal.Sandbox.create('python', '-I', '-u', '-c', program, app=app,
-                                   image=modal.Image.from_id(IMAGE), volumes=mounts,
-                                   block_network=True, gpu='L40S', cpu=(2, 4), memory=(16384, 32768),
-                                   timeout=request['timeout'])
-        try:
-            (destination / 'sandbox.txt').write_text(box.object_id)
-            for line in box.stdout:
-                print(line.rstrip(), flush=True)
-            box.wait()
-            if box.returncode:
-                print(box.stderr.read()[-1500:], file=sys.stderr)
-                raise RuntimeError(f'GPU worker exited with status {box.returncode}. No retry.')
-        finally:
-            if box.returncode is None:
-                box.terminate(wait=True)
-        print(f'Sandbox elapsed {time.monotonic() - started:.1f}s', flush=True)
+    # An independent sandbox survives a disconnected local monitor.
+    app = modal.App.lookup('visualizer-custom', environment_name=job.ENVIRONMENT,
+                           create_if_missing=True)
+    started = time.monotonic()
+    box = modal.Sandbox.create('python', '-I', '-u', '-c', program, app=app,
+                               image=modal.Image.from_id(request['image']), volumes=mounts,
+                               block_network=True, gpu='L40S', cpu=(2, 4), memory=(16384, 32768),
+                               timeout=request['timeout'])
+    try:
+        (destination / 'sandbox.txt').write_text(box.object_id)
+        for line in box.stdout:
+            print(line.rstrip(), flush=True)
+        box.wait()
+        if box.returncode:
+            print(box.stderr.read()[-1500:], file=sys.stderr)
+            raise RuntimeError(f'GPU worker exited with status {box.returncode}. No retry.')
+    except Exception:
+        if box.returncode is None:
+            print('Monitor disconnected. Use --retrieve after completion. Do not relaunch.', flush=True)
+        raise
+    print(f'Sandbox elapsed {time.monotonic() - started:.1f}s', flush=True)
 
 
 def retrieve(store, request, destination):
@@ -166,7 +201,10 @@ def finish(destination, plan, crf, rife):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path)
-    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--output', type=Path)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--release', help='Full release ID (defaults to the promoted release)')
+    selection.add_argument('--dev', action='store_true', help='Use local renderer code on the development image')
     parser.add_argument('--rife', type=Path, default=shutil.which('rife-ncnn-vulkan'),
                         help='RIFE executable, defaults to rife-ncnn-vulkan on PATH')
     mode = parser.add_mutually_exclusive_group()
@@ -174,9 +212,11 @@ def main():
     mode.add_argument('--retrieve', action='store_true', help='Download and finish only, no new GPU')
     parser.add_argument('--seconds', type=int, choices=range(1, 3601), metavar='1-3600')
     args = parser.parse_args()
-    destination = args.output.absolute()
-    if args.retrieve and (args.bundle or args.seconds):
-        parser.error('Retrieval uses the saved request. Omit --bundle and --seconds.')
+    if args.retrieve and not args.output:
+        parser.error('Supply --output pointing at the existing job')
+    destination = (args.output or Path.home() / 'Videos' / 'Visualizer' / uuid.uuid4().hex).absolute()
+    if args.retrieve and (args.bundle or args.seconds or args.dev or args.release is not None):
+        parser.error('Retrieval uses the saved request. Omit bundle, timeout and engine options.')
     receipt = destination / 'request.json'
     if args.retrieve:
         request = json.loads(receipt.read_bytes())
@@ -189,10 +229,14 @@ def main():
             parser.error('Use a new output folder, or --retrieve to finish an existing job.')
         if destination.resolve().is_relative_to(args.bundle.resolve()):
             parser.error('Choose an output folder outside the input bundle.')
+        try:
+            code, pin = select_engine(args.dev, 'default' if args.release is None else args.release)
+        except (ValueError, subprocess.CalledProcessError) as error:
+            parser.error(str(error))
+        print('Selected engine:', pin.get('release', 'dev'), pin['image'], flush=True)
         data, plan, crf = prepare(args.bundle)
         check_tools(plan, args.rife)
-        code = package()
-        request = dict(id=uuid.uuid4().hex, image=IMAGE, engine=hashlib.sha256(code).hexdigest(),
+        request = dict(id=uuid.uuid4().hex, **pin,
                        manifest=data.manifest_sha256, plan=vars(plan), timeout=args.seconds, crf=crf)
         bootstrap(code, request)
         print(f'{plan.width} x {plan.height}, {plan.generated_frames} generated frames, '
@@ -202,6 +246,7 @@ def main():
             print('Check passed. No upload or GPU requested.')
             return
         print(f'One L40S for up to {args.seconds} seconds. No automatic retries.', flush=True)
+        print('Output folder:', destination, flush=True)
         destination.mkdir(parents=True)
         job.write_new(destination, receipt.name, json.dumps(request, indent=2).encode())
     import modal

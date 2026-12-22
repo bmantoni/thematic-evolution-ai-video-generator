@@ -8,9 +8,9 @@ The local recursive renderer supports optional [storyboard resolution](storyboar
 
 The accepted offline fixtures exercise 1024 × 576 and 1536 × 864 with 120 generated frames and 720 decoded frames at 24 FPS. Inference and interpolation are simulated. See [the developer reference](rendering-internals.md) for file formats, limits and estimates.
 
-[The owner CLI](modal.md#render-your-video) captures the validated files once. It uploads those bytes to a private input Volume, verifies them, sends an allowlisted renderer package to one network-isolated L40S on the V2 runtime and retrieves the finished frames. The client pins the package digest, runtime image, manifest and plan in the local request. RIFE and FFmpeg run on the laptop. A completed result can be fetched again without another GPU. The GitHub workflow still uses packaged examples.
+[The owner CLI](modal.md#render-your-video) resolves the promoted release or a full release ID once per job. V1 and V2 lack private bundle support. Until Milestone 17 deploys a compatible candidate, use explicit `--dev` mode. This snapshots checkout code on the V2 runtime. Release mode sends only the job runner and uses the selected image's renderer. Both modes save the request before upload and finish locally with RIFE and FFmpeg.
 
-One owner-run native job completed in December 2026. [The journal](development-journal.md) records a verified 30-second, 720-frame MP4 and device measurements. The Windows checker and synthetic transfer tests use simulated storage. The CLI uses real Volumes. Cross-run GPU resume and cleanup remain separate from retrieval.
+The owner approved the native 30-second development render using the saved luminance plan. [The journal](development-journal.md) records the failed fixed-seed run and the successful randomized comparison. The Windows checker and synthetic transfer tests use simulated storage. The CLI uses real Volumes. Cross-run GPU resume and cleanup remain separate from retrieval.
 
 ### Private dispatch with a released engine
 

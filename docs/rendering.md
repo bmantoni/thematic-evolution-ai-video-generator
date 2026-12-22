@@ -30,6 +30,14 @@ C:\Private\bundle\
 - Set `start_image` to the starter filename. For the example, use a 16:9 image such as 1536 × 864. [Choose a resolution](storyboards.md#choose-a-size) that fits your starter.
 - Put optional reference images in `refs`. Use forward slashes in the storyboard, as in `"reference_image": "refs/one.png"`. If you have no references, omit the folder. In the example, replace the timeline entry with `{"seconds": 0, "denoise": 0.4}`.
 
+For beat-synced color changes during generation, use a version 2 storyboard with `music.bpm`. A timeline entry can include a pulse like this one.
+
+```json
+{"bar": 3, "effects": [{"stage": "pre_flux", "effect": "hue_pulse", "strength": 18, "attack_beats": 1, "decay_beats": 4}]}
+```
+
+The cloud engine applies `hue_pulse` and `saturation_pulse` before generating each affected frame. Keep post-processing effects such as bloom and recurring music rules in a separate local copy of the storyboard for `modulate_video.py`.
+
 ## 3. Check the folder
 
 In the same PowerShell window, replace the quoted path with your folder and run the command below. Keep the quotes. Leave the files unchanged while it runs.
