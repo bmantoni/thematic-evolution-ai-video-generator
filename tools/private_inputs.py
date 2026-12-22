@@ -200,11 +200,13 @@ def _docker(files, image):
     return json.loads(result.stdout)
 
 
-def capture_bundle(directory, *, image=None):
+def capture_bundle(directory, *, image=None, make_manifest=None):
     """Return verified immutable bytes only. Windows requires a local Linux image."""
     try:
         _check(os.name != 'nt' or image is not None)
         files = _capture(directory)
+        if make_manifest and 'manifest.json' not in files:
+            files['manifest.json'] = make_manifest(files)
         verified = _validate(files) if image is None else _docker(files, image)
         _check(verified == {name: _digest(data) for name, data in files.items()})
         manifest = files.pop('manifest.json')

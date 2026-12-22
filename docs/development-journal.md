@@ -1,5 +1,15 @@
 # Development journal
 
+## Everyday rendering from Ubuntu (#112, 18.1)
+
+We moved active development to a native Ubuntu checkout after the Linux launcher passed all 312 tests on a fresh clone. A clean Python environment exposed an import-order problem. The setup command now loads independently of the imaging libraries so it can report missing dependencies.
+
+The render command uses one captured set of bytes to prepare a missing manifest and validate the job. An existing manifest still detects changed inputs. Per-user defaults stay separate from provider credentials. A saved time limit alone grants no permission to spend.
+
+With temporary settings, both the local and promoted Modal checks planned 120 source frames, 720 video frames and eight effects for the same 30-second 1536 × 864 storyboard. Pressing Enter in a Linux terminal cancelled before the upload and left no job folder. Tests simulate an affirmative response and a single paid launch. No live inference was requested.
+
+The original `--seconds` name made a cost control look like video duration. We kept it as an alias and now show `--modal-max-render-time` in setup and render help. A 3,600-second default and a 2,700-second override both produced the same 30-second playback plan. The override left the saved default intact. All 316 tests passed on Ubuntu.
+
 ## Linux and WSL parity (#113)
 
 Windows, Ubuntu 24.04 on WSL 2 and the Linux test container produced identical serialized plans for all 120 source frames and eight finishing events of the approved 30-second bundle. Ubuntu validated the same manifest directly. Linux Git could not follow a Windows worktree's drive-letter gitdir, so the client now uses the existing public registry reader for those worktrees. A WSL preflight resolved v1.3.0 without uploading.

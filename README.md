@@ -4,18 +4,84 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through ComfyUI. Each processed frame becomes the input to the next iteration.
 
-**[v1.3.0](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.3.0)** lets you render a checked storyboard locally or on Modal. Download the attached ZIP for the CLI, sample storyboards, starter images and [release notes](RELEASE-NOTES.md).
+The commands below use **Bash on Linux or Ubuntu under WSL 2**. Run them from the repository root. The [v1.3.0 ZIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.3.0) includes the earlier CLI. Use this checkout for `setup`, interactive confirmation and `--check`.
 
-## Choose where to render
+## Run a checked bundle locally or on Modal
 
-| Goal | Start here |
+### 1. Set up your computer once
+
+Follow the [Linux and WSL installation guide](docs/linux.md#install-once) and activate your Python environment. Choose where to generate frames.
+
+| Target | What you need | Save your preference |
+| --- | --- | --- |
+| Your GPU | [Local ComfyUI and models](#running-locally) | `./visualizer setup --target local` |
+| Modal GPU | [Modal client and workspace access](docs/linux.md#use-modal-from-ubuntu) | `./visualizer setup --target modal --modal-max-render-time 3600` |
+
+Both targets finish the video on your computer. If you use interpolation, [install RIFE](#3-install-rife-for-neural-frame-interpolation-optional). If the executable is outside your PATH, save its path with `./visualizer setup --rife /path/to/rife-ncnn-vulkan`.
+
+Run `./visualizer setup` without options to check dependencies and see your settings. It saves only options you supply, outside the project. For example, `./visualizer setup --output-root "$HOME/Videos/Renders"` changes where future runs go. Your settings apply across storyboards. You can skip setup if you prefer to pass options on each run.
+
+### 2. Prepare a folder for each video
+
+Create a folder outside the checkout, for example `~/Videos/my-bundle`. Put your [storyboard](docs/storyboards.md#try-a-30-second-storyboard) in `board.json`, add the starter image named by `start_image`, and include any reference images at the paths used in the storyboard.
+
+```text
+my-bundle/
+  board.json
+  starter.png
+  refs/
+    one.png
+```
+
+**Set video length in the storyboard.** Use `"duration": 30` for 30 seconds of playback, or `duration_bars` for a musical length. At 4 generated FPS and 24 output FPS, a 30-second video uses 120 generated frames and plays back 720 frames.
+
+**Limit cloud costs with a maximum runtime.** A 30-second video can take many minutes to generate. Use `--modal-max-render-time 3600` to allow up to 3,600 seconds (one hour) on Modal, including startup. The worker stops when it finishes or reaches the limit. If it reaches the limit first, the video may be incomplete. This limit excludes local rendering, downloads and finishing.
+
+### 3. Preview and render
+
+In the same terminal, set the path to your folder. The first command after that checks the plan. The second asks before starting.
+
+```bash
+bundle="$HOME/Videos/my-bundle"
+./visualizer render --bundle "$bundle" --check
+./visualizer render --bundle "$bundle"
+```
+
+Review the target, engine, video length and output folder. For Modal, check the maximum runtime before typing **yes** to upload and start one paid job. Press Enter to cancel. Storage and transfer can cost extra.
+
+Each job gets a new folder under `~/Videos/Visualizer` unless you choose another location. Open `finished.mp4` for the clean video or `modulated.mp4` for scheduled post effects.
+
+| For one run | Add to `./visualizer render --bundle "$bundle"` |
 | --- | --- |
-| Work from Ubuntu or WSL 2 | [Linux setup, bundle checks and GPU tools](docs/linux.md) |
-| Render your own storyboard on your GPU | [Set up locally](#running-locally) or [run the unified demo](#render-a-unified-storyboard-locally) |
-| Render your own storyboard on a cloud GPU | [Run on Modal](#running-on-cloud-gpus-with-modal) |
-| Check your storyboard and images on Windows | [Validate your bundle with Docker](docs/rendering.md) |
+| Use local ComfyUI | `--local` |
+| Use the promoted Modal engine with a 45-minute limit | `--modal --modal-max-render-time 2700` |
+| Pin a particular cloud engine | `--release v1.3.0` |
+| Choose a new output folder | `--output "$HOME/Videos/take-01"` |
 
-[Storyboard settings](#storyboard-basics) describe the creative inputs, including [resolution](#optional-storyboard-resolution), camera movement and Redux references. Choose dimensions in the storyboard when the selected engine supports them.
+The CLI prepares a manifest in memory. To save a record of the inputs, run `./visualizer check --bundle "$bundle" --create-manifest`. Verify it later with `./visualizer check --bundle "$bundle"`. If a saved manifest exists, the files must still match. Use a fresh folder for edits.
+
+<details>
+<summary>Scripts and Windows PowerShell</summary>
+
+Without an interactive terminal, the default command only checks the plan. For automation, `--local --render` starts immediately. **`--modal --render --modal-max-render-time 3600` starts a paid job without prompting.** Supply a runtime limit explicitly for unattended cloud jobs. Older scripts can still use `--seconds`.
+
+On native Windows, [set up Docker validation](docs/rendering.md), activate the Windows Python environment and use `.\visualizer.cmd` with Windows paths.
+
+</details>
+
+For direct control of an individual JSON file, see [the local Python demo](#render-a-unified-storyboard-locally). See [storyboard settings](#storyboard-basics) for resolution, camera movement and Redux references.
+
+## Running on cloud GPUs with Modal
+
+The CLI selects the promoted release by default. Use `--release v1.3.0` to pin this version or `--dev` to try checkout changes. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
+
+Keep the terminal open until the video is verified. Closing it can leave a paid worker running. If you disconnect, check the job in Modal first. Once generation finishes, use the original output folder to download and finish the video without starting another GPU.
+
+```bash
+./visualizer render --retrieve --output "$HOME/Videos/Visualizer/your-job-folder"
+```
+
+See [Modal setup on Linux](docs/linux.md#use-modal-from-ubuntu), [Windows instructions](docs/modal.md#render-your-video) or [workspace configuration for maintainers](docs/modal.md#configure-github-and-modal).
 
 ## Running locally
 
@@ -42,14 +108,11 @@ Dotted arrows mark optional steps. You can modulate the preview MP4 if you skip 
 - [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled (see setup step 3).
 - A complete checkout or extracted release ZIP. Keep the renderer, helper modules, API workflow and sample directories together.
 
-Install the Python dependencies from the repository directory (PowerShell):
+Use the [Linux client environment](docs/linux.md#install-once) for the commands below. ComfyUI runs separately with its own Python and PyTorch installation. To test the client without starting ComfyUI or downloading models, preview the included sample.
 
-```powershell
-python -m pip install -r requirements.txt
-ffmpeg -version
+```bash
+python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --dry-run --modulate
 ```
-
-ComfyUI has its own Python/PyTorch environment; these requirements are for the standalone renderer and modulation script. No separate PyTorch installation is required by the renderer.
 
 ### 2. Install ComfyUI and the six model files
 
@@ -87,22 +150,15 @@ The [bundled API workflow](flux-fp16-image-to-image.json) loads the full `flux1-
 
 Required when using `interpolation.enabled: true`. Not required for PNG-only generation or the ordinary repeated-frame preview. RIFE is a standalone executable, not a Python package.
 
-Windows setup (the locally tested approach):
+Download the [Linux RIFE archive](https://github.com/nihui/rife-ncnn-vulkan/releases) and extract it with the `rife-v4` folder beside the executable. RIFE needs a Vulkan-compatible GPU and driver. In Bash, replace the example directory with your extracted folder.
 
-1. Download the Windows portable archive from the [rife-ncnn-vulkan releases](https://github.com/nihui/rife-ncnn-vulkan/releases).
-2. Extract the entire archive to a permanent directory, for example `C:\Tools\rife-ncnn-vulkan`.
-3. Keep the `rife-v4` model directory alongside `rife-ncnn-vulkan.exe`. Do not move the executable away from its model files.
-4. Add the directory containing the executable to your Windows user PATH (Edit environment variables for your account â†’ Path â†’ New).
-5. Open a new PowerShell window and verify that both RIFE and FFmpeg are available:
-
-```powershell
-Get-Command rife-ncnn-vulkan.exe
-rife-ncnn-vulkan.exe -h
+```bash
+export PATH="$HOME/Tools/rife-ncnn-vulkan:$PATH"
+command -v rife-ncnn-vulkan
 ffmpeg -version
-Test-Path (Join-Path (Split-Path (Get-Command rife-ncnn-vulkan.exe).Source) "rife-v4")
 ```
 
-The final command should return `True`. RIFE uses Vulkan; a compatible GPU and driver are required. For Linux, use the corresponding release and make its executable available on PATH; the integrated workflow has been validated locally on Windows, not Linux.
+Under WSL, you can [use the Windows RIFE executable](docs/linux.md#finish-video-on-the-gpu) if Linux Vulkan only finds a software device. The direct Python commands below use PATH or the storyboard's `interpolation.rife` setting. Only the `visualizer` CLI reads your saved setup defaults.
 
 The example storyboard below enables interpolation. RIFE generates intermediate frames for 24 FPS playback from the 4 FPS render and retains the original generated PNGs. See [Neural interpolation](#neural-interpolation) for configuration details.
 
@@ -116,7 +172,7 @@ Set `start_image` in the storyboard to your image, or pass `--image` for a one-o
 
 Start ComfyUI at `http://127.0.0.1:8188`, then inspect the plan and render.
 
-```powershell
+```bash
 python chain_flux.py --storyboard storyboard_unified_demo.json --dry-run
 python chain_flux.py --storyboard storyboard_unified_demo.json
 ```
@@ -129,7 +185,7 @@ The demo enables adaptive denoise and RIFE interpolation. It writes generated fr
 
 Use the same storyboard and the original interpolated MP4. Replace `master.wav` with your audio master or omit `--audio` to use any audio in the input.
 
-```powershell
+```bash
 python modulate_video.py unified_music_demo/interpolated_24fps.mp4 --config storyboard_unified_demo.json --audio master.wav --output unified_music_demo/modulated_take2.mp4
 ```
 
@@ -137,15 +193,13 @@ To generate, interpolate, and modulate in one pass, use `python chain_flux.py --
 
 ### 3. Upscale the finished video (optional)
 
-Upscale the modulated MP4 or use the interpolated MP4 if you skipped modulation. The default 2Ã— upscale preserves frame rate, frame count, and encoded audio. It requires FFmpeg and ffprobe, CUDA-enabled PyTorch, Spandrel, and the Real-ESRGAN x4plus model. ComfyUI's server can be closed.
+Upscale the modulated MP4 or use the interpolated MP4 if you skipped modulation. The default 2× upscale preserves frame rate, frame count, and encoded audio. It requires FFmpeg and ffprobe, CUDA-enabled PyTorch, Spandrel, and the Real-ESRGAN x4plus model. ComfyUI's server can be closed.
 
-For Windows portable ComfyUI, set `$comfy` to the installation directory and `$upscaleModel` to your local model file. The official [RealESRGAN_x4plus.pth](https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth) also works.
+Use a Python environment with CUDA-enabled PyTorch and Spandrel. Set the path to your [RealESRGAN_x4plus.pth](https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth) file.
 
-```powershell
-$comfy = "C:/Tools/ComfyUI_windows_portable"
-$upscalePython = Join-Path $comfy "python_embeded/python.exe"
-$upscaleModel = Join-Path $comfy "ComfyUI/models/upscale_models/RealESRGAN_x4plus.safetensors"
-& $upscalePython -B upscale_video.py unified_music_demo/modulated_take2.mp4 --model $upscaleModel
+```bash
+model="$HOME/ComfyUI/models/upscale_models/RealESRGAN_x4plus.pth"
+python -B upscale_video.py unified_music_demo/modulated_take2.mp4 --model "$model"
 ```
 
 The result is `unified_music_demo/modulated_take2_upscaled_2x.mp4`. Use `--output` to choose a different MP4 path, or `--scale 4` for native model scale. The input must have a constant frame rate, a reported frame count, and MP4-compatible audio. Rerun the same command after an interruption to reuse the adjacent `.upscale-work` directory. Full-length upscaling can take hours.
@@ -161,7 +215,7 @@ For Miles From Mars, complete [model setup](#2-install-comfyui-and-the-six-model
 
 Run from the repository root with your own audio. The original soundtrack and rendered video are excluded.
 
-```powershell
+```bash
 python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --modulate --dry-run
 python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --modulate --audio "your-track.mp3"
 ```
@@ -174,7 +228,7 @@ To fit a different track, set `music.bpm` and `music.offset_seconds` for the fir
 
 `storyboard_unified_demo.json` is a roughly 30-second demo at 134 BPM. It uses a 17-bar musical grid, an evolving crystalline motif, recurring color accents, and a bloom crescendo. The same timeline entry can change the generation settings and trigger an output effect.
 
-```powershell
+```bash
 # Inspect both generation and modulation timing.
 python chain_flux.py --storyboard storyboard_unified_demo.json --modulate --dry-run
 
@@ -205,9 +259,9 @@ New modulated MP4s record source, config, schedule and external audio fingerprin
 
 ## Resume an interrupted render
 
-Repeat the original command with `--resume`, using the same output directory and any original `--workflow`, `--image` and `--server` overrides.
+For a direct `chain_flux.py` run, repeat the original command with `--resume`, using the same output directory and any original `--workflow`, `--image` and `--server` overrides.
 
-```powershell
+```bash
 python chain_flux.py --storyboard storyboard_unified_demo.json --output unified_music_demo --resume
 ```
 
@@ -220,7 +274,7 @@ The saved `starter.png` supplies the pixels during recovery. V5 verifies the PNG
 
 To resume an existing checkpoint created before the root cleanup, use that run's archived storyboard and workflow so their original configuration remains available:
 
-```powershell
+```bash
 python chain_flux.py --storyboard old_run/storyboard.json --workflow old_run/workflow.json --output old_run --resume
 ```
 
@@ -230,7 +284,7 @@ If the last frame has a valid staged PNG, resume publishes it and continues. If 
 
 Run the standalone interpolator against the completed render directory. It uses the saved generation and output rates by default. For custom settings, pass the original `--model`, `--crf` or `--rife` options as needed. If RIFE is unavailable during generation, use `--skip-interpolation` on the renderer and run interpolation later.
 
-```powershell
+```bash
 python interpolate_frames.py unified_music_demo --model rife-v4 --crf 17
 ```
 
@@ -238,35 +292,11 @@ An interpolation retry uses a new output name when a previous attempt left files
 
 ### Verify checkpoint behavior
 
-```powershell
+```bash
 python -B -m unittest -q
 ```
 
 The automated tests use a deterministic simulated ComfyUI backend to compare interrupted and uninterrupted output. A local postprocessing smoke test used the installed RIFE and FFmpeg and verified 48 frames at 24 FPS from eight synthetic input frames. Live FLUX interruption recovery remains pending.
-
-### Run a checked bundle locally or on Modal
-
-Use the same [bundle](docs/rendering.md) and the same CLI for both. The local option uses the ComfyUI server above. The Modal option uses a cloud GPU and finishes the video on your computer. Follow the [Modal setup guide](docs/modal.md) before using cloud compute.
-
-From PowerShell in the repository folder, with the Python environment activated and RIFE on PATH, choose **one** command. Replace the example folder with yours. Omit `--render` to check the plan without generating frames.
-
-```powershell
-# Local ComfyUI
-.\visualizer.cmd render --bundle 'C:\Private\bundle' --local --render
-
-# Paid Modal job with the promoted engine and a one-hour cap
-.\visualizer.cmd render --bundle 'C:\Private\bundle' --render --seconds 3600
-```
-
-On Linux or WSL, [check your bundle](docs/linux.md#run-an-offline-check) with `./visualizer check`, then use `./visualizer render` with Linux paths. The Windows wrapper only forwards arguments to Python. Both targets print the output folder and produce `finished.mp4`. When the storyboard schedules post effects, open `modulated.mp4` for the final version.
-
-## Running on cloud GPUs with Modal
-
-[Render your own storyboard on Modal](docs/modal.md). The CLI selects the promoted release by default. Use `--release v1.3.0` to pin this version or `--dev` to try checkout changes. The extracted ZIP can select a release without Git. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
-
-- **Your first video** — [Prepare your storyboard and images](docs/rendering.md), then [run the cloud command](docs/modal.md#render-your-video).
-- **An existing job** — [Download and finish it again](docs/modal.md#retrieve-a-completed-job) without starting another GPU.
-- **Maintainers** — [Configure the workspace](docs/modal.md#configure-github-and-modal) or [test a deployment with an included example](docs/modal.md#run-a-packaged-preview).
 
 ## Storyboard basics
 
@@ -282,9 +312,9 @@ Timeline events take effect at the first generated frame at or after their times
 | `prompt` | Description of desired visual structures |
 | `zoom` | Per-frame centered zoom factor, at least 1 (default 1.015) |
 | `rotation` | Per-frame rotation in degrees (default 0) |
-| `denoise` | Img2img transformation strength, 0â€“1; higher allows more radical reinterpretation |
-| `feedback_blend` | Fraction of the new FLUX image incorporated, 0â€“1 (default 1); higher accepts more new information |
-| `color_coherence` | Chroma matching strength, 0â€“1 (default 0); higher pulls colors more strongly toward the active reference |
+| `denoise` | Img2img transformation strength, 0–1; higher allows more radical reinterpretation |
+| `feedback_blend` | Fraction of the new FLUX image incorporated, 0–1 (default 1); higher accepts more new information |
+| `color_coherence` | Chroma matching strength, 0–1 (default 0); higher pulls colors more strongly toward the active reference |
 | `luminance_coherence` | Fraction of the active reference's brightness histogram to match per frame (0-1). Positive values enable floating-point feedback. Omit or set to 0 for the original renderer. |
 | `color_reference` | `current` captures latest completed frame; `original` restores starter |
 | `seed` | Unsigned 64-bit base seed |
@@ -441,7 +471,7 @@ The first frame uses its camera settings immediately. Later transitions begin at
 
 The user validated eased zoom, pan, and rotation in an 88-second render at 134 BPM with musical modulation. Try the shorter 16-second demo from the repository root:
 
-```powershell
+```bash
 python chain_flux.py --storyboard samples/storyboard_camera_easing_short.json --dry-run
 python chain_flux.py --storyboard samples/storyboard_camera_easing_short.json --image samples/fibnacci-brigher-1.png
 ```
@@ -482,9 +512,9 @@ Bar 1 is the starting point. The first 4-bar impulse lands on bar 5, the first 8
 
 Run `modulate_video.py` on a finished constant-frame-rate video, typically the MP4 from RIFE. This stage uses the input video's FPS and applies effects independently to each frame. The source video and generated PNGs are preserved.
 
-Install the Python dependencies with `python -m pip install -r requirements.txt`. The modulation stage uses NumPy and OpenCV, and requires FFmpeg with H.264 encoding on PATH. ComfyUI and RIFE are unnecessary once you have the input MP4.
+Install the Python dependencies with `python -m pip install -r requirements-linux.txt`. The modulation stage uses NumPy and OpenCV, and requires FFmpeg with H.264 encoding on PATH. ComfyUI and RIFE are unnecessary once you have the input MP4.
 
-```powershell
+```bash
 # Preview the scheduled events and their output frame numbers.
 python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation_bloom.json --dry-run
 
@@ -555,7 +585,7 @@ This standalone configuration illustrates the crescendo settings. To combine it 
 
 Adjust `bar` for the start, `attack_beats` for when the climax lands, `strength` for its intensity, and `decay_beats` for the fade. Run the included preset on the original interpolated MP4 with the audio master aligned to video time zero.
 
-```powershell
+```bash
 python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation_bloom.json --audio master.wav --output bloom_crescendo.mp4
 ```
 
@@ -595,7 +625,7 @@ The dotted arrows show the optional Redux branch. With Redux on, **Apply Style M
 
 ## Outputs and limitations
 
-Each run saves `starter.png`, `plan.json`, zero-indexed `frame_000000.png` onward, and `color_reference_XXXXXX.png` snapshots when reference events occur. FFmpeg produces `preview.mp4` if installed. ComfyUI also retains uploaded inputs and its raw generated outputs; monitor disk usage during long runs.
+A direct `chain_flux.py` run saves `starter.png`, `plan.json`, zero-indexed `frame_000000.png` onward, and `color_reference_XXXXXX.png` snapshots when reference events occur. FFmpeg produces `preview.mp4` if installed. ComfyUI also retains uploaded inputs and its raw generated outputs; monitor disk usage during long runs.
 
 - No zoom-out or arbitrary external palette reference events yet.
 - GPU inference is not guaranteed to be bitwise reproducible across environments.

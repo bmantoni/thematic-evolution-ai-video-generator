@@ -1,5 +1,6 @@
 """Exercise the portable launcher without contacting ComfyUI, GitHub or Modal."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -16,6 +17,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PlatformTests(unittest.TestCase):
+    def test_setup_without_site_packages_reports_dependencies(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = subprocess.run([sys.executable, '-S', 'visualizer', 'setup'],
+                                    cwd=ROOT, capture_output=True, text=True,
+                                    env={**os.environ, 'XDG_CONFIG_HOME': temp, 'APPDATA': temp, 'PYTHONPATH': ''})
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn('Pillow', result.stderr)
+            self.assertNotIn('Traceback', result.stderr)
+
     @unittest.skipUnless(sys.platform == 'linux', 'Linux performs native bundle validation')
     def test_check_without_docker_and_no_replacement(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -32,13 +42,18 @@ class PlatformTests(unittest.TestCase):
             self.assertNotEqual(check('--create-manifest').returncode, 0)
             self.assertFalse(expected.exists())
             Image.new('RGB', (64, 32)).save(folder / 'starter.png')
+            snapshot, *_ = cloud_render.prepare(folder)
+            self.assertFalse(expected.exists())
             result = check('--create-manifest')
             self.assertEqual(result.returncode, 0, result.stderr)
             original = expected.read_bytes()
+            self.assertEqual(snapshot.manifest, original)
             self.assertEqual(check().returncode, 0)
             self.assertNotEqual(check('--create-manifest').returncode, 0)
             Image.new('RGB', (64, 32), 'red').save(folder / 'starter.png')
             self.assertNotEqual(check().returncode, 0)
+            with self.assertRaises(ValueError):
+                cloud_render.prepare(folder)
             self.assertEqual(original, expected.read_bytes())
 
     def test_wsl_windows_worktree_reads_public_registry(self):

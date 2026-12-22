@@ -2,6 +2,8 @@
 
 On Linux or WSL 2, use [the native checker](linux.md#run-an-offline-check) without Docker. On Windows you can use `.\visualizer.cmd check --bundle $bundle` with the checker image built below. Add `--create-manifest` for a new folder.
 
+For everyday use, [render a folder directly](../README.md#run-a-checked-bundle-locally-or-on-modal). The render command prepares a manifest in memory. Use the separate check below to save a manifest for future comparisons.
+
 Use this check to catch missing images, incompatible dimensions or a storyboard that exceeds the render limits. It creates a file called `manifest.json` so you can tell if anything changes later.
 
 **The check runs locally.** When your files pass, [run your video on Modal](modal.md#render-your-video) or [use your local GPU](../README.md#render-a-unified-storyboard-locally).
