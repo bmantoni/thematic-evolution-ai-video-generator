@@ -1,5 +1,12 @@
 # Development journal
 
+## Reconnecting to an existing render (#112, 18.3)
+
+A laptop disconnect can leave a paid worker running. We reused the saved request, worker ID and remote completion report. Keeping the output folder makes recovery independent of the original terminal and of later engine promotions. New jobs use the same ID for the request and default folder. Local shortcuts let custom output paths survive a change to the default folder.
+
+Listing an existing Windows output directory from WSL found two previous renders, including the V3 trial. Status identified the finished video offline. Tests simulated a running worker, delayed results, a lost connection, exit code 137 and repeated retrieval. The client counts visible files on reconnect because replaying the original terminal timing can produce misleading estimates. We have not tested reconnecting to a live paid worker.
+
+
 ## Estimating a render before and during generation (#112, 18.2)
 
 Frame messages arrive when work starts. Crediting the previous frame and waiting for successful exit avoids reporting 100% on failure. Modal can deliver several messages at once, so throughput uses worker timestamps. Local generation uses the monotonic clock. Neither path changes the engine image or storyboard.

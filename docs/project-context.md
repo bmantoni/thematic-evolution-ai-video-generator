@@ -10,6 +10,10 @@ Snapshot: 2026-12-19. Intended for engineering and publishing agents. Consult th
 
 The client reads existing frame-start messages from local ComfyUI generation and the pinned Modal runner. Only a successful process exit completes the count. The [estimate](modal.md#understand-the-estimate) uses the same resource profile as the sandbox launch. It never changes authorization or retries. Retrieval does not request new compute.
 
+## Job history and reconnection (#112)
+
+`jobs` lists local receipts and per-user shortcuts without login. The ID in `request.json` identifies the remote result. The saved sandbox ID lets `status` and `watch` poll an existing worker. `download` and legacy retrieval share verification and finishing. No history command selects an engine or launches compute. Interrupted generation and storage cleanup are separate work. See [job recovery](modal.md#find-an-existing-render).
+
 ## Linux and WSL (#113)
 
 The [Linux guide](linux.md) covers the shared Python CLI, native bundle validation, Windows interoperability and future container requirements. Ubuntu 24.04 and the Linux verification image use the CPU client. Modal retains the locked generation image. Windows can keep using Docker for checking and the existing local renderer. Running the CLI in WSL uses native validation even for Windows-mounted files.
