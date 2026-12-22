@@ -64,6 +64,21 @@ Watch for the upload confirmation and frame numbers. After the GPU stops, allow 
 
 **Closing PowerShell does not stop the GPU.** If your connection drops, the sandbox can keep running and billing until it finishes or reaches the time limit. Look up the ID from `sandbox.txt` in Modal to check progress or stop it. Wait for completion and retrieve the original job instead of starting another render.
 
+### Find an existing render
+
+Run `./visualizer jobs` in Bash or `.\visualizer.cmd jobs` in PowerShell. This works offline. Each row shows the job ID, local receipt time, target, name, saved state and output path. An entry saying “Video on disk” reports file presence. The download command checks the result.
+
+The CLI reads folders directly under your configured output root. New renders also save a shortcut beside the personal settings, including the output path and bundle name. Keep those files private. For an older render stored elsewhere, supply its parent folder with `--root`. For example, in Bash:
+
+```bash
+./visualizer jobs --root "$HOME/Videos/older-renders"
+./visualizer status "$HOME/Videos/older-renders/take-01"
+```
+
+Pass the folder directly to `status`, `watch` or `download` if you moved a job or switched between Windows and WSL. Keep the entire folder together, especially `request.json`, `sandbox.txt` and any `effects.json`. Use a current Modal login in the original workspace for remote checks and downloads.
+
+[Watch a running job](../README.md#reconnect-after-closing-the-terminal) to see changes to the number of visible source frames. The client checks every ten seconds. Saved files can lag behind generation. A matching completion report makes a job ready for download. If the network drops, run the same command again. If no worker ID or report is available, inspect the workspace before deciding whether to retry. Local ComfyUI generation runs in your terminal and cannot be reattached this way.
+
 ### Retrieve a completed job
 
 If the download or local processing failed, keep the original output folder and `request.json`. Restore the PowerShell variables above if you opened a new terminal. This command retrieves the original result and finishes it locally. It never starts a GPU.

@@ -85,11 +85,27 @@ For direct control of an individual JSON file, see [the local Python demo](#rend
 
 The CLI selects the promoted release by default. Use `--release v1.3.0` to pin this version or `--dev` to try checkout changes. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
 
-Keep the terminal open until the video is verified. Closing it can leave a paid worker running. If you disconnect, check the job in Modal first. Once generation finishes, use the original output folder to download and finish the video without starting another GPU.
+### Reconnect after closing the terminal
+
+The original command downloads and finishes the video automatically if you stay connected. Once the worker starts, it can keep running and billing while your laptop is offline. **Keep the output folder.** After a restart, activate your Python environment, return to the checkout and list your jobs.
 
 ```bash
-./visualizer render --retrieve --output "$HOME/Videos/Visualizer/your-job-folder"
+./visualizer jobs
 ```
+
+Copy the ID from the first column. Replace the example below with yours.
+
+```bash
+job=abc123def456
+./visualizer status "$job"
+```
+
+- **Running** — use `./visualizer watch "$job"` for updates. Ctrl+C stops watching and leaves the worker running.
+- **Ready to download** — run `./visualizer download "$job"` to verify the source frames and make the video locally. Use this command also if local finishing was interrupted. Avoid running two downloads into the same folder.
+- **Video on disk** — open the file in the printed folder.
+- **Stopped or unknown** — check the original job in Modal. Running `render` again can start another paid job.
+
+These commands never launch a worker. You can also use the original output folder in place of an ID. See [finding older jobs](docs/modal.md#find-an-existing-render).
 
 See [Modal setup on Linux](docs/linux.md#use-modal-from-ubuntu), [Windows instructions](docs/modal.md#render-your-video) or [workspace configuration for maintainers](docs/modal.md#configure-github-and-modal).
 

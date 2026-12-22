@@ -273,6 +273,7 @@ class CloudRender(unittest.TestCase):
               self.assertRaises(ConnectionError)):
             cloud.main()
         request = json.loads((dest / 'request.json').read_bytes())
+        self.assertEqual(cloud.jobs.resolve(request['id'][:12], self.path / 'elsewhere')[0], dest)
         self.assertEqual(hashlib.sha256((dest / 'effects.json').read_bytes()).hexdigest(),
                          request['effects_sha256'])
         with (patch.object(cloud, 'finish'), patch.object(cloud, 'verify_video'),
@@ -385,7 +386,8 @@ class CloudRender(unittest.TestCase):
               patch.object(cloud, 'read_registry', side_effect=AssertionError),
               patch.object(cloud, 'volume', return_value=self.store), patch.object(cloud, 'finish')):
             cloud.main()
-            cloud.main()
+            with patch.object(sys, 'argv', ['download', str(self.path)]):
+                cloud.jobs.main('download')
             modal.Sandbox.create.assert_not_called()
             changed = self.path / 'frame_000000.png'
             changed.write_bytes(b'changed')

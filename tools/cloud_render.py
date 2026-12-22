@@ -14,7 +14,7 @@ import uuid
 import zipfile
 
 from render_validation import RenderPlan, validate_storyboard
-from tools import engine_registry as registry, preferences, render_progress
+from tools import engine_registry as registry, jobs, preferences, render_progress
 from tools.bundle_manifest import build_manifest
 from tools.private_inputs import capture_bundle
 from tools.private_render import job, verified_mount, read_bounded, resources
@@ -172,19 +172,26 @@ def launch(modal, request, code, data, destination):
         if box.returncode:
             print(box.stderr.read()[-1500:], file=sys.stderr)
             raise RuntimeError(f'GPU worker exited with status {box.returncode}. No retry.')
-    except Exception:
+    except (Exception, KeyboardInterrupt) as exc:
         if box.returncode is None:
-            print('Monitor disconnected. Use --retrieve after completion. Do not relaunch.', flush=True)
+            print(f"Monitor disconnected. Run visualizer watch {request['id'][:12]}. Do not relaunch.", flush=True)
+        if isinstance(exc, KeyboardInterrupt):
+            raise SystemExit(130) from None
         raise
     progress.complete()
+
+
+def completion(store, request):
+    report = json.loads(read_bounded(store, request['id'] + '/complete.json', 65536))
+    if not isinstance(report, dict) or report.get('request') != request:
+        raise ValueError('Different render returned')
+    return report
 
 
 def retrieve(store, request, destination):
     key = request['id']
     print('Retrieving and verifying source frames...', flush=True)
-    report = json.loads(read_bounded(store, key + '/complete.json', 65536))
-    if report['request'] != request:
-        raise ValueError('Different render returned')
+    report = completion(store, request)
     archive = destination / 'frames.zip'
     if not archive.exists():
         partial = destination / ('download-' + uuid.uuid4().hex)
@@ -314,7 +321,8 @@ def main():
         parser.error('Retrieval uses the saved target.')
     if args.retrieve and not args.output:
         parser.error('Supply --output pointing at the existing job')
-    destination = (args.output or preferences.output_root(settings) / uuid.uuid4().hex).absolute()
+    key = uuid.uuid4().hex
+    destination = (args.output or preferences.output_root(settings) / key).absolute()
     if args.retrieve and (args.bundle or args.seconds or args.dev or args.release is not None):
         parser.error('Retrieval uses the saved request. Omit bundle, runtime limit and engine options.')
     receipt = destination / 'request.json'
@@ -330,7 +338,7 @@ def main():
             parser.error('Supply --bundle with the folder containing board.json')
         if args.render and not args.local and not args.seconds:
             parser.error('Explicit --render on Modal requires --modal-max-render-time. Omit --render to confirm interactively.')
-        print('Job:', args.bundle.resolve().name, '·', destination.name[:12], flush=True)
+        print('Job:', args.bundle.resolve().name, '·', key[:12], flush=True)
         if not args.local:
             args.seconds = args.seconds or settings.get('seconds')
         if destination.exists():
@@ -359,7 +367,7 @@ def main():
             parser.error(f'{error}. Install numpy and opencv-python-headless for storyboard effects.')
         except ValueError as error:
             parser.error(str(error))
-        request = dict(id=uuid.uuid4().hex, **pin,
+        request = dict(id=key, **pin,
                        manifest=data.manifest_sha256, plan=vars(plan), timeout=args.seconds, crf=crf)
         if post:
             request['effects_sha256'] = hashlib.sha256(post).hexdigest()
@@ -397,6 +405,7 @@ def main():
         if post:
             job.write_new(destination, 'effects.json', post)
         job.write_new(destination, receipt.name, json.dumps(request, indent=2).encode())
+        jobs.remember(destination, key, args.bundle.resolve().name)
         if args.local:
             finish_job(destination, request, args.rife)
             return
@@ -404,6 +413,10 @@ def main():
         modal = modal_client(parser)
     else:
         launch(modal, request, code, data, destination)
+    download(modal, request, destination, args.rife)
+
+
+def download(modal, request, destination, rife):
     report = retrieve(volume(modal, job.OUTPUTS), request, destination)
     saved = destination / 'report.json'
     if saved.exists():
@@ -411,7 +424,7 @@ def main():
             raise ValueError('Saved report differs from remote result')
     else:
         job.write_new(destination, saved.name, json.dumps(report, indent=2).encode())
-    finish_job(destination, request, args.rife)
+    finish_job(destination, request, rife)
 
 
 if __name__ == '__main__':
