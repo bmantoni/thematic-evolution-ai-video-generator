@@ -88,7 +88,7 @@ class CloudRender(unittest.TestCase):
                                                                  output_root=str(root))))
         def generate(data, path, dry_run, total=None):
             if not dry_run:
-                path.mkdir(parents=True)
+                self.assertTrue((path / 'request.json').exists())
         with (patch.object(sys, 'argv', ['render', '--bundle', 'bundle']),
               patch.object(cloud, 'check_tools'), patch.object(cloud, 'select_engine', side_effect=AssertionError),
               patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None, {'duration': 0.5})),
@@ -246,7 +246,7 @@ class CloudRender(unittest.TestCase):
             def local(data, path, dry_run, total=None):
                 self.assertEqual(dry_run, not run)
                 if run:
-                    path.mkdir()
+                    self.assertTrue((path / 'request.json').exists())
             with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
                   patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, b'{}', {'duration': 0.5})),
                   patch.object(cloud, 'select_engine', side_effect=AssertionError),

@@ -87,7 +87,15 @@ If the download or local processing failed, keep the original output folder and 
 & $python -m tools.cloud_render --retrieve --output $output --rife $rife
 ```
 
-If generation itself stopped, check the sandbox in Modal before deciding whether to start another paid job. This command cannot resume partially generated work. A new render requires a new output folder.
+### Continue an interrupted render
+
+Use [`visualizer resume`](../README.md#resume-an-interrupted-render) if the original worker stopped. A lost connection alone does not mean the worker stopped. If Modal cannot confirm its state, the CLI leaves the job alone.
+
+For a partial render, the CLI reads the saved checkpoint and inputs from private storage before asking to start a worker. These checks can transfer data. The saved frames must form an uninterrupted sequence from frame zero with matching checksums. The original runner, engine, model versions and inputs must still be available. Keep the original checkout even if a newer engine becomes the default.
+
+Each approved continuation has a separate compute cost and can run up to the original maximum runtime. It copies the verified inputs and completed work into a new job. Retain both attempts. The new job may use additional storage. No files are automatically deleted.
+
+If you see **already reserved**, look up the printed continuation ID. The CLI uses a shared Modal dictionary named `visualizer-continuations` and a local `continuation.json` to prevent two launches from the same attempt. If setup or launch failed after reservation, inspect Modal before taking further action. The CLI will not automatically retry an uncertain launch.
 
 **Privacy and storage** — Inputs remain in the workspace Volume `visualizer-private-inputs`. Frames and the download archive remain in `visualizer-proof-outputs-39`. The `id` in your local `request.json` identifies both folders. Anyone with access to those Volumes may see them. There is no automatic deletion.
 

@@ -1,5 +1,13 @@
 # Development journal
 
+## Recovering a recursive sequence (#112, 18.4)
+
+The previous worker copied a PNG when the next frame started. An interruption could leave the last completed frame behind, and PNGs alone could not establish the plan or seed identity. The runner now listens at the engine's checkpoint boundary and flushes the saved frame and its record to the private Volume. The same engine validation handles the original seed schedule, color reference and feedback state. The pinned image needs no change.
+
+A simulated ComfyUI server interrupted the engine after two of four frames. The continuation restored both and issued only the two remaining prompts. All four PNG hashes and the seed sequence matched the uninterrupted run with randomized seeds, Redux and luminance coherence. A local CLI test also preserved the existing frame modification time and bytes after the original storyboard was edited.
+
+Tests covered failed compatibility checks, cancellation, repeated requests and recovery with all frames present. The Modal worker, Volume synchronization and shared reservation were simulated. We did not run paid compute or test provider durability during a real worker termination.
+
 ## Reconnecting to an existing render (#112, 18.3)
 
 A laptop disconnect can leave a paid worker running. We reused the saved request, worker ID and remote completion report. Keeping the output folder makes recovery independent of the original terminal and of later engine promotions. New jobs use the same ID for the request and default folder. Local shortcuts let custom output paths survive a change to the default folder.

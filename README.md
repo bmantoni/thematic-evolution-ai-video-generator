@@ -103,9 +103,10 @@ job=abc123def456
 - **Running** — use `./visualizer watch "$job"` for updates. Ctrl+C stops watching and leaves the worker running.
 - **Ready to download** — run `./visualizer download "$job"` to verify the source frames and make the video locally. Use this command also if local finishing was interrupted. Avoid running two downloads into the same folder.
 - **Video on disk** — open the file in the printed folder.
-- **Stopped or unknown** — check the original job in Modal. Running `render` again can start another paid job.
+- **Stopped** — [resume the interrupted render](#resume-an-interrupted-render) to check which frames can be reused.
+- **Unknown** — check the original job in Modal before starting anything else.
 
-These commands never launch a worker. You can also use the original output folder in place of an ID. See [finding older jobs](docs/modal.md#find-an-existing-render).
+The `jobs`, `status`, `watch` and `download` commands never launch a worker. You can also use the original output folder in place of an ID. See [finding older jobs](docs/modal.md#find-an-existing-render).
 
 See [Modal setup on Linux](docs/linux.md#use-modal-from-ubuntu), [Windows instructions](docs/modal.md#render-your-video) or [workspace configuration for maintainers](docs/modal.md#configure-github-and-modal).
 
@@ -284,6 +285,23 @@ For migration, keep the old generation entries in seconds, copy the music grid a
 New modulated MP4s record source, config, schedule and external audio fingerprints in their metadata. The modulation command rejects inputs carrying that marker, including renamed outputs. Older exports and files whose metadata has been stripped cannot be identified reliably, so use the original interpolated MP4 as the input. Full pipeline runs also save the exact modulation storyboard alongside the outputs. Changing only post-effects leaves the generation plan and its checkpoint compatibility intact.
 
 ## Resume an interrupted render
+
+### Using the visualizer CLI
+
+Keep the original output folder and checkout. Run `./visualizer jobs` and replace the example ID below with yours. You can also pass the full output folder path.
+
+```bash
+./visualizer resume abc123def456
+```
+
+- **Local** — restart ComfyUI first. The renderer checks the saved inputs and continues from the last verified frame in the same folder.
+- **Modal still running** — the CLI tells you how to watch the existing worker.
+- **Generation finished** — the CLI uses the existing result or the complete set of verified frames. No new worker is needed.
+- **Modal stopped partway** — the CLI checks the original inputs, engine and saved frames. Review the frame count and cost before typing **yes**. One new worker gets the original time limit and a separate output folder. Use the new ID for any further recovery.
+
+A new worker incurs an additional charge. Press Enter to cancel. Earlier cloud jobs that saved only PNGs lack the records needed to resume. [More about cloud recovery](docs/modal.md#continue-an-interrupted-render).
+
+### Using the Python renderer directly
 
 For a direct `chain_flux.py` run, repeat the original command with `--resume`, using the same output directory and any original `--workflow`, `--image` and `--server` overrides.
 
@@ -661,7 +679,7 @@ The renderer also saves `storyboard.json`, `workflow.json`, `run_config.json` an
 
 ### Troubleshooting
 
-- For a ComfyUI connection or inference error, check the server address, terminal output and required model filenames. After resolving the error, use `--resume` with the same render settings and output directory.
+- For a ComfyUI connection or inference error, check the server address, terminal output and required model filenames. After resolving the error, follow the [resume instructions](#resume-an-interrupted-render) for your command.
 - If RIFE or FFmpeg fails, keep the generated PNGs and retry interpolation separately. For generation without RIFE, pass `--skip-interpolation`.
 - If resume reports an incompatible configuration, restore the original settings or start a new output directory. A missing or corrupt frame before later completed frames requires recovering the exact original frame before continuing.
 - Musical modulation assumes a constant frame rate and an audio master aligned to video time zero. Review the event schedule with `--dry-run` before encoding.

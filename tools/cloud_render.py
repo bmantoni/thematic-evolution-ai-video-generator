@@ -238,23 +238,27 @@ def finish(destination, plan, crf, rife):
     print(f"Verified {evidence['decoded_frames']} frames. Video saved to {video}")
 
 
-def local_generation(data, destination, *, dry_run, total=None):
-    # Point ComfyUI at the bytes we checked, even if the original folder changes.
+def local_generation(data, destination, *, dry_run, total=None, resume=False):
+    # Keep the exact paths used by the engine so checkpoint identity is stable.
     index = json.loads(data.manifest)
-    with tempfile.TemporaryDirectory() as folder:
-        source = Path(folder)
-        for name, content in data.payloads.items():
-            path = source / name
-            path.parent.mkdir(exist_ok=True, parents=True)
-            path.write_bytes(content)
+    with tempfile.TemporaryDirectory() as temp:
+        source = Path(temp) if dry_run else destination / 'inputs'
+        output = destination / 'generation'
+        if not resume:
+            source.mkdir(exist_ok=dry_run)
+            for name, content in {**data.payloads, 'manifest.json': data.manifest}.items():
+                path = source / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                job.write_new(path.parent, path.name, content)
         command = [sys.executable, '-B', '-u', str(ROOT / 'chain_flux.py'),
                    '--storyboard', str(source / index['storyboard']),
-                   '--image', str(source / index['starter']), '--output', str(destination),
+                   '--image', str(source / index['starter']), '--output', str(output),
                    '--skip-interpolation']
         if dry_run:
-            command.append('--dry-run')
-            subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(command + ['--dry-run'], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
             return
+        if resume:
+            command.append('--resume')
         print('Starting local generation...', flush=True)
         progress = render_progress.Progress(total)
         with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, text=True,
@@ -263,6 +267,18 @@ def local_generation(data, destination, *, dry_run, total=None):
             if process.wait():
                 raise subprocess.CalledProcessError(process.returncode, command)
         progress.complete()
+        # Preserve the CLI's existing top-level source frame paths.
+        for index in range(total):
+            frame = output / f'frame_{index:06}.png'
+            target = destination / frame.name
+            if target.exists():
+                if target.read_bytes() != frame.read_bytes():
+                    raise ValueError(f'Different local frame: {target}')
+                continue
+            try:
+                target.hardlink_to(frame)
+            except OSError:
+                job.write_new(destination, target.name, frame.read_bytes())
 
 
 def finish_job(destination, request, rife):
@@ -346,7 +362,7 @@ def main():
         if destination.resolve().is_relative_to(args.bundle.resolve()):
             parser.error('Choose an output folder outside the input bundle.')
         if args.local:
-            pin = dict(mode='local')
+            pin = dict(mode='local', engine=hashlib.sha256(package()).hexdigest())
             print('Local ComfyUI at 127.0.0.1:8188 with the checkout engine')
         else:
             try:
@@ -397,16 +413,15 @@ def main():
                 print('Cancelled. No upload or GPU requested.')
                 return
             args.render = True
-        if args.local:
-            local_generation(data, destination, dry_run=False, total=plan.generated_frames)
-        else:
+        if not args.local:
             modal = modal_client(parser)
-            destination.mkdir(parents=True)
+        destination.mkdir(parents=True)
         if post:
             job.write_new(destination, 'effects.json', post)
         job.write_new(destination, receipt.name, json.dumps(request, indent=2).encode())
         jobs.remember(destination, key, args.bundle.resolve().name)
         if args.local:
+            local_generation(data, destination, dry_run=False, total=plan.generated_frames)
             finish_job(destination, request, args.rife)
             return
     if args.retrieve:
