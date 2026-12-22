@@ -1,4 +1,4 @@
-"""Render a checked bundle with local ComfyUI or one Modal sandbox. Omit --render to check only."""
+"""Render a checked bundle with local ComfyUI or one Modal sandbox. Use --check for a preview."""
 import argparse
 from contextlib import chdir
 import base64
@@ -15,7 +15,8 @@ import uuid
 import zipfile
 
 from render_validation import RenderPlan, validate_storyboard
-from tools import engine_registry as registry
+from tools import engine_registry as registry, preferences
+from tools.bundle_manifest import build_manifest
 from tools.private_inputs import capture_bundle
 from tools.private_render import job, verified_mount, read_bounded
 from tools.verify_proof_video import verify_video
@@ -103,7 +104,8 @@ run({request!r}, engine)
 
 def prepare(bundle):
     try:
-        data = capture_bundle(str(bundle.absolute()), image='private-uploader:local' if sys.platform == 'win32' else None)
+        data = capture_bundle(str(bundle.absolute()), make_manifest=build_manifest,
+                              image='private-uploader:local' if sys.platform == 'win32' else None)
     except ValueError as exc:
         if sys.platform == 'win32':
             raise ValueError('Check Docker Desktop, rebuild the validator if needed, and recheck '
@@ -206,7 +208,7 @@ def retrieve(store, request, destination):
 def check_tools(plan, rife):
     if not all(shutil.which(cmd) for cmd in ('ffmpeg', 'ffprobe')):
         raise ValueError('Install FFmpeg and FFprobe first')
-    if plan.interpolation and (not rife or not rife.is_file() or not (rife.parent / 'rife-v4').is_dir()):
+    if plan.interpolation and not preferences.valid_rife(rife):
         raise ValueError('Supply --rife with the executable beside the rife-v4 directory')
 
 
@@ -261,28 +263,47 @@ def finish_job(destination, request, rife):
         print('Verified video with storyboard effects:', video)
 
 
+def modal_client(parser):
+    try:
+        import modal
+    except ImportError:
+        parser.error('Install the Modal client with python -m pip install modal==1.7.0')
+    return modal
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path)
     parser.add_argument('--output', type=Path)
     selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--modal', action='store_true', help='Use the promoted Modal engine')
     selection.add_argument('--local', action='store_true', help='Use local ComfyUI and checkout code')
     selection.add_argument('--release', help='Version tag or full release ID (defaults to the promoted release)')
     selection.add_argument('--dev', action='store_true', help='Use local renderer code on the development image')
-    parser.add_argument('--rife', type=Path, default=shutil.which('rife-ncnn-vulkan'),
+    parser.add_argument('--rife', type=Path,
                         help='RIFE executable, defaults to rife-ncnn-vulkan on PATH')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--render', action='store_true', help='Start generation (paid Modal unless --local)')
+    mode.add_argument('--check', action='store_true', help='Validate only, without starting or prompting')
+    mode.add_argument('--render', action='store_true', help='Start immediately without confirmation (paid on Modal)')
     mode.add_argument('--retrieve', action='store_true', help='Download and finish only, no new GPU')
-    parser.add_argument('--seconds', type=int, choices=range(1, 3601), metavar='1-3600')
+    preferences.add_render_limit(parser, 'Maximum Modal runtime for this job')
     args = parser.parse_args()
+    try:
+        settings = preferences.load()
+    except ValueError as error:
+        parser.error(str(error))
+    args.rife = args.rife or preferences.rife_path(settings)
+    if not (args.retrieve or args.modal or args.dev or args.release is not None or args.local):
+        args.local = settings.get('target') == 'local'
     if args.local and (args.retrieve or args.seconds):
-        parser.error('--retrieve and --seconds apply only to Modal jobs')
+        parser.error('--retrieve and --modal-max-render-time apply only to Modal jobs')
+    if args.retrieve and args.modal:
+        parser.error('Retrieval uses the saved target.')
     if args.retrieve and not args.output:
         parser.error('Supply --output pointing at the existing job')
-    destination = (args.output or Path.home() / 'Videos' / 'Visualizer' / uuid.uuid4().hex).absolute()
+    destination = (args.output or preferences.output_root(settings) / uuid.uuid4().hex).absolute()
     if args.retrieve and (args.bundle or args.seconds or args.dev or args.release is not None):
-        parser.error('Retrieval uses the saved request. Omit bundle, timeout and engine options.')
+        parser.error('Retrieval uses the saved request. Omit bundle, runtime limit and engine options.')
     receipt = destination / 'request.json'
     if args.retrieve:
         request = json.loads(receipt.read_bytes())
@@ -291,21 +312,26 @@ def main():
         plan = RenderPlan(**request['plan'])
         check_tools(plan, args.rife)
     else:
-        if not args.bundle or (args.render and not args.local and not args.seconds):
-            parser.error('Supply --bundle and explicitly set --seconds for a paid Modal render')
+        if not args.bundle:
+            parser.error('Supply --bundle with the folder containing board.json')
+        if args.render and not args.local and not args.seconds:
+            parser.error('Explicit --render on Modal requires --modal-max-render-time. Omit --render to confirm interactively.')
+        if not args.local:
+            args.seconds = args.seconds or settings.get('seconds')
         if destination.exists():
             parser.error('Use a new output folder, or --retrieve to finish an existing job.')
         if destination.resolve().is_relative_to(args.bundle.resolve()):
             parser.error('Choose an output folder outside the input bundle.')
         if args.local:
             pin = dict(mode='local')
-            print('Local ComfyUI at 127.0.0.1:8188')
+            print('Local ComfyUI at 127.0.0.1:8188 with the checkout engine')
         else:
             try:
                 code, pin = select_engine(args.dev, 'default' if args.release is None else args.release)
             except (ValueError, subprocess.CalledProcessError) as error:
                 parser.error(str(error))
-            print('Selected engine:', pin.get('release', 'dev'), pin['image'], flush=True)
+            print('Modal engine:', args.release or ('development' if args.dev else 'promoted'),
+                  pin.get('release', 'dev'), pin['image'], flush=True)
         try:
             data, plan, crf, post = prepare(args.bundle)
             check_tools(plan, args.rife)
@@ -320,17 +346,34 @@ def main():
         if not args.local:
             bootstrap(code, request)
         print(f'{plan.width} x {plan.height}, {plan.generated_frames} generated frames, '
-              f'{plan.output_frames} video frames at {plan.output_fps} FPS, {plan.duration_seconds:g}s',
+              f'{plan.output_frames} video frames at {plan.output_fps} FPS, video length {plan.duration_seconds:g}s',
               flush=True)
-        if args.render:
-            print('Output folder:', destination, flush=True)
-        if args.local:
-            local_generation(data, destination, dry_run=not args.render)
-        if not args.render:
-            print('Check passed. No upload or GPU requested.')
-            return
+        print('Output folder:', destination, flush=True)
         if not args.local:
-            print(f'One L40S for up to {args.seconds} seconds. No automatic retries.', flush=True)
+            if args.seconds:
+                print(f'Maximum Modal runtime: {args.seconds} seconds on one L40S. No automatic retries.', flush=True)
+            else:
+                print('Set --modal-max-render-time on setup or render before launching.')
+        if not args.render:
+            if args.local:
+                local_generation(data, destination, dry_run=True)
+            if args.check or not sys.stdin.isatty() or not (args.local or args.seconds):
+                print('Check passed. No upload or GPU requested.')
+                return
+            question = ('Start local generation?' if args.local else
+                        'Upload this bundle and start one paid Modal job?')
+            try:
+                confirmed = input(question + ' [y/N] ').strip().lower() in ('y', 'yes')
+            except EOFError:
+                confirmed = False
+            if not confirmed:
+                print('Cancelled. No upload or GPU requested.')
+                return
+            args.render = True
+        if args.local:
+            local_generation(data, destination, dry_run=False)
+        else:
+            modal = modal_client(parser)
             destination.mkdir(parents=True)
         if post:
             job.write_new(destination, 'effects.json', post)
@@ -338,8 +381,9 @@ def main():
         if args.local:
             finish_job(destination, request, args.rife)
             return
-    import modal
-    if args.render:
+    if args.retrieve:
+        modal = modal_client(parser)
+    else:
         launch(modal, request, code, data, destination)
     report = retrieve(volume(modal, job.OUTPUTS), request, destination)
     saved = destination / 'report.json'

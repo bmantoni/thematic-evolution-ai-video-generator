@@ -2,6 +2,10 @@
 
 Snapshot: 2026-12-19. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
 
+## Render defaults and confirmation (#112)
+
+`visualizer setup` saves client defaults outside the checkout. The storyboard sets playback length. `--modal-max-render-time` (legacy alias `--seconds`) limits one remote worker. Pass it to setup for a default or to render for a single job. The interactive launcher checks the captured inputs, resolves one engine and asks before generation. Preview with `--check`. Unattended generation still requires `--render` and an explicit Modal runtime limit for paid runs. Existing manifests remain authoritative. Newly prepared manifests live only in the validated snapshot.
+
 ## Linux and WSL (#113)
 
 The [Linux guide](linux.md) covers the shared Python CLI, native bundle validation, Windows interoperability and future container requirements. Ubuntu 24.04 and the Linux verification image use the CPU client. Modal retains the locked generation image. Windows can keep using Docker for checking and the existing local renderer. Running the CLI in WSL uses native validation even for Windows-mounted files.

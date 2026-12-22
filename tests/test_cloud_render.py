@@ -42,10 +42,76 @@ class CloudRender(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name)
+        self.enterContext(patch.object(cloud.preferences, 'location', return_value=self.path / 'prefs.json'))
+        self.enterContext(patch.object(sys, 'stdin', io.StringIO()))
         self.store = Store()
         self.plan = cloud.RenderPlan(64, 32, 4, 24, 2, 12, .5, True)
         self.data = Snapshot('a' * 64, b'{}', {'one.png': b'private payload'})
         self.request = dict(id='test', image='im-private', plan=vars(self.plan), timeout=3600, crf=17)
+
+    def test_interactive_modal_requires_confirmation_and_time_limit(self):
+        dest = self.path / 'output'
+        args = ['render', '--dev', '--bundle', 'bundle', '--output', str(dest)]
+        with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
+              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None)),
+              patch.dict(sys.modules, modal=MagicMock()),
+              patch.object(sys.stdin, 'isatty', return_value=True) as tty,
+              patch('builtins.input', return_value='') as prompt,
+              patch.object(cloud, 'launch') as launch,
+              patch.object(cloud, 'retrieve', return_value={}), patch.object(cloud, 'finish_job') as finish):
+            cloud.main()
+            prompt.assert_not_called()
+            cloud.preferences.location().write_text('{"target":"local","seconds":80}')
+            args.extend(['--modal-max-render-time', '90', '--check'])
+            cloud.main()
+            args.pop()
+            tty.return_value = False
+            cloud.main()
+            prompt.assert_not_called()
+            tty.return_value = True
+            cloud.main()
+            self.assertIn('paid', prompt.call_args.args[0])
+            self.assertFalse(dest.exists())
+            launch.assert_not_called()
+            prompt.return_value = 'yes'
+            cloud.main()
+            launch.assert_called_once()
+            request = launch.call_args.args[1]
+            self.assertEqual(request['timeout'], 90)
+            self.assertEqual(request['plan']['duration_seconds'], self.plan.duration_seconds)
+            self.assertEqual(cloud.preferences.load()['seconds'], 80)
+            finish.assert_called_once()
+
+    def test_saved_local_default_with_interactive_confirmation(self):
+        root = self.path / 'jobs'
+        cloud.preferences.location().write_text(json.dumps(dict(target='local', seconds=120,
+                                                                 output_root=str(root))))
+        def generate(data, path, dry_run):
+            if not dry_run:
+                path.mkdir(parents=True)
+        with (patch.object(sys, 'argv', ['render', '--bundle', 'bundle']),
+              patch.object(cloud, 'check_tools'), patch.object(cloud, 'select_engine', side_effect=AssertionError),
+              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None)),
+              patch.object(sys.stdin, 'isatty', return_value=True), patch('builtins.input', return_value='y'),
+              patch.object(cloud, 'local_generation', side_effect=generate) as local,
+              patch.object(cloud, 'finish_job') as finish):
+            cloud.main()
+            self.assertEqual([c.kwargs['dry_run'] for c in local.call_args_list], [True, False])
+            self.assertEqual(finish.call_args.args[0].parent, root)
+            self.assertIsNone(finish.call_args.args[1]['timeout'])
+
+    def test_setup_saves_only_defaults_and_validates_limit(self):
+        prefs = cloud.preferences
+        with (patch.object(sys, 'argv', ['setup', '--target', 'local', '--output-root', str(self.path),
+                                        '--modal-max-render-time', '600']),
+              patch.object(prefs.shutil, 'which', return_value='tool')):
+            prefs.main()
+        with patch.object(sys, 'argv', ['setup', '--seconds', '3601']), self.assertRaises(SystemExit):
+            prefs.main()
+        self.assertEqual(prefs.load(), dict(target='local', output_root=str(self.path), seconds=600))
+        prefs.location().write_text('{"seconds":-50}')
+        with self.assertRaises(ValueError):
+            prefs.load()
 
     def test_default_and_explicit_pin_survive_promotion(self):
         old = private_candidate()

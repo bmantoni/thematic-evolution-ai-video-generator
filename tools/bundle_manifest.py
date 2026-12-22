@@ -10,8 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.private_inputs import _capture, _docker, _validate, capture_bundle
 
 
-def manifest(directory, *, image=None):
-    files = _capture(directory)
+def build_manifest(files):
     if 'manifest.json' in files:
         raise ValueError('A manifest already exists')
     board = json.loads(files['board.json'].decode('utf-8-sig'))
@@ -21,7 +20,12 @@ def manifest(directory, *, image=None):
     result = dict(version=1, storyboard='board.json', starter=board['start_image'],
                   references=references,
                   sha256={name: hashlib.sha256(data).hexdigest() for name, data in files.items()})
-    raw = json.dumps(result, sort_keys=True)
+    return json.dumps(result, sort_keys=True).encode()
+
+
+def manifest(directory, *, image=None):
+    files = _capture(directory)
+    raw = build_manifest(files).decode()
     payloads = {**files, 'manifest.json': raw.encode()}
     if image is None:
         _validate(payloads)

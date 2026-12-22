@@ -51,10 +51,10 @@ FFmpeg and FFprobe run in Linux. RIFE uses Vulkan, so a working `nvidia-smi` alo
 
 ```bash
 rife="/mnt/c/Tools/rife-ncnn-vulkan/rife-ncnn-vulkan.exe"
-./visualizer render --bundle "$bundle" --local --rife "$rife"
+./visualizer render --bundle "$bundle" --local --check --rife "$rife"
 ```
 
-Omit `--rife` when interpolation is off. The render check above does not generate frames. For local generation, add `--render` only when a configured [ComfyUI server](../README.md#running-locally) is reachable from Ubuntu at `127.0.0.1:8188`. Windows localhost connectivity depends on your WSL network configuration. If the Windows server is unavailable at that address, continue to use `visualizer.cmd` on Windows or start ComfyUI inside Linux. You do not need to expose ComfyUI to your network.
+Omit `--rife` when interpolation is off. The render check above does not generate frames. For interactive generation, remove `--check` only when a configured [ComfyUI server](../README.md#running-locally) is reachable from Ubuntu at `127.0.0.1:8188`. Windows localhost connectivity depends on your WSL network configuration. If the Windows server is unavailable at that address, continue to use `visualizer.cmd` on Windows or start ComfyUI inside Linux. You do not need to expose ComfyUI to your network.
 
 ## Use Modal from Ubuntu
 
@@ -62,10 +62,19 @@ For cloud jobs, install the optional client in the active Linux environment. Che
 
 ```bash
 python -m pip install modal==1.7.0
-./visualizer render --bundle "$bundle" --release v1.3.0 --rife "$rife"
+./visualizer render --bundle "$bundle" --release v1.3.0 --check --rife "$rife"
 ```
 
-When ready, run `modal token new --expires-in 12h` in Ubuntu and complete sign-in for the correct workspace. Keep the token out of the project and bundle. Use the [cloud guide](modal.md#render-your-video) for costs and retrieval. A paid launch requires `--render --seconds <limit>`. Model weights remain on Modal. Keep the output folder and request for recovery.
+When ready, run `modal token new --expires-in 12h` in Ubuntu and complete sign-in for the correct workspace. Keep the token out of the project and bundle. Use the [cloud guide](modal.md#render-your-video) for costs and retrieval. Save your preferences once per computer. The runtime limit below allows the Modal worker up to one hour per job. Set playback length separately in the storyboard. Run the second command for each new bundle. It asks before uploading or starting paid compute.
+
+```bash
+./visualizer setup --target modal --modal-max-render-time 3600 --rife "$rife"
+./visualizer render --bundle "$bundle"
+```
+
+Run `./visualizer setup` to inspect defaults. Settings live in `~/.config/visualizer/settings.json` or under `$XDG_CONFIG_HOME`. On Windows they live under `%APPDATA%/visualizer`. Keep your provider login separate. Use `--output-root` during setup for a different parent folder or `--output` during rendering for a specific new folder.
+
+Model weights remain on Modal. Keep the output folder and request for recovery.
 
 ## Development environments
 
