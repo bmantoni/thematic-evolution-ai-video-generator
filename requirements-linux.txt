@@ -1,0 +1,5 @@
+# CPU-side renderer and video tools for Python 3.12 on Linux and WSL.
+# Keep the client independent of the CUDA and ComfyUI image.
+Pillow==13.0.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95

@@ -6,10 +6,20 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from uuid import uuid4
 
 from checkpoint_store import Checkpoint, publish, signature
+
+
+def rife_path(executable, path):
+    """Windows RIFE launched through WSL needs Windows paths for data arguments."""
+    if sys.platform == 'linux' and executable.suffix.lower() == '.exe':
+        if not shutil.which('wslpath'):
+            raise RuntimeError('Use native Linux RIFE or run Windows RIFE from WSL')
+        return subprocess.check_output(['wslpath', '-w', str(path)], text=True).rstrip('\r\n')
+    return str(path)
 
 
 def main():
@@ -89,7 +99,9 @@ def main():
             except OSError:
                 shutil.copyfile(f, dest)
         out.mkdir()
-        subprocess.run([str(rife), '-i', str(inp), '-o', str(out), '-m', str(model), '-n', str(n), '-f', '%08d.png'], cwd=rife.parent, check=True)
+        subprocess.run([str(rife), '-i', rife_path(rife, inp), '-o', rife_path(rife, out),
+                        '-m', rife_path(rife, model), '-n', str(n), '-f', '%08d.png'],
+                       cwd=rife.parent, check=True)
     actual = sorted(f.name for f in out.glob('*.png'))
     if actual != [f'{i:08d}.png' for i in range(1, n+1)]:
         raise RuntimeError(f'Unexpected RIFE output sequence ({len(actual)} PNGs); expected {n} starting at 1')

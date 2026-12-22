@@ -2,6 +2,10 @@
 
 Snapshot: 2026-12-19. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
 
+## Linux and WSL (#113)
+
+The [Linux guide](linux.md) covers the shared Python CLI, native bundle validation, Windows interoperability and future container requirements. Ubuntu 24.04 and the Linux verification image use the CPU client. Modal retains the locked generation image. Windows can keep using Docker for checking and the existing local renderer. Running the CLI in WSL uses native validation even for Windows-mounted files.
+
 ## Issue #69 · Portable sizing and private input preparation
 
 The local recursive renderer supports optional [storyboard resolution](storyboards.md). Omission retains the original centered fit. Explicit dimensions require aligned pixels and the original aspect ratio. Checkpoint recovery checks effective sizing. `render_inputs.validate_bundle` provides offline validation and a pinned in-memory snapshot under trusted `RenderLimits`. The initial effective pixel ceiling is 1,327,104.

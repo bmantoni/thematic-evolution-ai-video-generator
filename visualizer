@@ -2,10 +2,13 @@
 import argparse
 import sys
 
-from tools.cloud_render import main
+from tools import bundle_manifest, cloud_render
 
 parser = argparse.ArgumentParser(prog='visualizer')
-parser.add_argument('command', choices=['render'])
-parser.parse_args(sys.argv[1:2])
-sys.argv[:2] = ['visualizer render']
-main()
+parser.add_argument('command', choices=['check', 'render'])
+command = parser.parse_args(sys.argv[1:2]).command
+sys.argv[:2] = ['visualizer ' + command]
+if command == 'check':
+    bundle_manifest.check_main()
+else:
+    cloud_render.main()

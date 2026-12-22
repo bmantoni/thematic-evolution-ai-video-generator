@@ -397,7 +397,7 @@ class RenderTests(unittest.TestCase):
                 output = self.root / f'interpolation-{failed_stage}'
                 self.render(output)
                 before = self.frames(output)
-                rife = self.root / 'rife.exe'
+                rife = self.root / 'rife-ncnn-vulkan'
                 rife.touch()
                 (self.root / 'rife-v4').mkdir(exist_ok=True)
                 args = ['interpolate_frames.py', str(output), '--rife', str(rife)]

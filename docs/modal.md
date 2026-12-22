@@ -2,6 +2,8 @@
 
 [Back to the README](../README.md) · [Local rendering](../README.md#running-locally) · [Storyboard settings](../README.md#storyboard-basics)
 
+Using Ubuntu or WSL 2? Follow the [Linux guide](linux.md#use-modal-from-ubuntu) for native validation, RIFE paths and Linux sign-in. The commands below use Windows PowerShell.
+
 ## Render your video
 
 Start here if you have access to the project's `visualizer-dev` workspace. Open `modulated.mp4` if your storyboard has post effects, or `finished.mp4` for the clean export. Modal generates the source frames. Your computer downloads them and creates the video. Keep the laptop awake and the terminal open until verification finishes.
