@@ -4,10 +4,11 @@ The JSON storyboard carries the requested image size. Keep the original starter 
 
 ## Choose a size
 
-For the sharpest starting image, use a starter at your intended resolution or larger. Set `resolution` in your storyboard to the width and height in pixels. Both must be multiples of 16 and match the shape of your starter. If you omit `resolution`, the renderer rounds the starter dimensions down to multiples of 16 and may crop the edges slightly.
+For the sharpest starting image, use a starter at your intended resolution or larger. Set `resolution` in your storyboard to the width and height in pixels. Match the shape of your starter. Use multiples of 16 for both dimensions or explicitly set 1920 × 1080 with the development engine. If you omit `resolution`, the renderer rounds the starter dimensions down to multiples of 16 and may crop the edges slightly.
 
 | Original starter | Requested size | Result |
 | --- | --- | --- |
+| 1920 × 1080 | 1920 × 1080 | Native Full HD with the development engine |
 | 1536 × 864 | 1024 × 576 | Lanczos downsampling |
 | 1536 × 864 | 1536 × 864 | Native RGB pixels |
 | 1536 × 864 | 1024 × 768 | Rejected aspect ratio |

@@ -9,6 +9,9 @@ import sys
 import tempfile
 
 
+MAX_RENDER_SECONDS = 8400
+
+
 def location():
     if sys.platform == 'win32':
         root = Path(os.getenv('APPDATA') or Path.home() / 'AppData/Roaming')
@@ -31,7 +34,7 @@ def load():
             or any(not isinstance(settings[k], str) or not Path(settings[k]).is_absolute()
                    for k in ('rife', 'output_root') if k in settings)
             or ('seconds' in settings and (type(settings['seconds']) is not int
-                                           or not 1 <= settings['seconds'] <= 3600))):
+                                           or not 1 <= settings['seconds'] <= MAX_RENDER_SECONDS))):
         raise ValueError(f'Invalid defaults in {path}. Correct or move that file.')
     return settings
 
@@ -53,13 +56,13 @@ def output_root(settings):
 def add_render_limit(parser, description):
     def seconds(value):
         number = int(value)
-        if not 1 <= number <= 3600:
-            raise argparse.ArgumentTypeError('Choose a maximum runtime from 1 to 3600 seconds.')
+        if not 1 <= number <= MAX_RENDER_SECONDS:
+            raise argparse.ArgumentTypeError(f'Choose a maximum runtime from 1 to {MAX_RENDER_SECONDS} seconds.')
         return number
 
     options = dict(dest='seconds', type=seconds, metavar='SECONDS')
     parser.add_argument('--modal-max-render-time', **options,
-                        help=f'{description} in seconds (1-3600). Video length comes from the storyboard.')
+                        help=f'{description} in seconds (1-{MAX_RENDER_SECONDS}). Video length comes from the storyboard.')
     parser.add_argument('--seconds', '--modal-timeout-seconds', **options, help=argparse.SUPPRESS)
 
 

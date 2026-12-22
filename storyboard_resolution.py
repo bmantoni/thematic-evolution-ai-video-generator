@@ -14,10 +14,12 @@ def parse_resolution(storyboard):
     unknown = set(value) - {'width', 'height', 'allow_upscale'}
     if unknown:
         raise ValueError('Unknown resolution settings: ' + ', '.join(sorted(unknown)))
+    # Full HD needs four temporary rows on each edge for FLUX packing.
+    full_hd = (value.get('width'), value.get('height')) == (1920, 1080)
     for key in ('width', 'height'):
         dimension = value.get(key)
-        if type(dimension) is not int or dimension <= 0 or dimension % 16:
-            raise ValueError(f'resolution.{key} must be a positive integer divisible by 16')
+        if type(dimension) is not int or dimension <= 0 or (dimension % 16 and not full_hd):
+            raise ValueError(f'resolution.{key} must be a positive integer divisible by 16 (or use 1920x1080)')
     allow_upscale = value.get('allow_upscale', False)
     if type(allow_upscale) is not bool:
         raise ValueError('resolution.allow_upscale must be a boolean')

@@ -47,6 +47,17 @@ def read_registry():
         return registry.read()
 
 
+def check_release_limits(pin, plan):
+    if pin.get('mode') != 'release':
+        return
+    versions = json.loads((ROOT / 'engine-versions.json').read_bytes())
+    if pin['release'] == versions.get('v1.3.0') and (
+            plan.width * plan.height > 1_327_104 or plan.generated_frames > 120
+            or plan.output_frames > 720):
+        raise ValueError('This plan exceeds v1.3.0 limits. Use --dev for the Full HD trial '
+                         'or reduce the resolution or frame count.')
+
+
 def select_engine(dev, selector):
     if dev:
         code = package()
@@ -378,6 +389,7 @@ def main():
                 print(f"Modal engine: {selection_label} {version} ({pin['release'][:12]})", flush=True)
         try:
             data, plan, crf, post, board = prepare(args.bundle)
+            check_release_limits(pin, plan)
             check_tools(plan, args.rife)
         except ImportError as error:
             parser.error(f'{error}. Install numpy and opencv-python-headless for storyboard effects.')

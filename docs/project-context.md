@@ -22,6 +22,10 @@ The client reads existing frame-start messages from local ComfyUI generation and
 
 `visualizer storage` groups the Modal input and output volumes by job ID, independently of local history. `cleanup` previews one job, requires typed confirmation, rechecks metadata and worker activity, and verifies removal. The two volume operations are separate. A partial deletion remains visible for a fresh preview. Older workflow previews and rehearsals have output folders only.
 
+## Native Full HD trial (#112)
+
+The development renderer mirrors four rows at each vertical edge to give FLUX a 1920 × 1088 canvas. It removes those rows before feedback and checkpointing. The starter, feedback history and video retain their original 1920 × 1080 pixels. Omitted resolution still uses legacy fitting. The CLI checks v1.3.0 limits before launching that engine. The trial permits a maximum of 8,400 seconds per worker. Existing user defaults are unchanged.
+
 ## Linux and WSL (#113)
 
 The [Linux guide](linux.md) covers the shared Python CLI, native bundle validation, Windows interoperability and future container requirements. Ubuntu 24.04 and the Linux verification image use the CPU client. Modal retains the locked generation image. Windows can keep using Docker for checking and the existing local renderer. Running the CLI in WSL uses native validation even for Windows-mounted files.

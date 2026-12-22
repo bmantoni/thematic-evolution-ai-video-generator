@@ -109,8 +109,16 @@ class PrivateRenderValidationTests(unittest.TestCase):
                 self.assertEqual(plan.duration_seconds, 30)
                 self.assertTrue(plan.interpolation)
 
+    def test_native_minute(self):
+        self.starter = image((1920, 1080))
+        size = dict(width=1920, height=1080)
+        plan = self.plan(duration=60, resolution=size)
+        self.assertEqual((plan.generated_frames, plan.output_frames), (240, 1440))
+        with self.assertRaises(ValueError):
+            self.plan(duration=60.25, resolution=size)
+
     def test_limits_are_trusted_and_configurable(self):
-        self.assertEqual(DEFAULT_LIMITS.max_pixels, 1_327_104)
+        self.assertEqual(DEFAULT_LIMITS.max_pixels, 2_073_600)
         for value in (True, 0, -1, 1.5):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 RenderLimits(max_pixels=value)
@@ -118,10 +126,10 @@ class PrivateRenderValidationTests(unittest.TestCase):
             self.plan(max_pixels=99999999)
         with self.assertRaisesRegex(ValueError, 'resolution'):
             validate_storyboard(self.board, self.starter, {}, replace(DEFAULT_LIMITS, max_pixels=1024))
-        larger = replace(DEFAULT_LIMITS, max_generated_frames=124, max_output_frames=744)
-        plan = validate_storyboard({**self.board, 'duration': 31}, self.starter, {}, larger)
-        self.assertEqual((plan.generated_frames, plan.output_frames), (124, 744))
-        self.assertEqual(DEFAULT_LIMITS.max_generated_frames, 120)
+        larger = replace(DEFAULT_LIMITS, max_generated_frames=244, max_output_frames=1464)
+        plan = validate_storyboard({**self.board, 'duration': 61}, self.starter, {}, larger)
+        self.assertEqual((plan.generated_frames, plan.output_frames), (244, 1464))
+        self.assertEqual(DEFAULT_LIMITS.max_generated_frames, 240)
 
     def test_inherited_sampling_limits_apply_before_delayed_overrides(self):
         for key, value, limits in (
@@ -192,11 +200,11 @@ class PrivateRenderValidationTests(unittest.TestCase):
         self.assertEqual((plan.generated_frames, plan.output_frames), (5, 30))
         self.assertEqual(plan.duration_seconds, 1.25)
         with self.assertRaisesRegex(ValueError, 'Generated frame'):
-            self.plan(duration=30.01)
+            self.plan(duration=60.01)
         with self.assertRaisesRegex(ValueError, 'Output frame'):
-            self.plan(duration=30.01, generation_fps=2)
+            self.plan(duration=60.01, generation_fps=2)
         with self.assertRaisesRegex(ValueError, 'Output frame'):
-            self.plan(duration=30, output_fps=25)
+            self.plan(duration=60, output_fps=25)
 
     def test_references_must_reach_a_generated_frame(self):
         def validate(*timeline):

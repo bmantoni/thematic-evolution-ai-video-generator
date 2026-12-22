@@ -106,7 +106,7 @@ class CloudRender(unittest.TestCase):
                                         '--modal-max-render-time', '600']),
               patch.object(prefs.shutil, 'which', return_value='tool')):
             prefs.main()
-        with patch.object(sys, 'argv', ['setup', '--seconds', '3601']), self.assertRaises(SystemExit):
+        with patch.object(sys, 'argv', ['setup', '--seconds', '8401']), self.assertRaises(SystemExit):
             prefs.main()
         self.assertEqual(prefs.load(), dict(target='local', output_root=str(self.path), seconds=600))
         prefs.location().write_text('{"seconds":-50}')
@@ -184,6 +184,13 @@ class CloudRender(unittest.TestCase):
         compile(program, '<worker>', 'exec')
         self.assertNotIn('private payload', program)
 
+    def test_full_hd_requires_capable_engine(self):
+        key = json.loads((cloud.ROOT / 'engine-versions.json').read_bytes())['v1.3.0']
+        plan = cloud.RenderPlan(1920, 1080, 4, 24, 240, 1440, 60, True)
+        with self.assertRaisesRegex(ValueError, 'v1.3.0'):
+            cloud.check_release_limits(dict(mode='release', release=key), plan)
+        cloud.check_release_limits(dict(mode='dev'), plan)
+
     def test_dry_run_requires_no_remote_calls(self):
         dest = self.path / 'output'
         args = ['render', '--dev', '--bundle', 'bundle', '--output', str(dest)]
@@ -196,7 +203,7 @@ class CloudRender(unittest.TestCase):
 
     def test_render_requires_explicit_timeout_and_new_output_folder(self):
         base = ['render', '--bundle', 'bundle', '--output', str(self.path), '--render']
-        for extra in ([], ['--seconds', '0'], ['--seconds', '3601'], ['--seconds', '3600']):
+        for extra in ([], ['--seconds', '0'], ['--seconds', '8401'], ['--seconds', '3600']):
             with (patch.object(sys, 'argv', base + extra), patch.object(sys, 'stderr', io.StringIO()),
                   patch.object(cloud, 'prepare') as prepare, self.assertRaises(SystemExit)):
                 cloud.main()

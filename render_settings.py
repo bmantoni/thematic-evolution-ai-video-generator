@@ -4,9 +4,9 @@ from dataclasses import dataclass, fields
 
 @dataclass(frozen=True)
 class RenderLimits:
-    max_pixels: int = 1_327_104
-    max_generated_frames: int = 120
-    max_output_frames: int = 720
+    max_pixels: int = 2_073_600
+    max_generated_frames: int = 240
+    max_output_frames: int = 1440
     max_dimension: int = 4096
     max_source_pixels: int = 16_777_216
     max_source_dimension: int = 8192
