@@ -134,7 +134,7 @@ GitHub Actions must be able to run the pinned actions and write release metadata
 
 ## Provision model weights
 
-Do this once for the [base inventory](../.engineering/model-sources.json) and [Redux inventory](../.engineering/redux-model-sources.json). If both inventories are already verified, skip to deployment.
+Do this once for the [base inventory](../deploy/models/model-sources.json) and [Redux inventory](../deploy/models/redux-model-sources.json). If both inventories are already verified, skip to deployment.
 
 1. In `visualizer-dev`, create the dedicated private v2 Volume `visualizer-proof-models-39` if absent. Leave it empty. The transfer can create the separate Redux Volume.
 2. In GitHub, copy the full commit SHA of the reviewed tip of `main`. Open **Actions → Provision model weights → Run workflow** on `main`. Enter that SHA and confirm access, cost limits and the transfer after reviewing them.

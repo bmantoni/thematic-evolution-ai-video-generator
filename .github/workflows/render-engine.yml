@@ -23,7 +23,7 @@ on:
         default: false
 permissions: {}
 concurrency:
-  group: engineering-issue-39
+  group: visualizer-modal
   cancel-in-progress: false
 jobs:
   pin:

@@ -15,15 +15,20 @@ from tools import engine_registry, provision_models as client, stage_proof_image
 from tools.verify_proof_video import decode
 
 ROOT = client.ROOT
-REDUX = json.loads((ROOT / ".engineering/redux-model-sources.json").read_bytes())
-BASE = json.loads((ROOT / ".engineering/model-sources.json").read_bytes())
+REDUX = json.loads((ROOT / "deploy/models/redux-model-sources.json").read_bytes())
+BASE = json.loads((ROOT / "deploy/models/model-sources.json").read_bytes())
 BOARD = "samples/storyboard_redux_proof.json"
 
 
 class ReduxInventory(unittest.TestCase):
+    def test_published_inventory_maps_to_deployment_source(self):
+        name = ".engineering/redux-model-sources.json"
+        self.assertEqual(stage.source_path(name), "deploy/models/redux-model-sources.json")
+        self.assertIn(name, stage.RENDERER)
+
     def test_pins_match_runtime_and_are_disjoint(self):
         items = client.worker.validate(REDUX, redux=True)
-        raw = (ROOT / ".engineering/redux-model-sources.json").read_bytes().replace(b"\r\n", b"\n")
+        raw = (ROOT / "deploy/models/redux-model-sources.json").read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(hashlib.sha256(raw).hexdigest(), stage.REDUX_ASSETS[".engineering/redux-model-sources.json"])
         self.assertEqual(sum(x["bytes"] for x in items), 985568872)
         self.assertEqual({x["folder"]: x["filename"] for x in items}, {

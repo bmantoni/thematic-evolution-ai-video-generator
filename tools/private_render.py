@@ -489,10 +489,10 @@ def run(modal, run_id, head, *, gpu=False, benchmark=False):
         raise ValueError("Output must be separate")
     image = modal.Image.from_id(job.IMAGE)
     mounts = {job.MODEL_ROOT.as_posix(): verified_mount(
-        modal, job.MODELS, ".engineering/model-sources.json", job.RECEIPT)}
+        modal, job.MODELS, "deploy/models/model-sources.json", job.RECEIPT)}
     if job.has_redux():
         mounts[job.REDUX_ROOT.as_posix()] = verified_mount(
-            modal, job.REDUX["models"], job.REDUX_SOURCE, job.REDUX["inventory"])
+            modal, job.REDUX["models"], "deploy/models/redux-model-sources.json", job.REDUX["inventory"])
     outputs = modal.Volume.from_name(job.OUTPUTS, environment_name=job.ENVIRONMENT,
                                      version=2, create_if_missing=not gpu)
     mounts[job.OUTPUT_ROOT.as_posix()] = outputs

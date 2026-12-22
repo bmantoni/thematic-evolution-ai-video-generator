@@ -1,5 +1,10 @@
 # Development journal
 
+## Removing the remaining AE integration
+
+We removed the trial task records, policies and agent-specific checks so a future adoption can start fresh. Git history retains the experiment. The preview fixture now lives with the tests. Provisioning and rendering still use both model inventories, now in `deploy/models/`. We kept the Redux path inside the image because published releases identify files by path and hash.
+
+
 ## Retiring the autonomous-engineering trial workflows
 
 We removed Engineering intake, Review engineering plans and Project operation from the visualizer after pausing AE development. The last workflow ran a simulated preview for AE drafts. The offline preview and policy checks are still available locally. The three independent Modal workflows remain unchanged, including Render with released engine for checking a release candidate. The shared concurrency group keeps those operations serialized.

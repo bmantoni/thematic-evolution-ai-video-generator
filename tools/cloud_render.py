@@ -73,7 +73,7 @@ def package(files=ENGINE):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name in files:
-            data = (ROOT / name).read_bytes()
+            data = (ROOT / registry.staging.source_path(name)).read_bytes()
             archive.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED)
     return stream.getvalue()
 
@@ -148,8 +148,8 @@ def upload(store, key, data):
 def launch(modal, request, code, data, destination):
     program = bootstrap(code, request)
     mounts = {
-        job.MODEL_ROOT.as_posix(): verified_mount(modal, job.MODELS, '.engineering/model-sources.json', job.RECEIPT),
-        job.REDUX_ROOT.as_posix(): verified_mount(modal, job.REDUX['models'], job.REDUX_SOURCE, job.REDUX['inventory']),
+        job.MODEL_ROOT.as_posix(): verified_mount(modal, job.MODELS, 'deploy/models/model-sources.json', job.RECEIPT),
+        job.REDUX_ROOT.as_posix(): verified_mount(modal, job.REDUX['models'], 'deploy/models/redux-model-sources.json', job.REDUX['inventory']),
         '/results': volume(modal, job.OUTPUTS)}
     inputs = volume(modal, INPUTS, create=True)
     print('Uploading and checking inputs...', flush=True)

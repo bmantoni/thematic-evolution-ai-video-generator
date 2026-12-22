@@ -14,7 +14,7 @@ from tools.verify_proof_video import decode
 job = client.job
 HEAD = "a" * 40
 RUN = "51234"
-MANIFEST = json.loads((client.ROOT / ".engineering/model-sources.json").read_text())
+MANIFEST = json.loads((client.ROOT / "deploy/models/model-sources.json").read_text())
 RECEIPT = json.dumps(MANIFEST, sort_keys=True).encode()
 
 
@@ -961,7 +961,7 @@ class PrivateRender(unittest.TestCase):
                                        approve_rehearsal="true"), HEAD, gpu=True)
         workflow = (client.ROOT / ".github/workflows/render-engine.yml").read_text()
         for guard in ("github.run_attempt == 1", "inputs.approve_render && inputs.bounds_confirmed",
-                      "github.sha == inputs.reviewed_sha", "group: engineering-issue-39",
+                      "github.sha == inputs.reviewed_sha", "group: visualizer-modal",
                       "environment: modal-dev", "tools/engine_release.py render",
                       "tools/verify_proof_video.py"):
             self.assertIn(guard, workflow)
@@ -1083,7 +1083,7 @@ class PrivateRender(unittest.TestCase):
         text = (client.ROOT / ".github/workflows/deploy-engine.yml").read_text()
         for guard in ("on:\n  workflow_dispatch:", "github.run_attempt == 1", "contents: read",
                       "inputs.approve_deploy && inputs.bounds_confirmed",
-                      "github.sha == inputs.reviewed_sha", "group: engineering-issue-39",
+                      "github.sha == inputs.reviewed_sha", "group: visualizer-modal",
                       "environment: modal-dev", "tools/engine_release.py rehearse"):
             self.assertIn(guard, text)
         self.assertEqual(text.count("default: false"), 2)

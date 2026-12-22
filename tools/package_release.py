@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 from tools import engine_registry as registry
-from tools.stage_proof_image import DEFINITION
+from tools.stage_proof_image import source_path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = 'thematic-evolution-ai-video-generator'
@@ -28,7 +28,7 @@ def verify_payload(archive, prefix, version, state):
         raise ValueError('Expected a pinned release digest')
     release = registry.resolve_private(state, key)
     for name, expected in release['files'].items():
-        path = 'deploy/proof/' + name if name in DEFINITION else name
+        path = source_path(name)
         if hashlib.sha256(read(path)).hexdigest() != expected:
             raise ValueError(f'Packaged file differs from the registered engine: {path}')
     return key
@@ -54,7 +54,7 @@ def build(version, output, ref='HEAD', image=None):
         cwd=ROOT, text=True).strip()
     payload = subprocess.check_output(
         ['git', '-c', 'core.autocrlf=false', 'archive', '--format=zip', '--prefix=' + prefix,
-         commit, '--', '.', ':(exclude).autonomous/tasks'], cwd=ROOT)
+         commit, '--', '.'], cwd=ROOT)
     _, state = registry.read_public()
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
         release = verify_payload(archive, prefix, version, state)

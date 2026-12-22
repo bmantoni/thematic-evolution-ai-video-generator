@@ -44,6 +44,6 @@ class ReleaseZip(unittest.TestCase):
             archive.writestr('RELEASE-NOTES.md', '# v9.0.0')
             archive.writestr('engine-versions.json', json.dumps({'v9.0.0': state['default']}))
             for name in release['files']:
-                archive.writestr(('deploy/proof/' if name in package.DEFINITION else '') + name, b'wrong')
+                archive.writestr(package.source_path(name), b'wrong')
             with self.assertRaisesRegex(ValueError, 'differs'):
                 package.verify_payload(archive, '', 'v9.0.0', state)

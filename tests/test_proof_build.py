@@ -110,7 +110,7 @@ class BuildProof(unittest.TestCase):
         for clause in ("github.run_attempt == 1", "inputs.approve_deploy && inputs.bounds_confirmed",
                        "github.sha == inputs.reviewed_sha", "timeout-minutes: 19",
                        "environment: modal-dev", "contents: read", "persist-credentials: false",
-                       "group: engineering-issue-39", "tools/engine_release.py build"):
+                       "group: visualizer-modal", "tools/engine_release.py build"):
             self.assertIn(clause, workflow)
         setup, final = workflow.split("- name: Build the candidate")
         self.assertNotIn("secrets.", setup)

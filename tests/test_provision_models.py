@@ -10,7 +10,7 @@ from urllib.request import Request
 from tools import provision_models as client
 
 worker = client.worker
-INVENTORY = json.loads((client.ROOT / ".engineering/model-sources.json").read_text())
+INVENTORY = json.loads((client.ROOT / "deploy/models/model-sources.json").read_text())
 
 
 class VolumeProof(unittest.TestCase):
@@ -249,7 +249,7 @@ class TransferWorkflow(unittest.TestCase):
     def test_workflow(self):
         workflow = (client.ROOT / ".github/workflows/provision-models.yml").read_text()
         for check in ("on:\n  workflow_dispatch:", "github.run_attempt == 1", "contents: read",
-                      "persist-credentials: false", "group: engineering-issue-39",
+                      "persist-credentials: false", "group: visualizer-modal",
                       "inputs.approve_transfer && inputs.access_confirmed && inputs.bounds_confirmed", "environment: modal-dev",
                       "github.sha == inputs.reviewed_sha", "timeout-minutes: 55"):
             self.assertIn(check, workflow)

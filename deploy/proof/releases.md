@@ -11,7 +11,7 @@ Get-Content tools/release-tests.Dockerfile -Raw | docker build -t visualizer-rel
 python -m tools.package_release v1.3.0 --output ../releases --test-image visualizer-release-tests:local
 ```
 
-Run these PowerShell commands on Windows with Docker Desktop running. On Linux with all test dependencies installed, omit the image build and the `--test-image` option. The command archives committed files from HEAD (or `--ref <commit>`), excluding autonomous task history. It checks engine hashes against GitHub, extracts a temporary copy, runs unittest discovery and checks the sample plan. It prints the ZIP checksum for the release page. Tag the printed commit and attach the tested ZIP to the GitHub release. Publishing and promoting are separate owner actions.
+Run these PowerShell commands on Windows with Docker Desktop running. On Linux with all test dependencies installed, omit the image build and the `--test-image` option. The command archives committed files from HEAD (or `--ref <commit>`). It checks engine hashes against GitHub, extracts a temporary copy, runs unittest discovery and checks the sample plan. It prints the ZIP checksum for the release page. Tag the printed commit and attach the tested ZIP to the GitHub release. Publishing and promoting are separate owner actions.
 
 ## Engine deployment
 
@@ -73,7 +73,7 @@ Retain the branch history, images, read-only model Volume, pinned inputs and out
 | `clip_vision/sigclip_vision_patch14_384.safetensors` | 856,505,640 | [Comfy-Org SigCLIP](https://huggingface.co/Comfy-Org/sigclip_vision_384), Apache 2.0 |
 
 1. Check that the account behind the existing Modal `huggingface` secret has accepted the Redux terms and that its token can read that repository. The FLUX.1 base model has a separate gate. Keep the token in Modal.
-2. Review the [inventory](../../.engineering/redux-model-sources.json) and remaining budget. At [Modal's published rates](https://modal.com/pricing), two fully active CPU cores and 2 GiB for 600 seconds cost about $0.055. Keeping 985,568,872 bytes costs about $0.083 per month at $0.09/GiB-month. Estimates exclude runner charges and other usage. The workspace limit is monthly.
+2. Review the [inventory](../../deploy/models/redux-model-sources.json) and remaining budget. At [Modal's published rates](https://modal.com/pricing), two fully active CPU cores and 2 GiB for 600 seconds cost about $0.055. Keeping 985,568,872 bytes costs about $0.083 per month at $0.09/GiB-month. Estimates exclude runner charges and other usage. The workspace limit is monthly.
 3. Use **Provision model weights** on reviewed main after approval for both inventories. The Redux stage has a ten-minute CPU limit and mounts only `visualizer-redux-c45861b95a200afa` in `visualizer-dev`.
 4. Check for a stopped sandbox and compare the Actions summary with the expected receipt SHA-256 `c45861b95a200afafbaf3201c802e86c11e7e3ffbead4ee1be1288921fe0c600`. The Volume name uses the first 16 characters. The worker verifies the complete digest, streams from the pinned revisions, verifies both files again from disk and writes verified.json last. A complete Volume can be verified without another download. If interrupted, inspect the Volume before requesting a retry. Never overwrite partial data.
 
