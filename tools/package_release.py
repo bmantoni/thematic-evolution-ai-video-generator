@@ -34,7 +34,15 @@ def verify_payload(archive, prefix, version, state):
     return key
 
 
-def build(version, output, ref='HEAD'):
+def verify_extracted(source=ROOT):
+    for args in (['-m', 'unittest', 'discover', '-s', 'tests'],
+                 ['chain_flux.py', '--storyboard', 'samples/storyboard_miles_from_mars.json',
+                  '--dry-run', '--modulate']):
+        subprocess.run([sys.executable, '-B', *args], cwd=source,
+                       stdout=subprocess.DEVNULL, check=True)
+
+
+def build(version, output, ref='HEAD', image=None):
     if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', version):
         raise ValueError('Use a version such as v1.3.0')
     prefix = f'{PROJECT}-{version}/'
@@ -50,14 +58,25 @@ def build(version, output, ref='HEAD'):
     _, state = registry.read_public()
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
         release = verify_payload(archive, prefix, version, state)
-        with tempfile.TemporaryDirectory() as temp:
-            archive.extractall(temp)
-            source = Path(temp) / prefix
-            for args in (['-m', 'unittest', 'discover', '-s', 'tests'],
-                         ['chain_flux.py', '--storyboard', 'samples/storyboard_miles_from_mars.json',
-                          '--dry-run', '--modulate']):
-                subprocess.run([sys.executable, '-B', *args], cwd=source,
-                               stdout=subprocess.DEVNULL, check=True)
+        if image:
+            # Unpack into a Linux filesystem. Windows bind mounts change link semantics.
+            program = """
+import io, os, sys, zipfile
+with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:
+    archive.extractall()
+os.chdir(sys.argv[1])
+sys.path.insert(0, os.getcwd())
+from tools.package_release import verify_extracted
+verify_extracted()
+"""
+            subprocess.run(['docker', 'run', '--rm', '-i', '--pull=never', '--network=none',
+                            '--read-only', '--tmpfs', '/tmp:exec', '-w', '/tmp',
+                            '--entrypoint', 'python', image, '-B', '-c', program, prefix],
+                           input=payload, check=True)
+        else:
+            with tempfile.TemporaryDirectory() as temp:
+                archive.extractall(temp)
+                verify_extracted(Path(temp) / prefix)
     output.mkdir(parents=True, exist_ok=True)
     with path.open('xb') as stream:
         stream.write(payload)
@@ -69,5 +88,6 @@ if __name__ == '__main__':
     parser.add_argument('version')
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--ref', default='HEAD')
+    parser.add_argument('--test-image', help='Run the full suite in this local Linux Docker image')
     args = parser.parse_args()
-    build(args.version, args.output, args.ref)
+    build(args.version, args.output, args.ref, args.test_image)
