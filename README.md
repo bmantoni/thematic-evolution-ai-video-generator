@@ -49,6 +49,16 @@ bundle="$HOME/Videos/my-bundle"
 
 Review the target, engine, video length and output folder. For Modal, check the maximum runtime before typing **yes** to upload and start one paid job. Press Enter to cancel. Storage and transfer can cost extra.
 
+The Modal preview compares the **estimated cost of finishing** with **what the worker could cost at your time limit**. If the estimate runs over, the CLI warns you and keeps your limit. [See what the estimate covers](docs/modal.md#understand-the-estimate).
+
+During generation, watch the count of completed source frames. For example, this local run has 60 of 120 frames left at 15 seconds per frame.
+
+```text
+Generating 60/120 (50%) | elapsed 16:00 | ~15:00 left | 15.0s/frame
+```
+
+Times are minutes and seconds. The estimate updates as frames finish. At 100% the source frames are ready. Wait for local encoding, any storyboard effects and video verification to finish before opening the result.
+
 Each job gets a new folder under `~/Videos/Visualizer` unless you choose another location. Open `finished.mp4` for the clean video or `modulated.mp4` for scheduled post effects.
 
 | For one run | Add to `./visualizer render --bundle "$bundle"` |

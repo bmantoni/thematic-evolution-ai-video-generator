@@ -10,15 +10,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import uuid
 import zipfile
 
 from render_validation import RenderPlan, validate_storyboard
-from tools import engine_registry as registry, preferences
+from tools import engine_registry as registry, preferences, render_progress
 from tools.bundle_manifest import build_manifest
 from tools.private_inputs import capture_bundle
-from tools.private_render import job, verified_mount, read_bounded
+from tools.private_render import job, verified_mount, read_bounded, resources
 from tools.verify_proof_video import verify_video
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,7 +126,7 @@ def prepare(bundle):
             if events:
                 print(f'{len(events)} post effects scheduled for local finishing.')
                 post = data.payloads[index['storyboard']]
-    return data, plan, board.get('interpolation', {}).get('crf', 17), post
+    return data, plan, board.get('interpolation', {}).get('crf', 17), post, board
 
 
 def volume(modal, name, create=False):
@@ -153,21 +152,22 @@ def launch(modal, request, code, data, destination):
         job.REDUX_ROOT.as_posix(): verified_mount(modal, job.REDUX['models'], job.REDUX_SOURCE, job.REDUX['inventory']),
         '/results': volume(modal, job.OUTPUTS)}
     inputs = volume(modal, INPUTS, create=True)
+    print('Uploading and checking inputs...', flush=True)
     upload(inputs, request['id'], data)
     print('Private upload verified.', flush=True)
     mounts['/inputs'] = inputs.with_mount_options(read_only=True)
     # An independent sandbox survives a disconnected local monitor.
     app = modal.App.lookup('visualizer-custom', environment_name=job.ENVIRONMENT,
                            create_if_missing=True)
-    started = time.monotonic()
+    print('Starting the Modal worker...', flush=True)
+    progress = render_progress.Progress(request['plan']['generated_frames'], request['timeout'])
     box = modal.Sandbox.create('python', '-I', '-u', '-c', program, app=app,
                                image=modal.Image.from_id(request['image']), volumes=mounts,
-                               block_network=True, gpu='L40S', cpu=(2, 4), memory=(16384, 32768),
-                               timeout=request['timeout'])
+                               block_network=True,
+                               **resources(rehearsal=False, sandbox_seconds=request['timeout']))
     try:
         (destination / 'sandbox.txt').write_text(box.object_id)
-        for line in box.stdout:
-            print(line.rstrip(), flush=True)
+        progress.monitor(box.stdout)
         box.wait()
         if box.returncode:
             print(box.stderr.read()[-1500:], file=sys.stderr)
@@ -176,11 +176,12 @@ def launch(modal, request, code, data, destination):
         if box.returncode is None:
             print('Monitor disconnected. Use --retrieve after completion. Do not relaunch.', flush=True)
         raise
-    print(f'Sandbox elapsed {time.monotonic() - started:.1f}s', flush=True)
+    progress.complete()
 
 
 def retrieve(store, request, destination):
     key = request['id']
+    print('Retrieving and verifying source frames...', flush=True)
     report = json.loads(read_bounded(store, key + '/complete.json', 65536))
     if report['request'] != request:
         raise ValueError('Different render returned')
@@ -215,6 +216,7 @@ def check_tools(plan, rife):
 def finish(destination, plan, crf, rife):
     video = destination / 'finished.mp4'
     if not video.exists():
+        print('Interpolating and encoding locally...' if plan.interpolation else 'Encoding locally...', flush=True)
         if plan.interpolation:
             command = [sys.executable, str(ROOT / 'interpolate_frames.py'), str(destination),
                        '--source-fps', str(plan.generation_fps), '--output-fps', str(plan.output_fps),
@@ -224,11 +226,12 @@ def finish(destination, plan, crf, rife):
                        '-i', str(destination / 'frame_%06d.png'), '-vf', f'fps={plan.output_fps}',
                        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(video)]
         subprocess.run(command, check=True)
+    print('Verifying the video...', flush=True)
     evidence = verify_video(video, plan)
     print(f"Verified {evidence['decoded_frames']} frames. Video saved to {video}")
 
 
-def local_generation(data, destination, *, dry_run):
+def local_generation(data, destination, *, dry_run, total=None):
     # Point ComfyUI at the bytes we checked, even if the original folder changes.
     index = json.loads(data.manifest)
     with tempfile.TemporaryDirectory() as folder:
@@ -243,7 +246,16 @@ def local_generation(data, destination, *, dry_run):
                    '--skip-interpolation']
         if dry_run:
             command.append('--dry-run')
-        subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.DEVNULL if dry_run else None)
+            subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+            return
+        print('Starting local generation...', flush=True)
+        progress = render_progress.Progress(total)
+        with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, text=True,
+                              errors='replace') as process:
+            progress.monitor(process.stdout)
+            if process.wait():
+                raise subprocess.CalledProcessError(process.returncode, command)
+        progress.complete()
 
 
 def finish_job(destination, request, rife):
@@ -256,6 +268,7 @@ def finish_job(destination, request, rife):
     if 'effects_sha256' in request:
         video = destination / 'modulated.mp4'
         if not video.exists():
+            print('Applying storyboard effects locally...', flush=True)
             subprocess.run([sys.executable, str(ROOT / 'modulate_video.py'),
                             str(destination / 'finished.mp4'), '--config', str(config),
                             '--crf', str(request['crf']), '--output', str(video)], check=True)
@@ -306,6 +319,7 @@ def main():
         parser.error('Retrieval uses the saved request. Omit bundle, runtime limit and engine options.')
     receipt = destination / 'request.json'
     if args.retrieve:
+        print('Job:', destination.name, flush=True)
         request = json.loads(receipt.read_bytes())
         if request.get('mode') == 'local':
             parser.error('Local renders do not use Modal retrieval')
@@ -316,6 +330,7 @@ def main():
             parser.error('Supply --bundle with the folder containing board.json')
         if args.render and not args.local and not args.seconds:
             parser.error('Explicit --render on Modal requires --modal-max-render-time. Omit --render to confirm interactively.')
+        print('Job:', args.bundle.resolve().name, '·', destination.name[:12], flush=True)
         if not args.local:
             args.seconds = args.seconds or settings.get('seconds')
         if destination.exists():
@@ -330,10 +345,15 @@ def main():
                 code, pin = select_engine(args.dev, 'default' if args.release is None else args.release)
             except (ValueError, subprocess.CalledProcessError) as error:
                 parser.error(str(error))
-            print('Modal engine:', args.release or ('development' if args.dev else 'promoted'),
-                  pin.get('release', 'dev'), pin['image'], flush=True)
+            if args.dev:
+                print('Modal engine: development checkout', pin['engine'][:12], flush=True)
+            else:
+                versions = json.loads((ROOT / 'engine-versions.json').read_bytes())
+                version = next((tag for tag, key in versions.items() if key == pin['release']), '')
+                selection_label = 'pinned' if args.release else 'promoted'
+                print(f"Modal engine: {selection_label} {version} ({pin['release'][:12]})", flush=True)
         try:
-            data, plan, crf, post = prepare(args.bundle)
+            data, plan, crf, post, board = prepare(args.bundle)
             check_tools(plan, args.rife)
         except ImportError as error:
             parser.error(f'{error}. Install numpy and opencv-python-headless for storyboard effects.')
@@ -350,9 +370,8 @@ def main():
               flush=True)
         print('Output folder:', destination, flush=True)
         if not args.local:
-            if args.seconds:
-                print(f'Maximum Modal runtime: {args.seconds} seconds on one L40S. No automatic retries.', flush=True)
-            else:
+            render_progress.preview(plan, args.seconds, board)
+            if not args.seconds:
                 print('Set --modal-max-render-time on setup or render before launching.')
         if not args.render:
             if args.local:
@@ -371,7 +390,7 @@ def main():
                 return
             args.render = True
         if args.local:
-            local_generation(data, destination, dry_run=False)
+            local_generation(data, destination, dry_run=False, total=plan.generated_frames)
         else:
             modal = modal_client(parser)
             destination.mkdir(parents=True)

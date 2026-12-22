@@ -51,7 +51,13 @@ def output_root(settings):
 
 
 def add_render_limit(parser, description):
-    options = dict(dest='seconds', type=int, choices=range(1, 3601), metavar='SECONDS')
+    def seconds(value):
+        number = int(value)
+        if not 1 <= number <= 3600:
+            raise argparse.ArgumentTypeError('Choose a maximum runtime from 1 to 3600 seconds.')
+        return number
+
+    options = dict(dest='seconds', type=seconds, metavar='SECONDS')
     parser.add_argument('--modal-max-render-time', **options,
                         help=f'{description} in seconds (1-3600). Video length comes from the storyboard.')
     parser.add_argument('--seconds', '--modal-timeout-seconds', **options, help=argparse.SUPPRESS)

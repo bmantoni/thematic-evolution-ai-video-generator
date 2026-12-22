@@ -53,7 +53,7 @@ class CloudRender(unittest.TestCase):
         dest = self.path / 'output'
         args = ['render', '--dev', '--bundle', 'bundle', '--output', str(dest)]
         with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
-              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None)),
+              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None, {'duration': 0.5})),
               patch.dict(sys.modules, modal=MagicMock()),
               patch.object(sys.stdin, 'isatty', return_value=True) as tty,
               patch('builtins.input', return_value='') as prompt,
@@ -86,12 +86,12 @@ class CloudRender(unittest.TestCase):
         root = self.path / 'jobs'
         cloud.preferences.location().write_text(json.dumps(dict(target='local', seconds=120,
                                                                  output_root=str(root))))
-        def generate(data, path, dry_run):
+        def generate(data, path, dry_run, total=None):
             if not dry_run:
                 path.mkdir(parents=True)
         with (patch.object(sys, 'argv', ['render', '--bundle', 'bundle']),
               patch.object(cloud, 'check_tools'), patch.object(cloud, 'select_engine', side_effect=AssertionError),
-              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None)),
+              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None, {'duration': 0.5})),
               patch.object(sys.stdin, 'isatty', return_value=True), patch('builtins.input', return_value='y'),
               patch.object(cloud, 'local_generation', side_effect=generate) as local,
               patch.object(cloud, 'finish_job') as finish):
@@ -188,7 +188,7 @@ class CloudRender(unittest.TestCase):
         dest = self.path / 'output'
         args = ['render', '--dev', '--bundle', 'bundle', '--output', str(dest)]
         with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
-              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None)),
+              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None, {'duration': 0.5})),
               patch.object(cloud, 'launch') as launch):
             cloud.main()
             launch.assert_not_called()
@@ -207,11 +207,16 @@ class CloudRender(unittest.TestCase):
         box = modal.Sandbox.create.return_value
         box.object_id = 'sandbox'
         box.returncode = 1
+        box.stdout = ['Started frame 2/2 at 10.0s\n']
+        output = io.StringIO()
+        self.enterContext(patch.object(sys, 'stdout', output))
         box.stderr.read.return_value = 'failed'
         with (patch.object(cloud, 'verified_mount'), patch.object(cloud, 'upload'),
               self.assertRaisesRegex(RuntimeError, 'No retry')):
             cloud.launch(modal, self.request, cloud.package(), self.data, self.path)
         modal.Sandbox.create.assert_called_once()
+        self.assertIn('1/2 (50%)', output.getvalue())
+        self.assertNotIn('100%', output.getvalue())
         opts = modal.Sandbox.create.call_args.kwargs
         self.assertEqual(opts['gpu'], 'L40S')
         self.assertEqual(opts['timeout'], 3600)
@@ -238,12 +243,12 @@ class CloudRender(unittest.TestCase):
             args = ['render', '--local', '--bundle', 'bundle', '--output', str(dest)]
             if run:
                 args.append('--render')
-            def local(data, path, dry_run):
+            def local(data, path, dry_run, total=None):
                 self.assertEqual(dry_run, not run)
                 if run:
                     path.mkdir()
             with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
-                  patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, b'{}')),
+                  patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, b'{}', {'duration': 0.5})),
                   patch.object(cloud, 'select_engine', side_effect=AssertionError),
                   patch.object(cloud, 'launch', side_effect=AssertionError),
                   patch.object(cloud, 'local_generation', side_effect=local) as generate,
@@ -262,7 +267,7 @@ class CloudRender(unittest.TestCase):
         args = ['render', '--dev', '--bundle', 'bundle', '--output', str(dest),
                 '--seconds', '600', '--render']
         with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
-              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, b'{}')),
+              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, b'{}', {'duration': 0.5})),
               patch.dict(sys.modules, modal=MagicMock()),
               patch.object(cloud, 'launch', side_effect=ConnectionError),
               self.assertRaises(ConnectionError)):
@@ -324,24 +329,29 @@ class CloudRender(unittest.TestCase):
                 self.wfile.write(value if isinstance(value, bytes) else json.dumps(value).encode())
 
         dest = self.path / 'result'
-        run = subprocess.run
+        output = io.StringIO()
+        self.enterContext(patch.object(sys, 'stdout', output))
+        popen = subprocess.Popen
         with HTTPServer(('127.0.0.1', 0), Handler) as server:
             def invoke(command, *args, **kwargs):
                 if str(cloud.ROOT / 'chain_flux.py') in command:
                     command = command + ['--server', f'http://127.0.0.1:{server.server_port}']
-                return run(command, *args, **kwargs)
+                return popen(command, *args, **kwargs)
 
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
                 with (patch.object(cloud, 'capture_bundle', return_value=data),
-                      patch.object(subprocess, 'run', side_effect=invoke),
+                      patch.object(subprocess, 'Popen', side_effect=invoke),
                       patch.object(sys, 'argv', ['render', '--bundle', 'bundle', '--local',
                                                  '--render', '--output', str(dest)])):
                     cloud.main()
             finally:
                 server.shutdown()
                 thread.join()
+        self.assertIn('Generating 1/2 (50%)', output.getvalue())
+        self.assertIn('Generated 2/2 (100%)', output.getvalue())
+        self.assertNotIn('estimated compute', output.getvalue())
         self.assertTrue((dest / 'finished.mp4').is_file())
         self.assertTrue((dest / 'modulated.mp4').is_file())
         self.assertEqual(len(list(dest.glob('frame_*.png'))), 2)
