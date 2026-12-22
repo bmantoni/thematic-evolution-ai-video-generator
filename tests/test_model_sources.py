@@ -13,7 +13,7 @@ class ModelSources(unittest.TestCase):
                 "clip_name1": "text_encoders", "clip_name2": "text_encoders"}
         expected = {value: keys[key] for node in graph.values()
                     for key, value in node["inputs"].items() if key in keys}
-        manifest = json.loads((ROOT / ".engineering/model-sources.json").read_text())
+        manifest = json.loads((ROOT / "deploy/models/model-sources.json").read_text())
         self.assertEqual(manifest["provider"], "huggingface")
         files = manifest["files"]
         self.assertEqual(len(files), 4)

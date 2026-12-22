@@ -12,8 +12,9 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 DEFINITION = ("Dockerfile", "requirements.in", "requirements.lock",
               "install_comfy.py", "launch_comfy.py")
+REDUX_IMAGE_PATH = ".engineering/redux-model-sources.json"
 REDUX_ASSETS = {
-    ".engineering/redux-model-sources.json": "52e2b8147021e4105e6c811cdf90839a517e0a19898c46ecfe77e7ef82df6087",
+    REDUX_IMAGE_PATH: "52e2b8147021e4105e6c811cdf90839a517e0a19898c46ecfe77e7ef82df6087",
     "samples/storyboard_redux_proof.json": "ee5db6a48a1ffef396498f3a4c962ce9e19bdbd21939e3bc72b64cd1901eab74",
     "samples/miles_from_mars/ceramic_panels.png": "ba6e68d09a0c6b3e56e3922da432d1d2644e4eaf8d1a69e5fcae2b60eade8083",
     "references/fractal_colors_1.jpg": "c150f63e84209813459d2fc35a3bcfb7a081ecc2bd6bb5a8b33549666e74302d",
@@ -29,6 +30,15 @@ RENDERER = LEGACY_RENDERER + PRIVATE_MODULES
 STORYBOARD = "samples/storyboard_modal_proof.json"
 
 
+def source_path(name):
+    """Map immutable engine inventory names to files in the checkout."""
+    if name in DEFINITION:
+        return f"deploy/proof/{name}"
+    if name == REDUX_IMAGE_PATH:
+        return "deploy/models/redux-model-sources.json"
+    return name
+
+
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
@@ -37,9 +47,8 @@ def stage(destination):
     head = git("rev-parse", "HEAD").decode().strip()
     if len(head) != 40 or any(c not in "0123456789abcdef" for c in head):
         raise ValueError("Unexpected checkout revision")
-    files = {name: git("show", f"{head}:deploy/proof/{name}") for name in DEFINITION}
-    files.update({name: git("show", f"{head}:{name}") for name in RENDERER})
-    files[STORYBOARD] = git("show", f"{head}:{STORYBOARD}")
+    files = {name: git("show", f"{head}:{source_path(name)}")
+             for name in (*DEFINITION, *RENDERER, STORYBOARD)}
     if any(not data for data in files.values()):
         raise ValueError("Empty proof input")
     for name, digest in [(STORYBOARD, BOARD), ("samples/seed1.png", STARTER), *REDUX_ASSETS.items()]:

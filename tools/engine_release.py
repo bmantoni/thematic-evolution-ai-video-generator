@@ -146,12 +146,12 @@ def emit(env, key, value):
 
 
 def prepare(temp, head, target):
-    inventory = json.loads((ROOT / ".engineering/model-sources.json").read_bytes())
+    inventory = json.loads((ROOT / "deploy/models/model-sources.json").read_bytes())
     if registry.digest(inventory) != job.RECEIPT:
         raise ValueError("Incompatible model inventory")
     base, state = registry.read(bootstrap=target in ("build", "baseline"))
     if target in BUILD_TARGETS:
-        extension = json.loads((ROOT / job.REDUX_SOURCE).read_bytes())
+        extension = json.loads((ROOT / "deploy/models/redux-model-sources.json").read_bytes())
         if registry.digest(extension) != job.REDUX["inventory"]:
             raise ValueError("Incompatible Redux inventory")
         root = temp / "proof-context"

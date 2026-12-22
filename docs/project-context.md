@@ -53,22 +53,6 @@ Step 10 uses `tools.private_render.run_private` on Linux CPU with simulated stor
 
 The packaged release path continues to use `engine_registry.bind` and its existing checkpoint copy and restore flow. It requires no private snapshot or private continuation metadata.
 
-## Release and Modal verification during the AE trial
-
-[Issue #69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69) milestone 7 covers verification policy only. [PR #72](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/72) merged the offline work after milestone 6. The approval for that draft ended with the first five edit milestones. The operation has its own receipt. Future AE execution requires a new reviewed plan on a fresh draft.
-
-The [policy](../.engineering/verification.json) names 14 additional files. The paths apply across tasks once merged. No directory is generally writable.
-
-| Work | Added editable paths | Offline evidence |
-| --- | --- | --- |
-| Release packaging and binding | `tools/stage_proof_image.py`, `deploy/proof/Dockerfile`, `tools/engine_registry.py`, `tools/engine_release.py`, `tests/test_proof_image.py`, `tests/test_engine_releases.py` | Staged files, imports, pinned assets, release selection, older releases, checkpoint continuation and dispatch guards |
-| Private storage and worker | `tools/private_inputs.py`, `tools/private_render.py`, `deploy/proof/render_job.py`, `tests/test_private_inputs.py`, `tests/test_private_render.py` | Synthetic capture and Docker boundary tests, immutable publication, retrieval, retention, conditional cleanup and sanitized failures. Worker tests cover mocked Modal calls, owner approvals, timeouts and failure without retry. |
-| Video checks and documentation | `tools/verify_proof_video.py`, `deploy/proof/README.md`, `deploy/proof/releases.md` | FFmpeg decode and rejection cases, plus the existing offline render tests. Review documentation manually. |
-
-The four checks cover compilation and JSON, baseline timing, fixed regressions and the extended media suite. The extended runner uses pinned wheels, performs no inference and rejects skipped tests. It requires selected integration test names to remain present. Inspect the assertions during review because the test files are editable. If Git is unavailable, only the real registry race is reserved for the Git-equipped pre-merge suite. Run that test before accepting registry changes.
-
-The controller can read workflow paths for planning but rejects them as edit targets. Keep `.github/workflows/render-engine.yml` in an owner-managed PR for milestone 12. Inspect owner identity, main revision, first attempt, bounds, environment and separation of registry writes from provider credentials. Keep workflow callers, verification policy, model inventories, dependency locks, release records and credentials outside worker authority. A draft cannot activate its own policy. All live operations still require separate owner authorization.
-
 ## Objective
 
 Create a local, storyboard-driven generative renderer for continuous psychedelic visual evolution, with controllable geometry, transformation velocity, palette and thematic progression. A unified version-2 storyboard can author world-building and musical expression together. Rendering and modulation remain independent passes.
@@ -163,7 +147,7 @@ The three owner-dispatched workflows are **Provision model weights**, **Deploy E
 
 ### Offline verification
 
-The autonomous-engineering trial ended. The project retains offline policy and preview tests. Neither issue labels nor PR comments trigger planning or execution. Keep the model inventories in `.engineering/` available to provisioning and deployment.
+Run `python -m unittest discover -s tests` from the repository root. The [model inventories](../deploy/models/) pin the weights used by provisioning and rendering. The image builder preserves the original Redux inventory path inside the engine so existing releases keep their identity.
 
 ### Candidate integration checks
 

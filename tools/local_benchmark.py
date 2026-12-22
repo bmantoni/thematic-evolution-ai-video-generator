@@ -25,7 +25,7 @@ def stage(proof, models):
             raise ValueError(name)
         (proof / name).parent.mkdir(parents=True, exist_ok=True)
         job.write_new(proof, name, raw)
-    inventory = json.loads((ROOT / ".engineering/model-sources.json").read_bytes())
+    inventory = json.loads((ROOT / "deploy/models/model-sources.json").read_bytes())
     if hashlib.sha256(json.dumps(inventory, sort_keys=True).encode()).hexdigest() != job.RECEIPT:
         raise ValueError("Model list changed")
     for item in inventory["files"]:

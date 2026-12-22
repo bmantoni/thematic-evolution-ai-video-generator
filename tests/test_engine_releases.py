@@ -1,5 +1,6 @@
 import contextlib
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -8,9 +9,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import MagicMock, patch
 
-from tools import engine_registry as reg, engine_release as cli
+from tools import cloud_render, engine_registry as reg, engine_release as cli
 
 job = cli.job
 HEAD = "a" * 40
@@ -685,10 +687,10 @@ class Releases(unittest.TestCase):
     def test_rehearsal_checks_exact_candidate(self):
         sdk, models, redux, outputs = MagicMock(), MagicMock(), MagicMock(), MagicMock()
         sdk.Volume.from_name.side_effect = [models, redux, outputs]
-        redux.read_file.return_value = [reg.encode(json.loads((cli.ROOT / job.REDUX_SOURCE).read_bytes()))]
+        redux.read_file.return_value = [reg.encode(json.loads((cli.ROOT / "deploy/models/redux-model-sources.json").read_bytes()))]
         sdk.Sandbox.create.return_value.returncode = 0
         models.read_file.return_value = [reg.encode(json.loads(
-            (cli.ROOT / ".engineering/model-sources.json").read_bytes()))]
+            (cli.ROOT / "deploy/models/model-sources.json").read_bytes()))]
         release = candidate()
         config = dict(release=release, pin=reg.binding(release, "2"), resume=None)
         with job.selected(config):
@@ -714,7 +716,7 @@ class Releases(unittest.TestCase):
         sdk.Volume.from_name.side_effect = [base, outputs]
         sdk.Sandbox.create.return_value.returncode = 0
         base.read_file.return_value = [reg.encode(json.loads(
-            (cli.ROOT / ".engineering/model-sources.json").read_bytes()))]
+            (cli.ROOT / "deploy/models/model-sources.json").read_bytes()))]
         state, config = reg.bind(reg.initial(), "123", "default")
         self.assertEqual(state["default"], "52786646175ad7cf19cb7754d67e8ebc51e5a7955cb7e537ae2372f52e087e23")
         with job.selected(config):
@@ -727,7 +729,7 @@ class Releases(unittest.TestCase):
         sdk, base, redux = MagicMock(), MagicMock(), MagicMock()
         sdk.Volume.from_name.side_effect = [base, redux]
         base.read_file.return_value = [reg.encode(json.loads(
-            (cli.ROOT / ".engineering/model-sources.json").read_bytes()))]
+            (cli.ROOT / "deploy/models/model-sources.json").read_bytes()))]
         redux.read_file.return_value = [b"changed"]
         with self.assertRaises(ValueError):
             cli.rehearse(sdk, candidate(), HEAD, "22")
@@ -755,8 +757,11 @@ class Releases(unittest.TestCase):
     def test_redux_discovery_requires_actual_loader_options(self):
         release = candidate()
         config = dict(release=release, pin=reg.binding(release, "1"), resume=None)
-        with job.selected(config):
-            graph = job.discovery_graph(cli.ROOT)
+        with tempfile.TemporaryDirectory() as tmp, job.selected(config):
+            # Discovery runs from the unpacked engine, whose paths differ from the checkout.
+            with zipfile.ZipFile(io.BytesIO(cloud_render.package())) as engine:
+                engine.extractall(tmp)
+            graph = job.discovery_graph(Path(tmp))
             receipt = json.loads(job.evidence("1", HEAD))
         self.assertEqual(receipt["redux"]["inventory"], job.REDUX["inventory"])
         self.assertEqual(len(graph), 15)
@@ -829,7 +834,7 @@ class Releases(unittest.TestCase):
         from tools.verify_recursive_preview import ROOT, Fixture, inspect_video
         state, original = reg.bind(reg.initial(), "101", "pause:" + OLD if controlled else "default")
         fixture = Fixture(12345)
-        board = json.loads((ROOT / ".engineering/fixture.json").read_bytes())
+        board = json.loads((ROOT / "tests/fixtures/recursive-preview.json").read_bytes())
         board["timeline"][0]["seed"] = 12345
 
         def interrupt(request, timeout):
@@ -1032,6 +1037,6 @@ class Releases(unittest.TestCase):
             self.assertEqual(text.count("github.run_attempt == 1"), 2)
             self.assertEqual(text.count("github.sha == inputs.reviewed_sha"), 2)
             self.assertEqual(text.count("default: false"), 2)
-            self.assertIn("group: engineering-issue-39", text)
+            self.assertIn("group: visualizer-modal", text)
             self.assertNotIn("secrets.", text.split("contents: write")[1].split("  render:")[0])
             self.assertNotIn("${{ inputs.", text)

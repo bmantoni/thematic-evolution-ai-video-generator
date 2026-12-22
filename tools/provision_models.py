@@ -95,7 +95,7 @@ def main(env):
     authorize(env, inputs, head)
     inventories = []
     for redux, source in ((False, "model-sources.json"), (True, "redux-model-sources.json")):
-        manifest = json.loads((ROOT / ".engineering" / source).read_bytes())
+        manifest = json.loads((ROOT / "deploy/models" / source).read_bytes())
         worker.validate(manifest, redux=redux)
         inventories.append((redux, manifest))
 
