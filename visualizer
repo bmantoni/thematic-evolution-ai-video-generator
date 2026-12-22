@@ -3,7 +3,7 @@ import argparse
 import sys
 
 parser = argparse.ArgumentParser(prog='visualizer')
-parser.add_argument('command', choices=['setup', 'check', 'render', 'jobs', 'status', 'watch', 'download'])
+parser.add_argument('command', choices=['setup', 'check', 'render', 'jobs', 'status', 'watch', 'download', 'resume'])
 command = parser.parse_args(sys.argv[1:2]).command
 sys.argv[:2] = ['visualizer ' + command]
 if command == 'setup':

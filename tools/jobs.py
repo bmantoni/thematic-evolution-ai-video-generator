@@ -152,12 +152,13 @@ def main(command):
         'jobs': 'List saved render folders offline, newest first.',
         'status': 'Check one job without starting compute.',
         'watch': 'Follow an existing Modal job. Ctrl+C stops watching only.',
+        'resume': 'Continue compatible work. New paid compute requires confirmation.',
         'download': 'Retrieve and finish an existing Modal render without launching compute.',
     }[command])
     parser.add_argument('--root', type=Path, help='Search this folder instead of the default output root, plus saved shortcuts')
     if command != 'jobs':
         parser.add_argument('job', help='Unique job ID prefix or original output folder')
-    if command == 'download':
+    if command in ('download', 'resume'):
         parser.add_argument('--rife', type=Path)
     args = parser.parse_args()
     try:
@@ -167,6 +168,9 @@ def main(command):
             return list_jobs(root)
         folder, request = resolve(args.job, root)
         print(f"Job {request['id']} · {folder}")
+        if command == 'resume':
+            from tools.resume_render import resume
+            return resume(parser, folder, request, args.rife or preferences.rife_path(settings))
         state = local_state(folder, request)
         if command != 'download' and state:
             print(state)
@@ -191,4 +195,4 @@ def main(command):
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     except Exception as exc:
-        parser.error(f'{exc} Check your connection and Modal login. No new worker started.')
+        parser.error(f'{exc} Check the saved job status before retrying.')

@@ -12,7 +12,11 @@ The client reads existing frame-start messages from local ComfyUI generation and
 
 ## Job history and reconnection (#112)
 
-`jobs` lists local receipts and per-user shortcuts without login. The ID in `request.json` identifies the remote result. The saved sandbox ID lets `status` and `watch` poll an existing worker. `download` and legacy retrieval share verification and finishing. No history command selects an engine or launches compute. Interrupted generation and storage cleanup are separate work. See [job recovery](modal.md#find-an-existing-render).
+`jobs` lists local receipts and per-user shortcuts without login. The ID in `request.json` identifies the remote result. The saved sandbox ID lets `status` and `watch` poll an existing worker. `download` and legacy retrieval share verification and finishing. The four monitoring and download commands never select an engine or launch compute. See [job recovery](modal.md#find-an-existing-render).
+
+## Interrupted renders (#112)
+
+`visualizer resume` uses the original output and checkpoint records. Local jobs retain a validated input copy under `inputs/` and engine state under `generation/`. Cloud jobs mirror the fixed checkpoint files, PNGs and frame records into the private results Volume. The client verifies the prefix before requesting approval. A continuation rechecks the binding in fresh local worker storage and calls the pinned engine with `--resume`. A changed default release alone does not invalidate the pin. The CLI uses one new job per approved continuation. See [recovery behavior](modal.md#continue-an-interrupted-render).
 
 ## Linux and WSL (#113)
 
