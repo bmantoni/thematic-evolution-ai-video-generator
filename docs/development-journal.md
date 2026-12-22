@@ -1,5 +1,13 @@
 # Development journal
 
+## Modal storage cleanup (#112)
+
+Local job history missed older runs in custom folders, so the storage view reads the two render volumes directly. The same ID can own an uploaded bundle and results. Both individual frames and their ZIP take space. Shared model volumes stay outside the inventory.
+
+We verified 360 frames in three local ZIPs against remote completion hashes before removing the approved copies. The cleanup also removed eleven completed previews and rehearsals. After each job we checked that all other entries were unchanged. Remote job storage fell from 1,207,964,660 to 33,658,112 bytes. We kept the partial diagnostic and one older checkpoint. No worker was launched.
+
+The pinned Modal client warns that environment-wide sandbox listing is deprecated. It currently covers both the shared render app and short-lived workflow apps. Revisit this guard when upgrading the client.
+
 ## Removing the remaining AE integration
 
 We removed the trial task records, policies and agent-specific checks so a future adoption can start fresh. Git history retains the experiment. The preview fixture now lives with the tests. Provisioning and rendering still use both model inventories, now in `deploy/models/`. We kept the Redux path inside the image because published releases identify files by path and hash.
