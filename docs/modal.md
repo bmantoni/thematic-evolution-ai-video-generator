@@ -76,6 +76,19 @@ If generation itself stopped, check the sandbox in Modal before deciding whether
 
 **Privacy and storage** — Inputs remain in the workspace Volume `visualizer-private-inputs`. Frames and the download archive remain in `visualizer-proof-outputs-39`. The `id` in your local `request.json` identifies both folders. Anyone with access to those Volumes may see them. There is no automatic deletion.
 
+## Understand the estimate
+
+Use `./visualizer render --bundle "$bundle" --check` in Bash to see two figures before committing to a paid run.
+
+- **Full render estimate** projects the compute needed for all source frames. It can exceed your limit.
+- **At the limit** shows what one worker could cost if it used the entire allowed runtime. Only the runtime is enforced. Your account settings control actual spending.
+
+For example, our 30-second, 1536 × 864 storyboard projects 33 minutes 24 seconds of Modal work and $1.23–$1.36 in compute. A full hour at the configured resources would cost about $2.21–$2.44. A 15-minute limit would stop that same worker early if the projection holds.
+
+The range uses [Modal list prices](https://modal.com/pricing) for one L40S and the [requested through maximum CPU and memory](https://modal.com/docs/guide/sandbox-resources) of 2–4 cores and 16–32 GiB. The CLI uses a rate snapshot from December 22, 2026. Storage, data transfer, discounts, credits and local processing are excluded. Check Modal for actual charges.
+
+Before a run, the CLI uses [historical timings](development-journal.md#how-much-did-higher-resolution-cost-in-time-and-vram), image size and sampling steps. During generation, it uses the latest five frame intervals once available, skipping the slower first frame. The time remaining covers source generation only. Local renders report progress without cloud charges.
+
 ## For maintainers
 
 The job saves its image, engine identity, model inventories, bundle digest and plan in `request.json`. Retrieval uses that request even after a promotion. Rendering never promotes a release. The GitHub Actions workflow below runs included examples only.

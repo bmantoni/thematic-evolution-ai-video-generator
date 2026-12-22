@@ -1,5 +1,13 @@
 # Development journal
 
+## Estimating a render before and during generation (#112, 18.2)
+
+Frame messages arrive when work starts. Crediting the previous frame and waiting for successful exit avoids reporting 100% on failure. Modal can deliver several messages at once, so throughput uses worker timestamps. Local generation uses the monotonic clock. Neither path changes the engine image or storyboard.
+
+The first estimate uses 60 seconds of overhead and 16.2 seconds per 20-step frame at 1536 × 864, scaled by pixels and sampling steps. The 120-frame example projects 2,004 seconds compared with 1,980.3 seconds for the historical development run. The model is approximate, particularly at other sizes and with changing references. We display the estimated cost of a full run separately from the cost at the selected time limit so that an insufficient limit remains visible.
+
+Local and Modal checks used the same 30-second input. A 900-second limit produced a warning. A 3,600-second limit left room for the projected run. Tests use simulated frame logs, failure and local generation. No new GPU job or invoice was involved.
+
 ## Everyday rendering from Ubuntu (#112, 18.1)
 
 We moved active development to a native Ubuntu checkout after the Linux launcher passed all 312 tests on a fresh clone. A clean Python environment exposed an import-order problem. The setup command now loads independently of the imaging libraries so it can report missing dependencies.

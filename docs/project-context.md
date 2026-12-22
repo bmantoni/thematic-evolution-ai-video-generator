@@ -6,6 +6,10 @@ Snapshot: 2026-12-19. Intended for engineering and publishing agents. Consult th
 
 `visualizer setup` saves client defaults outside the checkout. The storyboard sets playback length. `--modal-max-render-time` (legacy alias `--seconds`) limits one remote worker. Pass it to setup for a default or to render for a single job. The interactive launcher checks the captured inputs, resolves one engine and asks before generation. Preview with `--check`. Unattended generation still requires `--render` and an explicit Modal runtime limit for paid runs. Existing manifests remain authoritative. Newly prepared manifests live only in the validated snapshot.
 
+## Progress and compute estimates (#112)
+
+The client reads existing frame-start messages from local ComfyUI generation and the pinned Modal runner. Only a successful process exit completes the count. The [estimate](modal.md#understand-the-estimate) uses the same resource profile as the sandbox launch. It never changes authorization or retries. Retrieval does not request new compute.
+
 ## Linux and WSL (#113)
 
 The [Linux guide](linux.md) covers the shared Python CLI, native bundle validation, Windows interoperability and future container requirements. Ubuntu 24.04 and the Linux verification image use the CPU client. Modal retains the locked generation image. Windows can keep using Docker for checking and the existing local renderer. Running the CLI in WSL uses native validation even for Windows-mounted files.
