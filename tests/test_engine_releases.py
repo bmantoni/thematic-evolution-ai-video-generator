@@ -1,5 +1,6 @@
 import contextlib
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -8,9 +9,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import MagicMock, patch
 
-from tools import engine_registry as reg, engine_release as cli
+from tools import cloud_render, engine_registry as reg, engine_release as cli
 
 job = cli.job
 HEAD = "a" * 40
@@ -755,8 +757,11 @@ class Releases(unittest.TestCase):
     def test_redux_discovery_requires_actual_loader_options(self):
         release = candidate()
         config = dict(release=release, pin=reg.binding(release, "1"), resume=None)
-        with job.selected(config):
-            graph = job.discovery_graph(cli.ROOT)
+        with tempfile.TemporaryDirectory() as tmp, job.selected(config):
+            # Discovery runs from the unpacked engine, whose paths differ from the checkout.
+            with zipfile.ZipFile(io.BytesIO(cloud_render.package())) as engine:
+                engine.extractall(tmp)
+            graph = job.discovery_graph(Path(tmp))
             receipt = json.loads(job.evidence("1", HEAD))
         self.assertEqual(receipt["redux"]["inventory"], job.REDUX["inventory"])
         self.assertEqual(len(graph), 15)
