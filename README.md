@@ -4,7 +4,7 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through ComfyUI. Each processed frame becomes the input to the next iteration.
 
-**[v1.2.0](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.2.0)** includes Redux visual references and luminance coherence. The two reference productions demonstrate checkpointed generation, camera movement, interpolation and musical modulation.
+**[v1.3.0](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.3.0)** lets you render a checked storyboard locally or on Modal. Download the attached ZIP for the CLI, sample storyboards, starter images and [release notes](RELEASE-NOTES.md).
 
 ## Choose where to render
 
@@ -253,15 +253,15 @@ From PowerShell in the repository folder, with the Python environment activated 
 # Local ComfyUI
 .\visualizer.cmd render --bundle 'C:\Private\bundle' --local --render
 
-# Paid Modal job with checkout code and a one-hour cap
-.\visualizer.cmd render --bundle 'C:\Private\bundle' --dev --render --seconds 3600
+# Paid Modal job with the promoted engine and a one-hour cap
+.\visualizer.cmd render --bundle 'C:\Private\bundle' --render --seconds 3600
 ```
 
 On Linux or WSL, use `./visualizer render` with Linux paths. The Windows wrapper only forwards arguments to Python. Both targets print the output folder and produce `finished.mp4`. When the storyboard schedules post effects, open `modulated.mp4` for the final version.
 
 ## Running on cloud GPUs with Modal
 
-[Render your own storyboard on Modal](docs/modal.md). The CLI selects the promoted release by default. You can pin a release ID or pass `--dev` to try checkout changes. The current V2 release requires `--dev` for custom bundles until a compatible release is deployed. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
+[Render your own storyboard on Modal](docs/modal.md). The CLI selects the promoted release by default. Use `--release v1.3.0` to pin this version or `--dev` to try checkout changes. The extracted ZIP can select a release without Git. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
 
 - **Your first video** — [Prepare your storyboard and images](docs/rendering.md), then [run the cloud command](docs/modal.md#render-your-video).
 - **An existing job** — [Download and finish it again](docs/modal.md#retrieve-a-completed-job) without starting another GPU.

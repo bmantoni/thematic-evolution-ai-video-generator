@@ -34,13 +34,24 @@ ENGINE = ('chain_flux.py', 'checkpoint_store.py', 'storyboard_timing.py',
 RUNNER = ('deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
 
 
+def read_registry():
+    if not (ROOT / '.git').exists():
+        return registry.read_public()
+    with chdir(ROOT):
+        return registry.read()
+
+
 def select_engine(dev, selector):
     if dev:
         code = package()
         return code, dict(mode='dev', image=DEV_IMAGE, engine=hashlib.sha256(code).hexdigest(),
                           inventory=job.RECEIPT, models=job.MODELS, redux=job.REDUX)
-    with chdir(ROOT):
-        revision, state = registry.read()
+    if selector.startswith('v'):
+        versions = json.loads((ROOT / 'engine-versions.json').read_bytes())
+        if selector not in versions:
+            raise ValueError(f'Unknown engine version {selector}. Use a listed version or full release ID.')
+        selector = versions[selector]
+    revision, state = read_registry()
     release = registry.resolve(state, selector)
     if registry.PRIVATE_CAPABILITY not in release.get('capabilities', []):
         raise ValueError(f"Release {registry.digest(release)} cannot render private bundles. "
@@ -250,7 +261,7 @@ def main():
     parser.add_argument('--output', type=Path)
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument('--local', action='store_true', help='Use local ComfyUI and checkout code')
-    selection.add_argument('--release', help='Full release ID (defaults to the promoted release)')
+    selection.add_argument('--release', help='Version tag or full release ID (defaults to the promoted release)')
     selection.add_argument('--dev', action='store_true', help='Use local renderer code on the development image')
     parser.add_argument('--rife', type=Path, default=shutil.which('rife-ncnn-vulkan'),
                         help='RIFE executable, defaults to rife-ncnn-vulkan on PATH')
