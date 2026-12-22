@@ -690,33 +690,6 @@ The release package contains source, setup documentation, the ComfyUI API workfl
 
 See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues) for guided setup, starter/palette validation, long-duration validation, expanded storyboard documentation and a visual preset gallery with a conceptual stability map.
 
-## Optional engineering intake
-
-The repository owner opens an issue with an **Acceptance criteria** heading and unchecked Markdown checklist items. Applying `autonomous` can immediately spend one planning slot, create a task branch and open a draft PR. Keep private media, credentials and sensitive URLs out of public issues, comments and tracked files.
-
-For a free steering credential check, run **Review engineering plans** on main with **check** selected. See [owner reply recovery](https://github.com/bmantoni/autonomous-engineering/blob/8336ccd0d3cadeb4cdd0ab48f272ce82187903dd/REUSABLE.md#retry-an-owner-reply) for an unchanged owner comment rejected before reservation or recorded as a clarification. The review limit is 10,000 characters per comment.
-
-For a free planning credential check, manually run **Engineering intake** on main with an issue number and **Check planner credential availability only** selected. This tests secret availability without using the provider. The `engineering-planner` environment must allow only main and hold `OPENAI_API_KEY`. Set [AUTONOMY_BUDGET](https://github.com/bmantoni/autonomous-engineering/blob/8336ccd0d3cadeb4cdd0ab48f272ce82187903dd/BUDGET.md) at repository scope. Check reservations on the `autonomy-budget/ledger` branch. Removing the variable disables new reservations.
-
-### Review a proposed plan
-
-Review the proposed files, independent checks and limits. Reply on the draft with a new top-level owner comment. For example, “Let's do the first two milestones” can start paid work immediately. “Pause” and “Yes, continue” control approved work. Free-form answers and lists use the same interpreter. A manual retry consumes one steering slot. Even a partial answer can trigger one additional replanning slot before approval. Use **reconsider** on a paused draft with recorded answers to spend one planning slot directly. Check the recommendations and human handoffs before approving any work. Each worker reserves one slot. Keep the original issue open, unchanged and labeled. Inspect the tracker and ledger after an interruption. Never blindly retry a paid attempt.
-
-The [verification policy](.engineering/verification.json) sets a repository-wide ceiling on file edits. A worker also needs a separate approved task covering those exact files. [Release and Modal coverage](docs/project-context.md#release-and-modal-verification) includes offline packaging, release, private-input and simulated worker tests. The owner manages GitHub workflows separately. Neither a policy change nor a passing test permits deployment, spending or merge.
-
-Before merging release work, run the full suite on a machine with Git, Pillow, NumPy, OpenCV, FFmpeg and FFprobe. The registry concurrency test uses disposable local repositories. It requires a Git executable and runs separately if the offline image lacks one.
-
-```sh
-python -B -m unittest discover -s tests -t .
-python -B -m unittest tests.test_engine_releases.Releases.test_real_git_concurrent_publish_and_stale_candidate
-```
-
-### Project operation for the offline preview
-
-[Project operation](.github/workflows/project-operation.yml) supports `check-recursive-preview`. It uses the public baseline with simulated generation and FFmpeg. An independent runner checks the JSON report. The artifact is retained for seven days. No private inputs, provider credentials or GPU are needed.
-
-For a verified draft at the operation boundary, enter the exact draft SHA in **Project operation** on main. Leave the candidate blank only for a task on main. Follow the [owner preview and approval procedure](https://github.com/bmantoni/autonomous-engineering/blob/f5f0c81feb1672b75f0d781d5e9f65f7807aa50b/OPERATIONS.md). Use parameters `{}` and a Unix expiry within 24 hours. Confirm both revisions, one unit, 120 seconds and zero provider cost before approving the digest. One candidate claim is allowed per issue, operation and revision pair. Inspect the receipt before recovery. [Modal workflows](deploy/proof/releases.md) retain separate approvals.
-
 ## Offline recursive preview check
 
 A **proof** is a short, controlled test that checks whether an engine build can run a known storyboard. The offline check uses simulated frames. The private Modal workflow can run four frames on a GPU to verify model loading, generation and output. These checks validate the pipeline. Artistic review still requires playback. You can skip them when rendering your own video.
@@ -724,19 +697,3 @@ A **proof** is a short, controlled test that checks whether an engine build can 
 With Python 3.11 or newer, Pillow, FFmpeg with libx264 and ffprobe installed, run `python -m unittest discover -s tests -p test_recursive_preview.py -v` from the repository root. Check that the video test ran, as it skips when the executables are missing. The fixture supplies four synthetic generation results, validates feedback and decodes a temporary one-second preview. No ComfyUI server or GPU is needed.
 
 Run `python -B tools/check_proof.py` to verify the [baseline storyboard](samples/storyboard_modal_proof.json) from HEAD, starter hashes, simulated prompts and decoded video. A normal checkout contains all required inputs.
-
-## Updating autonomous-engineering
-
-Run `python -m unittest tests.test_ae_adoption` for local integration checks. Only Linux runs the full no-skips verification profile. Other hosts report that subtest as skipped.
-
-The [installation record](.engineering/ae.json) tracks the two [standard callers](https://github.com/bmantoni/autonomous-engineering/blob/4d0adda1e1e11afd77543052e41105e55840e89f/REUSABLE.md). From the trusted AE checkout, run `python -B -m autonomous.adopt check ../project --revision FULL_SHA` with this checkout as the target. Review changes to permissions, pins, budget handling and dependencies. Use `upgrade` with the same arguments, check again and submit both callers and the installation record together. Keep task-specific policy in project files. Use the previous reviewed SHA to roll back.
-
-Review the project operation workflow separately. It uses the local runner path only. Allow the pinned checkout, Codex and setup-node actions and both artifact actions listed in the workflow. Keep Actions PR creation enabled. Preserve the ledger and task branches.
-
-### Review and check a task draft before merging
-
-For an independent source review, use **Review engineering plans** on main and select **code-review**. Supply the task PR number and full draft SHA. The reviewer uses one AUTONOMY_BUDGET slot and posts an advisory comment.
-
-For the public recursive preview, use **Project operation** on main with the tracked issue number, the full draft SHA in `candidate_sha`, `check-recursive-preview`, parameters `{}`, an expiry within 24 hours and approval `preview`. Inspect the main SHA, candidate SHA, one-unit limit, 120-second timeout and zero provider cost. Only the owner may authorize execution by dispatching those exact inputs with the returned digest.
-
-The isolated check uses the public fixture and simulated inference. It retains a small JSON report. It cannot access private inputs, deploy or promote an engine, use a GPU or merge the draft. Leaving the candidate SHA blank selects the existing main-only path.

@@ -1,5 +1,11 @@
 # Development journal
 
+## Retiring the autonomous-engineering trial workflows
+
+We removed Engineering intake, Review engineering plans and Project operation from the visualizer after pausing AE development. The last workflow ran a simulated preview for AE drafts. The offline preview and policy checks are still available locally. The three independent Modal workflows remain unchanged, including Render with released engine for checking a release candidate. The shared concurrency group keeps those operations serialized.
+
+The installation record and caller pins remain in Git history. This cleanup leaves model inventories, historical task evidence, credentials, release bindings and private Modal data untouched.
+
 ## Recovering a recursive sequence (#112, 18.4)
 
 The previous worker copied a PNG when the next frame started. An interruption could leave the last completed frame behind, and PNGs alone could not establish the plan or seed identity. The runner now listens at the engine's checkpoint boundary and flushes the saved frame and its record to the private Volume. The same engine validation handles the original seed schedule, color reference and feedback state. The pinned image needs no change.
