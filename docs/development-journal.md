@@ -1,5 +1,11 @@
 # Development journal
 
+## Milestone 16 (#110) - One storyboard for both targets
+
+Manual splitting of the approved render risked losing feedback pulses or post effects. The CLI now passes the complete validated storyboard to the renderer and reuses the existing stage scheduler when finishing locally. Local mode skips Git and Modal entirely. The Windows launcher only forwards arguments.
+
+Both dry runs accepted the same bundle. The 120 planned frame records matched the original local plan and all eight post effects matched the approved export schedule. Applying the effects to a copy of the previous clean video reproduced the decoded pixels of all 720 frames. A simulated ComfyUI smoke test exercised local generation and both exports. No new model inference or live release deployment was performed.
+
 ## Milestone 15 (#109) - Select the engine once
 
 The successful creative trial used the V2 runtime plus a local renderer. Treating that combination as a released engine would make a render depend on uncommitted edits. Custom jobs now resolve the registered image before upload and use its renderer. Only explicit development jobs overlay checkout code. The existing V2 default rejected a private bundle before upload as expected. A live release trial awaits a compatible candidate in #111.

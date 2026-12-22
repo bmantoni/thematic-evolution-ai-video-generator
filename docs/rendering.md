@@ -36,7 +36,9 @@ For beat-synced color changes during generation, use a version 2 storyboard with
 {"bar": 3, "effects": [{"stage": "pre_flux", "effect": "hue_pulse", "strength": 18, "attack_beats": 1, "decay_beats": 4}]}
 ```
 
-The cloud engine applies `hue_pulse` and `saturation_pulse` before generating each affected frame. Keep post-processing effects such as bloom and recurring music rules in a separate local copy of the storyboard for `modulate_video.py`.
+Keep **all** effects in this one storyboard. Use `"stage": "pre_flux"` on hue and saturation pulses that should change subsequent frames. Leave out the stage for finishing effects like bloom. Both the local and Modal commands apply recurring music rules and exclusions. The CLI saves the clean video and applies any scheduled finishing effects locally.
+
+Keep machine-specific paths out of the bundle. Pass the RIFE executable through `--rife` and choose a new output folder with `--output`. Rebuild the Windows checker after upgrading from a version that required separate storyboards.
 
 ## 3. Check the folder
 

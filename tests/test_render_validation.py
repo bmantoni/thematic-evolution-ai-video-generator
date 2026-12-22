@@ -33,10 +33,28 @@ class PrivateRenderValidationTests(unittest.TestCase):
 
         self.assertEqual(validate().generated_frames, 4)
         self.assertEqual(validate(effect='saturation_pulse', strength=.6).generated_frames, 4)
-        for changes in (dict(stage='post'), dict(effect='bloom_pulse'), dict(decay_beats=0),
+        for changes in (dict(stage='unknown'), dict(effect='bloom_pulse'), dict(decay_beats=0),
                         dict(strength=float('nan')), dict(path='other')):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 validate(**changes)
+
+    def test_combined_generation_and_finishing(self):
+        music = dict(bpm=120, bloom_persistence_seconds=.375,
+                     exclude_ranges=[[{'bar': 2}, {'bar': 3}]],
+                     modulations=[dict(every_bars=1, effect='brightness_pulse', strength=.4)])
+        entry = dict(bar=1, seed_mode='random', effects=[
+            dict(stage='pre_flux', effect='hue_pulse', strength=18),
+            dict(effect='bloom_pulse', strength=21, attack_beats=2, decay_beats=8)])
+        def check(**changes):
+            return self.plan(storyboard_version=2, music={**music, **changes}, timeline=[entry])
+        self.assertEqual(check().generated_frames, 4)
+        rule = music['modulations'][0]
+        for invalid in (dict(every_bars=0), dict(effect='unknown'), dict(stage='pre_flux'),
+                        dict(strength=float('nan')), dict(path='external')):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                check(modulations=[{**rule, **invalid}])
+        with self.assertRaises(ValueError):
+            check(bloom_persistence_seconds=-1)
 
     def test_decimal_generation_count_at_integer_boundary(self):
         self.assertEqual(self.plan(duration=100, generation_fps=1.1, output_fps=2).generated_frames, 110)
@@ -206,7 +224,7 @@ class PrivateRenderValidationTests(unittest.TestCase):
                               {'seconds': 3, 'reference_image': None}]}
         plan = validate_storyboard(board, self.starter, {'ref.jpg': image(fmt='JPEG')})
         self.assertEqual((plan.generated_frames, plan.output_frames), (16, 96))
-        for change in ({'music': {'bpm': 0}}, {'music': {'bpm': 120, 'modulations': []}},
+        for change in ({'music': {'bpm': 0}}, {'music': {'bpm': 120, 'modulations': [{}]}},
                        {'timeline': [{'bar': 1, 'effects': []}]}, {'duration': 3}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_storyboard({**board, **change}, self.starter, {})

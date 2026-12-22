@@ -4,7 +4,7 @@
 
 ## Render your video
 
-Start here if you have access to the project's `visualizer-dev` workspace. You'll get `finished.mp4` in the output folder you choose. Modal generates the source frames. Your computer downloads them and creates the video. Keep the laptop awake and the terminal open until verification finishes.
+Start here if you have access to the project's `visualizer-dev` workspace. Open `modulated.mp4` if your storyboard has post effects, or `finished.mp4` for the clean export. Modal generates the source frames. Your computer downloads them and creates the video. Keep the laptop awake and the terminal open until verification finishes.
 
 ### 1. Set up your laptop
 
@@ -14,7 +14,7 @@ Open PowerShell in the repository folder. Run these commands once to install the
 
 ```powershell
 python -m venv "$HOME\.modal-render-env"
-& "$HOME\.modal-render-env\Scripts\python.exe" -m pip install "modal==1.7.0" "Pillow==13.0.0"
+& "$HOME\.modal-render-env\Scripts\python.exe" -m pip install "modal==1.7.0" "Pillow==13.0.0" -r requirements.txt
 ```
 
 If you haven't signed in or your token has expired, run this command and approve the sign-in in your browser. Select the workspace with the engine and models. Keep credentials out of your storyboard and GitHub.
@@ -35,8 +35,6 @@ Run these examples from the repository root. The default and pinned modes use Gi
 
 **Until the first compatible release is available, use `--dev` for custom bundles.** V1 and V2 support packaged examples. Selecting either for a custom job stops before upload. Only use development mode with a trusted checkout.
 
-
-
 In the same PowerShell window, set these paths for your video. Use an existing bundle containing `manifest.json` and a **new** output folder outside the repository. Replace the RIFE path with the one on your computer. You can omit `--rife $rife` when RIFE is on PATH or interpolation is off.
 
 ```powershell
@@ -44,10 +42,10 @@ $python = "$HOME\.modal-render-env\Scripts\python.exe"
 $bundle = 'C:\Private\bundle'
 $output = 'C:\Private\video-01'
 $rife = 'C:\Tools\rife-ncnn-vulkan\rife-ncnn-vulkan.exe'
-& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife
+& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife --dev
 ```
 
-Check the printed resolution, duration and frame count. This check fetches release metadata unless you use `--dev`. It never uploads files or starts compute. To try your local changes, append `--dev` to both the check and paid commands. To guarantee the checked version runs even if the default changes, pass the printed ID with `--release` on the paid command.
+Check the printed resolution, duration and frame count. This check fetches release metadata unless you use `--dev`. It never uploads files or starts compute. The examples use your checkout. Once a compatible release is available, remove `--dev` from both commands to use the promoted version. To keep the exact version you checked, replace `--dev` with `--release` followed by the printed release ID.
 
 With the Python environment activated, use `./visualizer render` on Linux or WSL. The short Windows form is `.\visualizer.cmd render --bundle $bundle --dev --rife $rife`. Omit `--output` to let a new job choose a unique folder under `~/Videos/Visualizer`. Use the printed folder for retrieval.
 
@@ -58,10 +56,10 @@ With the Python environment activated, use `./visualizer render` on Linux or WSL
 Check your [Modal pricing](https://modal.com/pricing) and account limit first. The command below permits one L40S for up to 3,600 seconds including startup. Lower `--seconds` to shorten the limit. It limits time, not your exact bill. Storage and downloads may incur additional charges. The command never retries a paid job automatically.
 
 ```powershell
-& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife --render --seconds 3600
+& $python -m tools.cloud_render --bundle $bundle --output $output --rife $rife --dev --render --seconds 3600
 ```
 
-Watch for the upload confirmation and frame numbers. After the GPU stops, allow time for the download, local interpolation and encoding. Open `finished.mp4` after the terminal reports the verified frame count. The source PNGs remain in your output folder.
+Watch for the upload confirmation and frame numbers. After the GPU stops, allow time for the download, local interpolation and encoding. After verification, the CLI automatically applies scheduled post effects to a separate `modulated.mp4`. Keep `effects.json` with `request.json` for retrieval. The source PNGs remain in your output folder.
 
 **Closing PowerShell does not stop the GPU.** If your connection drops, the sandbox can keep running and billing until it finishes or reaches the time limit. Look up the ID from `sandbox.txt` in Modal to check progress or stop it. Wait for completion and retrieve the original job instead of starting another render.
 
