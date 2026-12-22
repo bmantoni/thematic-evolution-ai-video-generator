@@ -53,7 +53,7 @@ Step 10 uses `tools.private_render.run_private` on Linux CPU with simulated stor
 
 The packaged release path continues to use `engine_registry.bind` and its existing checkpoint copy and restore flow. It requires no private snapshot or private continuation metadata.
 
-## Release and Modal verification
+## Release and Modal verification during the AE trial
 
 [Issue #69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69) milestone 7 covers verification policy only. [PR #72](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/72) merged the offline work after milestone 6. The approval for that draft ended with the first five edit milestones. The operation has its own receipt. Future AE execution requires a new reviewed plan on a fresh draft.
 
@@ -143,17 +143,9 @@ Preserve Luminous Seed as the original 134 BPM renderer baseline. Miles From Mar
 
 Positive timeline values of `luminance_coherence` select precision_feedback.py for the camera and recursive feedback. The pre-FLUX pulse acts on the rounded upload only. The blend retains the floating-point camera result. Chroma correction precedes partial luma histogram matching against the active color reference. Redux conditioning stays independent. Zero and omitted values use the original renderer and omit the field from resolved frames for legacy plan compatibility. The checkpoint stores the corrected RGB output.
 
-## Optional engineering intake
-
-The [standard caller pair](../.engineering/ae.json) comes from AE 8336ccd. The planning agent can revise the proposal from existing answers. Later decisions stay with their milestones. The owner reviews the revised proposal before any implementation. The 10,000-character reply limit covers ordinary review and owner-dispatched recovery, including a rejection before reservation. Review checks credential availability before reserving interpretation. The owner can retry an unchanged reply once through the interpreter on an unapproved draft using one shared slot. The planner sees a filtered checkout, project guidance, issue criteria and declared operations. Only the personal repository owner can enroll their own issue and direct work with new comments. Approval of an eligible prefix may start verified draft commits. The repository variable `AUTONOMY_BUDGET` covers planning, steering, replanning and worker invocations. Live operations, releases and merges remain separate decisions.
-
-[Verification policy](../.engineering/verification.json) applies across tasks without numbering milestones. Only the listed paths are editable. The controller uses standard-library checks from [checks.py](../.engineering/checks.py) with read-only files, no network and no model credentials. Keep the protected tests, workflow configuration, project operation adapters and release controls outside worker edits. If a plan needs additional paths, review them before execution. The lightweight checks complement the full local test suite and the independent baseline rehearsal.
-
-The [operation catalog](../.engineering/operations.json) registers only a local simulated preview. The project workflow adapts AE's local example by removing the service job and installing Pillow and FFmpeg on both Ubuntu runners. The operation accepts no user files. The execution job checks pinned inputs and simulated recursive generation. The second job checks the report against its own checkout, repeats the fixture and verifies the digest. Only public fixture metadata is expected in the artifact. Check the [operation procedure](../README.md#project-operation-for-the-offline-preview) for authorization.
-
 ## Modal operations
 
-The other three workflows retain their own triggers for provisioning, deployment and rendering. None is callable through AE. The existing fixed-input render and release workflows require explicit owner confirmation, separate credentials and project-specific limits. Adding live AE operations requires a reviewed private input and evidence path, cost ceiling and idempotent adapter. Preserve the original task history. The standard upgrade does not migrate the earlier task on #40.
+The three owner-dispatched workflows are **Provision model weights**, **Deploy Engine** and **Render with released engine**. The last one runs a packaged GPU preview of a selected release. The CLI runs custom storyboards independently. See [the maintainer guide](modal.md#for-maintainers).
 
 [Provision model weights](../deploy/proof/README.md#model-transfer-review) handles both inventories with separate mounts and receipts. Keep the account-wide Modal credential in the protected main-only modal-dev environment and HF_TOKEN in the huggingface secret in visualizer-dev. One run verifies or downloads all six weights directly from Hugging Face. No weights pass through GitHub or the laptop.
 
@@ -169,22 +161,12 @@ The other three workflows retain their own triggers for provisioning, deployment
 
 [V2 promotion](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/50011018229) retained V1 for existing jobs. [The Redux run](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/50014256631) passed and the owner approved the visual result. Check engine-releases/registry.json for the live default. The current workflow supports packaged boards. [Issue #69](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/69) tracks new inputs and higher resolutions.
 
-### Issue 69 verification upgrade
+### Offline verification
 
-The standard callers come from AE 4cd77f9. The main-branch verification policy explicitly accepts receipts from 5e3a0bc for the in-flight draft. It runs every present editable unittest module with pinned Pillow, NumPy and headless OpenCV, including newly added tests. Two pre-existing FFmpeg tests may skip in the offline image. Test discovery uses the current trusted policy even when the draft predates the upgrade. Keep the video operation separate.
-
-### Offline video verification
-
-The local adoption suite checks the offline image imports using only the files declared by its Dockerfile. Keep the copy list, ignore exceptions, policy inputs and static inventory aligned. Windows runs the portable checks and a synthetic skip rejection test. Linux runs the full editable suite with zero skips.
-
-AE 66027ae replaces the previous skip exceptions. The current policy requires FFmpeg and FFprobe, uses a hash-pinned binary wheel in Linux verification and requires zero skipped tests. The editable suite includes all offline test modules and runs once in the extended profile. The separate baseline check runs five fixed regressions. The current main policy accepts both prior main revisions for signed draft history. The test container has no network, credentials or GPU. Local adoption tests require both video tools on PATH or the matching binary wheel.
-
-### Operation decisions on draft PRs
-
-AE 6fa11e8 asks about the next registered operation after the approved edit milestones pass. The project catalog supplies the limits and checks. A PR reply can confirm the scope. The reviewed checkpoint still needs a separate merge and the exact operation needs owner approval through Project operation. The verification policy retains the prior main revision for existing signed handoffs.
+The autonomous-engineering trial ended. The project retains offline policy and preview tests. Neither issue labels nor PR comments trigger planning or execution. Keep the model inventories in `.engineering/` available to provisioning and deployment.
 
 ### Candidate integration checks
 
-The build context and Docker copy list must include every local top-level renderer import. The resolution module is identical to the one on draft #72, so either branch can build independently. Keep project operation controller checkouts aligned with the installed AE revision when upgrading.
+The build context and Docker copy list must include every local top-level renderer import.
 
 The release registry retains the pre-resolution Redux file set. Adding a staged dependency to new builds must leave existing content-addressed releases and their defaults readable.
