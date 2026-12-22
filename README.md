@@ -108,6 +108,18 @@ job=abc123def456
 
 The `jobs`, `status`, `watch` and `download` commands never launch a worker. You can also use the original output folder in place of an ID. See [finding older jobs](docs/modal.md#find-an-existing-render).
 
+### Free up Modal storage
+
+After saving your video and any source frames you want to keep, list remote jobs. Replace the example ID with one from the first column, even if the job came from another computer.
+
+```bash
+./visualizer storage
+./visualizer cleanup abc123def456 --dry-run
+./visualizer cleanup abc123def456
+```
+
+The last command shows the folders and sizes again. Type the requested phrase to permanently delete the uploaded inputs, frames and checkpoints for that job, or press Enter to cancel. Local copies and shared models stay in place. [More about cleanup](docs/modal.md#free-up-modal-storage).
+
 See [Modal setup on Linux](docs/linux.md#use-modal-from-ubuntu), [Windows instructions](docs/modal.md#render-your-video) or [workspace configuration for maintainers](docs/modal.md#configure-github-and-modal).
 
 ## Running locally

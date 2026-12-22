@@ -99,6 +99,22 @@ If you see **already reserved**, look up the printed continuation ID. The CLI us
 
 **Privacy and storage** — Inputs remain in the workspace Volume `visualizer-private-inputs`. Frames and the download archive remain in `visualizer-proof-outputs-39`. The `id` in your local `request.json` identifies both folders. Anyone with access to those Volumes may see them. There is no automatic deletion.
 
+### Free up Modal storage
+
+Run these commands in PowerShell from the repository. Replace the example ID with one from the storage list. On Linux use `./visualizer` in place of `.\visualizer.cmd`.
+
+```powershell
+.\visualizer.cmd storage
+.\visualizer.cmd cleanup abc123def456 --dry-run
+.\visualizer.cmd cleanup abc123def456
+```
+
+`storage` reads the remote input and output folders, including older previews and rehearsals. It counts all copies, including individual frames and their ZIP. `jobs` lists your local folders separately. Neither command starts compute.
+
+Download anything you want to keep first. **Deleting an unfinished job also removes its recovery files.** Only clean up when no uploads, renders, resumes or downloads are in progress. The tool checks for running sandboxes and changes since the preview. It removes one folder at a time, so if your connection drops, check `storage` again before retrying.
+
+The prompt requires the exact phrase shown. Press Enter to cancel. Without an interactive terminal, cleanup only previews. The tool never removes local files, shared weights or entire volumes.
+
 ## Understand the estimate
 
 Use `./visualizer render --bundle "$bundle" --check` in Bash to see two figures before committing to a paid run.

@@ -18,6 +18,10 @@ The client reads existing frame-start messages from local ComfyUI generation and
 
 `visualizer resume` uses the original output and checkpoint records. Local jobs retain a validated input copy under `inputs/` and engine state under `generation/`. Cloud jobs mirror the fixed checkpoint files, PNGs and frame records into the private results Volume. The client verifies the prefix before requesting approval. A continuation rechecks the binding in fresh local worker storage and calls the pinned engine with `--resume`. A changed default release alone does not invalidate the pin. The CLI uses one new job per approved continuation. See [recovery behavior](modal.md#continue-an-interrupted-render).
 
+## Render storage (#112)
+
+`visualizer storage` groups the Modal input and output volumes by job ID, independently of local history. `cleanup` previews one job, requires typed confirmation, rechecks metadata and worker activity, and verifies removal. The two volume operations are separate. A partial deletion remains visible for a fresh preview. Older workflow previews and rehearsals have output folders only.
+
 ## Linux and WSL (#113)
 
 The [Linux guide](linux.md) covers the shared Python CLI, native bundle validation, Windows interoperability and future container requirements. Ubuntu 24.04 and the Linux verification image use the CPU client. Modal retains the locked generation image. Windows can keep using Docker for checking and the existing local renderer. Running the CLI in WSL uses native validation even for Windows-mounted files.
