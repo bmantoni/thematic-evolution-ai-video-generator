@@ -224,6 +224,23 @@ def _effective_sampling(events, generated, fps, limits, adaptive, references):
         raise ValueError('Every declared reference must be selected on a generated frame')
 
 
+def _effects(rules, *, recurring=False):
+    keys = {'stage', 'effect', 'strength', 'attack_beats', 'decay_beats'}
+    if recurring:
+        keys.add('every_bars')
+    if not isinstance(rules, list) or len(rules) > 8 or (not recurring and not rules):
+        raise ValueError('Expected up to eight effect rules')
+    for rule in rules:
+        _object(rule, keys, 'effect')
+        if rule.get('effect') not in ('hue_pulse', 'saturation_pulse', 'brightness_pulse',
+                                     'bloom_pulse', 'zoom_pulse', 'rotation_pulse'):
+            raise ValueError('Unknown effect')
+        _range(rule.get('strength'), -360, 360, 'strength')
+        _range(rule.get('attack_beats', 0), 0, 256, 'attack_beats')
+        _range(rule.get('decay_beats', 2), 0.000001, 256, 'decay_beats')
+    # split_storyboard validates stage, bar interval and musical timing.
+
+
 def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     """Validate bytes from a verified bundle without invoking the renderer or GPU."""
     _object(board, BOARD_KEYS, 'storyboard')
@@ -234,7 +251,10 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     unified = is_unified(board)
     if unified:
         music = _object(board.get('music'), {
-            'bpm', 'beats_per_bar', 'offset_seconds', 'enabled'}, 'music')
+            'bpm', 'beats_per_bar', 'offset_seconds', 'enabled', 'bloom_persistence_seconds',
+            'modulations', 'exclude_ranges'}, 'music')
+        _effects(music.get('modulations', []), recurring=True)
+        _range(music.get('bloom_persistence_seconds', 0), 0, 256, 'bloom_persistence_seconds')
         _range(music.get('bpm'), 1, 1000, 'bpm')
         _range(music.get('beats_per_bar', 4), 1, 64, 'beats_per_bar', integer=True)
         _range(music.get('offset_seconds', 0), -limits.max_duration_seconds,
@@ -259,17 +279,9 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
         if not set(entry) - {'seconds', 'bar', 'beat'}:
             raise ValueError('Timeline entry requires generation settings')
         if 'effects' in entry:
-            effects = entry['effects']
-            if not unified or not isinstance(effects, list) or not 1 <= len(effects) <= 8:
-                raise ValueError('Expected 1 to 8 pre-Flux effects on a unified timeline entry')
-            for effect in effects:
-                _object(effect, {'stage', 'effect', 'strength', 'attack_beats', 'decay_beats'}, 'effect')
-                if effect.get('stage') != 'pre_flux' or effect.get('effect') not in (
-                        'hue_pulse', 'saturation_pulse'):
-                    raise ValueError('Only pre-Flux hue and saturation pulses run on the GPU')
-                _range(effect.get('strength'), -360, 360, 'strength')
-                _range(effect.get('attack_beats', 0), 0, 256, 'attack_beats')
-                _range(effect.get('decay_beats', 2), 0.000001, 256, 'decay_beats')
+            if not unified:
+                raise ValueError('Effects require storyboard_version 2')
+            _effects(entry['effects'])
         _event(entry, references, limits)
     if 'reference_seed' in board:
         _range(board['reference_seed'], 0, 2**64 - 1, 'reference_seed', integer=True)

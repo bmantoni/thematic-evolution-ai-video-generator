@@ -2,6 +2,8 @@
 from contextlib import contextmanager
 import hashlib
 import io
+import importlib.util
+import shutil
 import json
 from pathlib import Path
 import subprocess
@@ -120,7 +122,7 @@ class CloudRender(unittest.TestCase):
         dest = self.path / 'output'
         args = ['render', '--dev', '--bundle', 'bundle', '--output', str(dest)]
         with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
-              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17)),
+              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, None)),
               patch.object(cloud, 'launch') as launch):
             cloud.main()
             launch.assert_not_called()
@@ -163,6 +165,120 @@ class CloudRender(unittest.TestCase):
         self.assertIs(modal.Sandbox.create.call_args.kwargs['app'], modal.App.lookup.return_value)
         box.terminate.assert_not_called()
         self.assertEqual((self.path / 'sandbox.txt').read_text(), 'existing')
+
+    def test_local_never_resolves_or_uploads(self):
+        for run in (False, True):
+            dest = self.path / f'output-{run}'
+            args = ['render', '--local', '--bundle', 'bundle', '--output', str(dest)]
+            if run:
+                args.append('--render')
+            def local(data, path, dry_run):
+                self.assertEqual(dry_run, not run)
+                if run:
+                    path.mkdir()
+            with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
+                  patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, b'{}')),
+                  patch.object(cloud, 'select_engine', side_effect=AssertionError),
+                  patch.object(cloud, 'launch', side_effect=AssertionError),
+                  patch.object(cloud, 'local_generation', side_effect=local) as generate,
+                  patch.object(cloud, 'finish_job') as finish):
+                cloud.main()
+            generate.assert_called_once()
+            self.assertEqual(dest.exists(), run)
+            self.assertEqual(finish.called, run)
+            if run:
+                pin = json.loads((dest / 'request.json').read_bytes())
+                self.assertEqual(pin['mode'], 'local')
+                self.assertEqual(pin['effects_sha256'], hashlib.sha256(b'{}').hexdigest())
+
+    def test_cloud_preserves_effects_when_monitor_disconnects(self):
+        dest = self.path / 'output'
+        args = ['render', '--dev', '--bundle', 'bundle', '--output', str(dest),
+                '--seconds', '600', '--render']
+        with (patch.object(sys, 'argv', args), patch.object(cloud, 'check_tools'),
+              patch.object(cloud, 'prepare', return_value=(self.data, self.plan, 17, b'{}')),
+              patch.dict(sys.modules, modal=MagicMock()),
+              patch.object(cloud, 'launch', side_effect=ConnectionError),
+              self.assertRaises(ConnectionError)):
+            cloud.main()
+        request = json.loads((dest / 'request.json').read_bytes())
+        self.assertEqual(hashlib.sha256((dest / 'effects.json').read_bytes()).hexdigest(),
+                         request['effects_sha256'])
+        with (patch.object(cloud, 'finish'), patch.object(cloud, 'verify_video'),
+              patch.object(subprocess, 'run') as encode):
+            cloud.finish_job(dest, request, None)
+        self.assertIn(str(dest / 'effects.json'), encode.call_args.args[0])
+        self.assertIn(str(dest / 'modulated.mp4'), encode.call_args.args[0])
+
+    def test_local_rejects_cloud_controls(self):
+        for flags in (['--dev'], ['--seconds', '60'], ['--release', 'default'], ['--retrieve']):
+            with (patch.object(sys, 'argv', ['render', '--local', '--bundle', 'test', *flags]),
+                  patch.object(sys, 'stderr', io.StringIO()), self.assertRaises(SystemExit)):
+                cloud.main()
+
+    def test_changed_effects_cannot_be_used_on_retrieval(self):
+        (self.path / 'effects.json').write_bytes(b'changed')
+        with patch.object(cloud, 'finish') as encode, self.assertRaisesRegex(ValueError, 'changed'):
+            cloud.finish_job(self.path, dict(self.request, effects_sha256='a' * 64), None)
+        encode.assert_not_called()
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe') and
+                         importlib.util.find_spec('cv2'), 'requires local video tools')
+    def test_local_engine_and_finishing_with_simulated_comfy(self):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from threading import Thread
+        from PIL import Image
+
+        buffer = io.BytesIO()
+        Image.new('RGB', (64, 32), 'blue').save(buffer, format='PNG')
+        png = buffer.getvalue()
+        board = dict(storyboard_version=2, start_image='starter.png', duration=1,
+                     generation_fps=2, output_fps=4, music=dict(bpm=120),
+                     timeline=[dict(seconds=0, effects=[
+                         dict(stage='pre_flux', effect='hue_pulse', strength=12),
+                         dict(effect='brightness_pulse', strength=.3)])])
+        data = Snapshot('a' * 64, b'{"storyboard":"board.json","starter":"starter.png","references":[]}',
+                        {'starter.png': png, 'board.json': json.dumps(board).encode()})
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                self.reply(dict(prompt_id='job') if self.path == '/prompt' else dict(name='in.png'))
+
+            def do_GET(self):
+                self.reply(png if self.path.startswith('/view?') else
+                           {'job': {'outputs': {'9': {'images': [{'filename': 'out.png'}]}}}})
+
+            def reply(self, value):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(value if isinstance(value, bytes) else json.dumps(value).encode())
+
+        dest = self.path / 'result'
+        run = subprocess.run
+        with HTTPServer(('127.0.0.1', 0), Handler) as server:
+            def invoke(command, *args, **kwargs):
+                if str(cloud.ROOT / 'chain_flux.py') in command:
+                    command = command + ['--server', f'http://127.0.0.1:{server.server_port}']
+                return run(command, *args, **kwargs)
+
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with (patch.object(cloud, 'capture_bundle', return_value=data),
+                      patch.object(subprocess, 'run', side_effect=invoke),
+                      patch.object(sys, 'argv', ['render', '--bundle', 'bundle', '--local',
+                                                 '--render', '--output', str(dest)])):
+                    cloud.main()
+            finally:
+                server.shutdown()
+                thread.join()
+        self.assertTrue((dest / 'finished.mp4').is_file())
+        self.assertTrue((dest / 'modulated.mp4').is_file())
+        self.assertEqual(len(list(dest.glob('frame_*.png'))), 2)
 
     def test_failed_upload_cannot_start_sandbox(self):
         modal = MagicMock()

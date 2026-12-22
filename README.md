@@ -243,6 +243,22 @@ python -B -m unittest -q
 
 The automated tests use a deterministic simulated ComfyUI backend to compare interrupted and uninterrupted output. A local postprocessing smoke test used the installed RIFE and FFmpeg and verified 48 frames at 24 FPS from eight synthetic input frames. Live FLUX interruption recovery remains pending.
 
+### Run a checked bundle locally or on Modal
+
+Use the same [bundle](docs/rendering.md) and the same CLI for both. The local option uses the ComfyUI server above. The Modal option uses a cloud GPU and finishes the video on your computer. Follow the [Modal setup guide](docs/modal.md) before using cloud compute.
+
+From PowerShell in the repository folder, with the Python environment activated and RIFE on PATH, choose **one** command. Replace the example folder with yours. Omit `--render` to check the plan without generating frames.
+
+```powershell
+# Local ComfyUI
+.\visualizer.cmd render --bundle 'C:\Private\bundle' --local --render
+
+# Paid Modal job with checkout code and a one-hour cap
+.\visualizer.cmd render --bundle 'C:\Private\bundle' --dev --render --seconds 3600
+```
+
+On Linux or WSL, use `./visualizer render` with Linux paths. The Windows wrapper only forwards arguments to Python. Both targets print the output folder and produce `finished.mp4`. When the storyboard schedules post effects, open `modulated.mp4` for the final version.
+
 ## Running on cloud GPUs with Modal
 
 [Render your own storyboard on Modal](docs/modal.md). The CLI selects the promoted release by default. You can pin a release ID or pass `--dev` to try checkout changes. The current V2 release requires `--dev` for custom bundles until a compatible release is deployed. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.

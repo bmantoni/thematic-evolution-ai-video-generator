@@ -1,4 +1,4 @@
-"""Owner-run custom rendering. One Modal sandbox, followed by local encoding."""
+"""Render a checked bundle with local ComfyUI or one Modal sandbox. Omit --render to check only."""
 import argparse
 from contextlib import chdir
 import base64
@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 import zipfile
@@ -97,7 +98,17 @@ def prepare(bundle):
                                {p: data.payloads[p] for p in index['references']})
     if board.get('interpolation', {}).get('model', 'rife-v4') != 'rife-v4':
         raise ValueError('Use the supported rife-v4 model')
-    return data, plan, board.get('interpolation', {}).get('crf', 17)
+    post = None
+    if board.get('storyboard_version') == 2:
+        from storyboard_timing import modulation_for_stage, split_storyboard
+        config = modulation_for_stage(split_storyboard(board)[2], 'post')
+        if config.get('enabled', True) and (config['events'] or config['modulations']):
+            from modulate_video import schedule
+            events = schedule(config, plan.output_frames / plan.output_fps)
+            if events:
+                print(f'{len(events)} post effects scheduled for local finishing.')
+                post = data.payloads[index['storyboard']]
+    return data, plan, board.get('interpolation', {}).get('crf', 17), post
 
 
 def volume(modal, name, create=False):
@@ -198,20 +209,58 @@ def finish(destination, plan, crf, rife):
     print(f"Verified {evidence['decoded_frames']} frames. Video saved to {video}")
 
 
+def local_generation(data, destination, *, dry_run):
+    # Point ComfyUI at the bytes we checked, even if the original folder changes.
+    index = json.loads(data.manifest)
+    with tempfile.TemporaryDirectory() as folder:
+        source = Path(folder)
+        for name, content in data.payloads.items():
+            path = source / name
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(content)
+        command = [sys.executable, '-B', '-u', str(ROOT / 'chain_flux.py'),
+                   '--storyboard', str(source / index['storyboard']),
+                   '--image', str(source / index['starter']), '--output', str(destination),
+                   '--skip-interpolation']
+        if dry_run:
+            command.append('--dry-run')
+        subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.DEVNULL if dry_run else None)
+
+
+def finish_job(destination, request, rife):
+    plan = RenderPlan(**request['plan'])
+    config = destination / 'effects.json'
+    if 'effects_sha256' in request:
+        if hashlib.sha256(config.read_bytes()).hexdigest() != request['effects_sha256']:
+            raise ValueError('Saved storyboard for post effects changed')
+    finish(destination, plan, request['crf'], rife)
+    if 'effects_sha256' in request:
+        video = destination / 'modulated.mp4'
+        if not video.exists():
+            subprocess.run([sys.executable, str(ROOT / 'modulate_video.py'),
+                            str(destination / 'finished.mp4'), '--config', str(config),
+                            '--crf', str(request['crf']), '--output', str(video)], check=True)
+        verify_video(video, plan)
+        print('Verified video with storyboard effects:', video)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path)
     parser.add_argument('--output', type=Path)
     selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--local', action='store_true', help='Use local ComfyUI and checkout code')
     selection.add_argument('--release', help='Full release ID (defaults to the promoted release)')
     selection.add_argument('--dev', action='store_true', help='Use local renderer code on the development image')
     parser.add_argument('--rife', type=Path, default=shutil.which('rife-ncnn-vulkan'),
                         help='RIFE executable, defaults to rife-ncnn-vulkan on PATH')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--render', action='store_true', help='Upload privately and run one paid L40S')
+    mode.add_argument('--render', action='store_true', help='Start generation (paid Modal unless --local)')
     mode.add_argument('--retrieve', action='store_true', help='Download and finish only, no new GPU')
     parser.add_argument('--seconds', type=int, choices=range(1, 3601), metavar='1-3600')
     args = parser.parse_args()
+    if args.local and (args.retrieve or args.seconds):
+        parser.error('--retrieve and --seconds apply only to Modal jobs')
     if args.retrieve and not args.output:
         parser.error('Supply --output pointing at the existing job')
     destination = (args.output or Path.home() / 'Videos' / 'Visualizer' / uuid.uuid4().hex).absolute()
@@ -220,35 +269,58 @@ def main():
     receipt = destination / 'request.json'
     if args.retrieve:
         request = json.loads(receipt.read_bytes())
+        if request.get('mode') == 'local':
+            parser.error('Local renders do not use Modal retrieval')
         plan = RenderPlan(**request['plan'])
         check_tools(plan, args.rife)
     else:
-        if not args.bundle or (args.render and not args.seconds):
-            parser.error('Supply --bundle and explicitly set --seconds when rendering')
+        if not args.bundle or (args.render and not args.local and not args.seconds):
+            parser.error('Supply --bundle and explicitly set --seconds for a paid Modal render')
         if destination.exists():
             parser.error('Use a new output folder, or --retrieve to finish an existing job.')
         if destination.resolve().is_relative_to(args.bundle.resolve()):
             parser.error('Choose an output folder outside the input bundle.')
+        if args.local:
+            pin = dict(mode='local')
+            print('Local ComfyUI at 127.0.0.1:8188')
+        else:
+            try:
+                code, pin = select_engine(args.dev, 'default' if args.release is None else args.release)
+            except (ValueError, subprocess.CalledProcessError) as error:
+                parser.error(str(error))
+            print('Selected engine:', pin.get('release', 'dev'), pin['image'], flush=True)
         try:
-            code, pin = select_engine(args.dev, 'default' if args.release is None else args.release)
-        except (ValueError, subprocess.CalledProcessError) as error:
+            data, plan, crf, post = prepare(args.bundle)
+            check_tools(plan, args.rife)
+        except ImportError as error:
+            parser.error(f'{error}. Install numpy and opencv-python-headless for storyboard effects.')
+        except ValueError as error:
             parser.error(str(error))
-        print('Selected engine:', pin.get('release', 'dev'), pin['image'], flush=True)
-        data, plan, crf = prepare(args.bundle)
-        check_tools(plan, args.rife)
         request = dict(id=uuid.uuid4().hex, **pin,
                        manifest=data.manifest_sha256, plan=vars(plan), timeout=args.seconds, crf=crf)
-        bootstrap(code, request)
+        if post:
+            request['effects_sha256'] = hashlib.sha256(post).hexdigest()
+        if not args.local:
+            bootstrap(code, request)
         print(f'{plan.width} x {plan.height}, {plan.generated_frames} generated frames, '
               f'{plan.output_frames} video frames at {plan.output_fps} FPS, {plan.duration_seconds:g}s',
               flush=True)
+        if args.render:
+            print('Output folder:', destination, flush=True)
+        if args.local:
+            local_generation(data, destination, dry_run=not args.render)
         if not args.render:
             print('Check passed. No upload or GPU requested.')
             return
-        print(f'One L40S for up to {args.seconds} seconds. No automatic retries.', flush=True)
-        print('Output folder:', destination, flush=True)
-        destination.mkdir(parents=True)
+        if not args.local:
+            print(f'One L40S for up to {args.seconds} seconds. No automatic retries.', flush=True)
+            destination.mkdir(parents=True)
+        if post:
+            job.write_new(destination, 'effects.json', post)
         job.write_new(destination, receipt.name, json.dumps(request, indent=2).encode())
+        if args.local:
+            finish_job(destination, request, args.rife)
+            return
     import modal
     if args.render:
         launch(modal, request, code, data, destination)
@@ -259,7 +331,7 @@ def main():
             raise ValueError('Saved report differs from remote result')
     else:
         job.write_new(destination, saved.name, json.dumps(report, indent=2).encode())
-    finish(destination, plan, request['crf'], args.rife)
+    finish_job(destination, request, args.rife)
 
 
 if __name__ == '__main__':
