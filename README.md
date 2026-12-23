@@ -6,6 +6,14 @@ An experimental, storyboard-driven renderer for psychedelic visuals, recursive f
 
 The commands below use **Bash on Linux or Ubuntu under WSL 2**. Run them from the repository root. The [v1.3.0 ZIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.3.0) includes the earlier CLI. Use this checkout for `setup`, interactive confirmation and `--check`.
 
+**Start with a scene idea.** Use the [storyboard authoring guide](docs/storyboard-authoring.md) on your own or share it with your agent. For example, try this request.
+
+> Start with my teal wolf. On the first drop, let the ring around its eye open into a valley. Give the little round stones time to register, then follow the river into a forest. Draft eight bars at 120 BPM in 4/4. Show me where I can change the timing and check the storyboard without rendering.
+
+[See the scene plan](docs/storyboard-authoring.md#eight-bars-from-a-wolf-to-a-forest) · [Open the editable JSON](docs/examples/wolf-valley-forest.json)
+
+**For local ComfyUI, [start with three scenes](docs/examples/crystal-scenes.json).** Give each one a time and a `scene` describing where you want to arrive. Optionally describe how to get there with `transition_prompt` and what moves afterward with `elaboration_prompt`. [Guide the change with an image](docs/storyboards.md#guide-a-transformation) for more control. [See how to run it](docs/storyboards.md#describe-a-scene-and-let-it-evolve). The engine helps carry the starter's colors and brightness through the shot, chooses when to settle and eases toward the next transformation. [Enable local CLIP checks](docs/storyboards.md#check-whether-the-destination-arrived) to help the renderer wait for the new subject before settling. Review a short preview to judge the result.
+
 ## Run a checked bundle locally or on Modal
 
 ### 1. Set up your computer once
@@ -32,6 +40,8 @@ my-bundle/
   refs/
     one.png
 ```
+
+**Choose a 16:9 starter image.** Generate at **Low** (1024 × 576), **Medium** (1536 × 864) or **High** (1792 × 1008). All three fit the engine without padding. For a quick preview and a detailed final render, generate one High starter and [set the storyboard resolution](docs/storyboards.md#choose-a-size) to Low first. On Modal, v1.3.0 supports Low and Medium output. Use `--dev` for High.
 
 **Set video length in the storyboard.** Use `"duration": 30` for 30 seconds of playback, or `duration_bars` for a musical length. At 4 generated FPS and 24 output FPS, a 30-second video uses 120 generated frames and plays back 720 frames.
 
@@ -288,7 +298,7 @@ Pass `--audio master.wav` to either modulation command to add audio aligned to v
 - Set `"storyboard_version": 2` and define `bpm`, `beats_per_bar` (default 4), and `offset_seconds` (default 0) in `music`. Bar 1, beat 1 is at the offset. Bars and beats start at 1, `beat` defaults to 1, and fractional beats are allowed within the bar.
 - Use exactly one of `duration` (seconds) or `duration_bars`. A bar-based duration is a length, so the offset shifts musical events without extending the video. Each timeline entry uses either absolute `seconds` or `bar` with an optional `beat`.
 - Generation applies timeline changes at the first generation frame at or after the trigger. Persistent controls last until changed. For equal timestamps, later entries replace earlier values for the same setting. One-shot color references and adaptive denoise retain their existing behavior.
-- Effects inside `timeline[].effects` inherit the entry's timestamp and use the existing names, strengths, and beat envelopes. Their onsets round to the nearest output frame, with ties going to the later frame. Generation and output timestamps can differ by a frame on their respective grids. Effects that start outside the input video's duration are skipped.
+- Effects inside `timeline[].effects` inherit the entry's timestamp and use the existing names, strengths, and beat envelopes. Post effects round to the nearest output frame. Pre-FLUX color effects round to the nearest source frame. Ties go to the later frame. Generation and output timestamps can differ by a frame on their respective grids. Effects that start outside the input video's duration are skipped.
 - Keep recurring `modulations`, `exclude_ranges`, and `bloom_persistence_seconds` under `music`. Exclusion windows are start-inclusive and end-exclusive, and each endpoint can be seconds or a `bar`/`beat` object. They suppress recurring onsets. Manual effects still fire, replace a recurring effect of the same kind at the same time, and add together with other overlapping impulses as before.
 - The source video's frame count and FPS determine the duration and rounding during modulation-only runs. Bar-based lengths may round up to a whole generation frame when rendering.
 
@@ -362,16 +372,19 @@ Timeline events take effect at the first generated frame at or after their times
 | --- | --- |
 | `duration` | Total length in seconds. Use this for legacy storyboards or as the seconds option in a unified storyboard. |
 | `duration_bars` | Total length in bars for a [unified storyboard](#unified-musical-storyboard), calculated from its BPM and beats per bar. Set exactly one of `duration` or `duration_bars`. |
-| `generation_fps` | AI-generated frames per second (default 4) |
+| `generation_fps` | Source frames per second (default 4), including held frames |
 | `output_fps` | Video output FPS (default 24) |
 | `seconds` | Timeline event timestamp |
 | `prompt` | Description of desired visual structures |
 | `zoom` | Per-frame centered zoom factor, at least 1 (default 1.015) |
 | `rotation` | Per-frame rotation in degrees (default 0) |
 | `denoise` | Img2img transformation strength, 0–1; higher allows more radical reinterpretation |
-| `feedback_blend` | Fraction of the new FLUX image incorporated, 0–1 (default 1); higher accepts more new information |
-| `color_coherence` | Chroma matching strength, 0–1 (default 0); higher pulls colors more strongly toward the active reference |
-| `luminance_coherence` | Fraction of the active reference's brightness histogram to match per frame (0-1). Positive values enable floating-point feedback. Omit or set to 0 for the original renderer. |
+| `feedback_blend` | Weight of the new FLUX image, 0–1 (default 1). Partial blends protect fine texture automatically. |
+| `scene`, `transition_prompt`, `elaboration_prompt` | [Describe the destination, the change into it and motion within it](docs/storyboards.md#guide-a-transformation). Only the destination is required alongside timing. Local ComfyUI, via `visualizer render --local` or `chain_flux.py`. |
+| `hold` | [Keep a chosen frame while the camera moves](docs/storyboards.md#hold-a-scene-while-the-camera-moves) for a duration in seconds. |
+| `adaptive_hold` | [Let the renderer choose when to hold](docs/storyboards.md#let-the-renderer-choose-when-to-hold) within a transition. Optionally [keep the scene evolving](docs/storyboards.md#let-the-scene-keep-changing) with an elaboration prompt. Experimental, local `chain_flux.py` only. |
+| `color_coherence` | Palette matching strength from 0 to 1. Starts at 0 on ordinary timelines. [Local scenes](docs/storyboards.md#palette-and-brightness) use 0.58 at time zero and 0.32 for later scenes. |
+| `luminance_coherence` | Brightness matching strength from 0 to 1. Starts at 0 on ordinary timelines. Local scenes use 0.16 at time zero and 0.12 for later scenes. Positive values enable floating-point feedback. |
 | `color_reference` | `current` captures latest completed frame; `original` restores starter |
 | `seed` | Unsigned 64-bit base seed |
 | `seed_mode` | `fixed` (default), `increment`, or deterministic per-frame `random` |
@@ -414,7 +427,11 @@ See [storyboard sizing and timing](docs/storyboards.md) for a matched pair of ex
 
 Denoise controls how radically FLUX can reinterpret the camera-transformed previous frame. Feedback blend controls how much of that proposed reinterpretation is accepted into the recursive sequence.
 
-The blend is a pixel-wise weighted average:
+**New renders use guarded blending automatically.** At partial blend weights, the engine keeps the incoming texture where both images have structure and favors new texture when FLUX has a clear advantage. It blends normally in smooth areas or where the scene changes substantially. This helps small features such as pebbles persist across generations.
+
+To keep the entire composition for two seconds, put `"hold": {"seconds": 2}` on the cue that generates it. Use `"hold": {"anchor": "starter", "seconds": 2}` at time zero to start directly from your image. [See camera and release examples](docs/storyboards.md#hold-a-scene-while-the-camera-moves). These changes apply to the checkout and development engine. The published Modal v1.3.0 engine is unchanged.
+
+The base weights for broad shapes and colors are
 
 ```text
 mixed = (1 - feedback_blend) * transformed_previous
@@ -429,7 +446,7 @@ mixed = (1 - feedback_blend) * transformed_previous
 | 0.75 | 25% | 75% |
 | 1.00 | 0% | 100% |
 
-These percentages describe pixel weights, not the fraction of semantic content retained. The new FLUX image is itself conditioned on the transformed previous frame.
+These percentages describe base weights. The fine brightness texture can come from a single input. The new FLUX image is itself conditioned on the transformed previous frame.
 
 | Denoise | Feedback blend | Expected behavior |
 | --- | --- | --- |
@@ -476,7 +493,7 @@ Add these settings to a timeline entry alongside the prompt. They carry forward 
 
 A positive `luminance_coherence` uses floating-point camera resampling, blending and chroma correction. After rounding to RGB, the renderer moves each pixel's brightness toward the corresponding percentile in the active color reference. The corrected frame feeds the next generation, so even a small value can have a strong cumulative effect. Start at 0.15 and check intended lighting changes. High values can suppress them. This setting shares the existing `color_reference` controls and operates independently of Redux reference images.
 
-Setting the value to zero switches back to the original Pillow path. Existing storyboards keep their original behavior. Changes to effective settings require a new render directory.
+Zero uses the 8-bit camera and palette path. Both paths protect fine detail when blending. Existing checkpoints retain the algorithm they started with. Use a new render directory for new settings.
 
 ### Optional Redux visual references
 
@@ -647,15 +664,19 @@ python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulatio
 
 ## How it works
 
+On a hold, the engine applies the cumulative camera motion directly to the anchor and skips generation. On other frames it follows these steps.
+
 1. Python applies an affine zoom/rotation/pan with reflected padding to the previous processed frame.
 2. The transformed image is uploaded to ComfyUI and processed through FLUX img2img using the active storyboard settings.
-3. By default, Pillow blends the transformed input and generated output: `mixed = (1 - blend) * transformed + blend * generated`.
+3. The engine blends broad shapes and color using `feedback_blend` and selects fine texture locally.
 4. On the default path, if color coherence is enabled, the mixed image is converted to YCbCr. Each chroma channel is histogram-matched independently toward the active reference using a cumulative-distribution lookup table, interpolated by the coherence strength. Y is left unchanged in YCbCr; RGB conversion and clipping can affect the final colors. This is statistical palette control, not per-pixel color matching or a geometric constraint.
 5. The corrected RGB frame is saved and becomes the next iteration's input.
 
 Lower denoise and lower feedback blend generally favor stability. Higher values permit more radical evolution. A stable experimental baseline is denoise 0.30, blend 0.50, coherence 0.80 and random seed mode. Results depend on the starter, prompt, model and other settings; this is not a universal guarantee.
 
 ## Internal implementation details
+
+For development, [study detail and motion in saved frames](docs/frame-analysis.md). The interactive report runs offline on existing renders. You can also [find a frame to hold](docs/frame-analysis.md#find-a-frame-to-hold) and compare the timing with your picks. For completed local adaptive runs, [compare gentler starts and releases](docs/frame-analysis.md#compare-smoother-holds) using saved RIFE frames. With a local floating-point feedback capture, [compare blending methods offline](docs/frame-analysis.md#replay-blending-offline) on identical inputs.
 
 ### How Redux changes the ComfyUI workflow
 

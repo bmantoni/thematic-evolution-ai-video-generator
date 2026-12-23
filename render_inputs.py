@@ -210,7 +210,8 @@ def _payloads(root_fd, board, hashes, limits, manifest_size):
     return payloads
 
 
-def validate_bundle(directory, output, *, limits=DEFAULT_LIMITS, expected_manifest_sha256=None):
+def validate_bundle(directory, output, *, limits=DEFAULT_LIMITS, expected_manifest_sha256=None,
+                    local_scenes=False):
     """Validate a Linux/Modal directory and return an immutable payload snapshot.
 
     Output is a caller-selected fresh job directory outside the input tree.
@@ -243,7 +244,8 @@ def validate_bundle(directory, output, *, limits=DEFAULT_LIMITS, expected_manife
         if storyboard.get('start_image') != starter:
             raise ValueError('start_image must match the declared starter')
         references = {name: payloads[name] for name in names}
-        plan = validate_storyboard(storyboard, payloads[starter], references, limits)
+        plan = validate_storyboard(storyboard, payloads[starter], references, limits,
+                                   local_scenes=local_scenes)
         return RenderInputs(digest, MappingProxyType(hashes), payloads[board],
                             payloads[starter], MappingProxyType(references), plan, destination)
     except OSError as exc:

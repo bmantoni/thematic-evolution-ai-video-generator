@@ -17,6 +17,29 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PlatformTests(unittest.TestCase):
+    def test_scene_preview_needs_no_report_tools_or_model(self):
+        # Copy only the pinned checkout modules. A hidden dependency on a
+        # developer report would break a clean installation or a worker.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name in (*cloud_render.ENGINE, *cloud_render.LOCAL_SCENE_FILES):
+                if name.startswith('deploy/') or name.startswith('.engineering/'):
+                    continue
+                destination = root / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((ROOT / name).read_bytes())
+            board = ROOT / 'docs/examples/crystal-scenes.json'
+            command = ("import chain_flux, tools.scene_readiness as check; "
+                       "check.mode = lambda: check.TIMING; "
+                       "chain_flux.main()")
+            result = subprocess.run(
+                [sys.executable, '-B', '-c', command, '--dry-run', '--skip-interpolation',
+                 '--storyboard', str(board)], cwd=root, capture_output=True, text=True,
+                env={**os.environ, 'PYTHONPATH': ''})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('timing-v1', result.stdout)
+            self.assertIn('63 15.75 ', result.stdout)
+
     def test_setup_without_site_packages_reports_dependencies(self):
         with tempfile.TemporaryDirectory() as temp:
             result = subprocess.run([sys.executable, '-S', 'visualizer', 'setup'],

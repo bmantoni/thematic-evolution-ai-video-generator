@@ -12,7 +12,7 @@ from PIL import Image
 from chain_flux import adaptive_config, camera_easing_seconds, effective_denoise, generation_count
 from render_settings import DEFAULT_LIMITS
 from storyboard_resolution import fit_starter, parse_resolution
-from storyboard_timing import generation_due, is_unified, number, split_storyboard
+from storyboard_timing import generation_due, hold_frames, is_unified, number, split_storyboard
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ EVENT_KEYS = {
     'seconds', 'bar', 'beat', 'prompt', 'denoise', 'zoom', 'rotation', 'pan_x',
     'pan_y', 'seed', 'seed_mode', 'color_coherence', 'luminance_coherence',
     'feedback_blend', 'steps', 'cfg', 'sampler_name', 'scheduler',
-    'color_reference', 'reference_image', 'reference_strength', 'effects',
+    'color_reference', 'reference_image', 'reference_strength', 'effects', 'hold',
 }
 
 
@@ -179,8 +179,10 @@ def _event(event, references, limits):
             'sampler_name': ('euler',), 'scheduler': ('simple',)}.items():
         if key in event and event[key] not in allowed:
             raise ValueError(f'Unsupported {key}')
-    if 'prompt' in event:
-        prompt = event['prompt']
+    for key in ('prompt', 'scene', 'elaboration_prompt', 'transition_prompt'):
+        if key not in event:
+            continue
+        prompt = event[key]
         if (not isinstance(prompt, str) or not prompt.strip() or '\x00' in prompt
                 or len(prompt.encode('utf-8')) > limits.max_prompt_bytes):
             raise ValueError('Invalid or excessive prompt')
@@ -202,6 +204,7 @@ def _effective_sampling(events, generated, fps, limits, adaptive, references):
              'prompt': workflow['56:51']['inputs']['text']}
     ordered = sorted(events, key=lambda event: event['seconds'])
     index = 0
+    held = hold_frames(events, generated, fps)
     for frame in range(generated):
         while index < len(ordered) and generation_due(ordered[index]['seconds'], frame, fps):
             event = ordered[index]
@@ -211,6 +214,8 @@ def _effective_sampling(events, generated, fps, limits, adaptive, references):
                 if key in event:
                     state[key] = event[key]
             index += 1
+        if frame in held:
+            continue
         _event(state, references, limits)
         # Like the renderer, use the final selection after all events due on this frame.
         if state['reference_image'] is not None:
@@ -241,9 +246,11 @@ def _effects(rules, *, recurring=False):
     # split_storyboard validates stage, bar interval and musical timing.
 
 
-def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
+def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS, *, local_scenes=False):
     """Validate bytes from a verified bundle without invoking the renderer or GPU."""
-    _object(board, BOARD_KEYS, 'storyboard')
+    keys = BOARD_KEYS | {'scene_stabilization'} if local_scenes else BOARD_KEYS
+    event_keys = EVENT_KEYS | {'scene', 'elaboration_prompt', 'transition_prompt'} if local_scenes else EVENT_KEYS
+    _object(board, keys, 'storyboard')
     if not isinstance(board.get('start_image'), str):
         raise ValueError('A declared start_image is required')
     if len(references) > limits.max_references:
@@ -271,7 +278,7 @@ def validate_storyboard(board, starter, references, limits=DEFAULT_LIMITS):
     if not isinstance(timeline, list) or len(timeline) > limits.max_timeline_entries:
         raise ValueError('Invalid or excessive timeline')
     for entry in timeline:
-        _object(entry, EVENT_KEYS, 'timeline entry')
+        _object(entry, event_keys, 'timeline entry')
         if not unified and ('seconds' not in entry or {'bar', 'beat'} & entry.keys()):
             raise ValueError('Legacy timeline entries require seconds')
         if 'bar' in entry:

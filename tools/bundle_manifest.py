@@ -39,6 +39,7 @@ def manifest(directory, *, image=None):
 def check_main():
     parser = argparse.ArgumentParser(description='Check a private bundle without uploading or generating.')
     parser.add_argument('--bundle', type=Path, required=True)
+    parser.add_argument('--local', action='store_true', help='Allow local scene storyboards')
     parser.add_argument('--create-manifest', action='store_true',
                         help='Write manifest.json only after validation. Never replace an existing file.')
     args = parser.parse_args()
@@ -49,12 +50,16 @@ def check_main():
             target = root / 'manifest.json'
             if target.exists():
                 parser.error('Manifest already exists. Omit --create-manifest to verify it.')
-            data = manifest(root, image=image).encode('utf-8')
+            if args.local:
+                data = capture_bundle(str(root), image=image, make_manifest=build_manifest,
+                                      local_scenes=True).manifest
+            else:
+                data = manifest(root, image=image).encode('utf-8')
             with target.open('xb') as output:
                 output.write(data)
             print('Created manifest.json.')
         else:
-            capture_bundle(str(root), image=image)
+            capture_bundle(str(root), image=image, local_scenes=args.local)
     except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.SubprocessError) as exc:
         hint = ' Check Docker Desktop and the checker image.' if image else ''
         parser.error(f'Check board.json, the starter, references and manifest.{hint} {exc}')

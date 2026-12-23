@@ -1,6 +1,26 @@
 # Project context
 
-Snapshot: 2026-12-19. Intended for engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
+For engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
+
+## Storyboard authoring
+
+Follow the [authoring guide](storyboard-authoring.md) to turn an artist's scene ideas and musical landmarks into one checked storyboard. A scene can establish an image, transform through a shared feature, settle, elaborate on a specific detail, and transform again. Keep these phases in the creative plan. The artist sets the scene cues. The local engine can select an anchor and guide the transition, settling and release. A future guided skill can use this same process and [worked example](examples/wolf-valley-forest.json).
+
+## Offline frame diagnostics (#125)
+
+[Frame analysis](frame-analysis.md) compares saved source frames and reconstructed storyboard cues locally. 19.1 and 19.2 are developer diagnostics. The renderer and offline replay share the selection metrics in `tools/scene_selection.py`. Only offline reports compute edge density, entropy and local contrast. The first tool only sees the combined feedback result. Its phase boundaries, preferred frames and observations are per-run metadata. The second tool, [local feedback capture](frame-analysis.md#capture-the-feedback-stages), observes individual generation stages on selected source indices. 19.3 adds [offline blend replay](frame-analysis.md#replay-blending-offline) for floating-point captures. Every comparison starts from the recorded input pair. These diagnostics leave production behavior unchanged. The existing Modal release does not capture intermediate stages.
+
+The 19.5.1 [offline selector](frame-analysis.md#find-a-frame-to-hold) searches artist-defined time windows in source order. It records the first qualifying frame or abstains. It compares decisions with annotations afterward. 19.5.2 lets a local `chain_flux.py` run [apply that rule](storyboards.md#let-the-renderer-choose-when-to-hold) inside an optional `adaptive_hold` window. The resolved plan binds the algorithm and timing to the checkpoint. Replaying verified PNGs reconstructs the selector state. Camera-only ticks reuse the explicit hold path. Manual `adaptive_hold` windows remain specific to direct local runs. The 19.5.3 [offline easing comparison](frame-analysis.md#compare-smoother-holds) uses completed local interpolations to test the timing of shape changes independently of camera movement. It leaves engine defaults and storyboard fields unchanged.
+
+Following artist review, 19.5.3 and 19.5.4 share a [generative stabilization experiment](storyboards.md#let-the-scene-keep-changing). In local `chain_flux.py`, supplying `adaptive_hold.elaboration_prompt` keeps generation active throughout the selected interval. The controller uses the camera-aligned anchor to reinforce the live feedback input, lowers denoise and blend while settling, then eases toward the next cue. An omitted prompt preserves the camera-only path. Generate the wording by hand for now. Dynamic prompt creation remains future work.
+
+**19.5.5** makes the artist-approved evolving cavern the default for new [local scenes](storyboards.md#describe-a-scene-and-let-it-evolve). Both `chain_flux.py` and `visualizer render --local` accept timed `scene` entries and optional cue-level `elaboration_prompt`. A missing action reuses the scene prompt and continues generation. `storyboard_timing.py` resolves the clock and sampling defaults. `tools/scene_lifecycle.py` bounds searches by transition cues and explicit holds. `tools/adaptive_holds.py` applies the same selector and moving anchor as the trial. Existing plain prompt boards retain their behavior unless opted in. Only local validation accepts scene fields. Local job identity covers the additional selector modules. Both reference plans and decisions matched in offline replay. The artist rejected the first simple-board trial. The wolf persisted instead of becoming a spiral, and the cavern lost its palette and fine structure.
+
+**19.5.5a** restores [palette and brightness defaults](storyboards.md#palette-and-brightness) on new `scene` entries. Use the opening and spiral-arrival settings from the approved reference. Each authored channel persists independently. Direct scene checkpoints from this step record `scene_defaults: coherence-v1`. Older checkpoints replay their original defaults and must still match the entire plan. The local CLI continues to require its original engine for resume. Preserve the failed control and the approved takes.
+
+**19.5.5b** adds [automatic transitions](storyboards.md#guide-a-transformation) to later scenes. `tools/scene_lifecycle.py` expands timing into sampling, camera and optional Redux cues. The optional `transition_prompt` hands off to the destination at the peak. Selection observes the change from the start and cannot anchor on the transition wording. Direct checkpoints from that step record `choreography-v1`. Older runs retain their original curves. Plain prompt timelines, manual holds and released engines stay unchanged.
+
+**19.5.5c** adds [destination checks](storyboards.md#check-whether-the-destination-arrived) for later local scenes. Fresh direct checkpoints use `readiness-v1` and pin `scene_readiness` to timing or local CLIP. The versioned model lives in the selected Python environment. Installation alone fetches weights. Rendering verifies the hashes before use. Recovery replays the verified source PNGs with the saved method, including a pending first match. Old checkpoints keep their original selection behavior. The matcher vetoes early decisions and leaves the existing score and timing budget in control. The artist approved the revised wolf, spiral and canyon take. For the controlled prompt comparison, see the [19.6 authoring lesson](storyboard-authoring.md#compose-the-destination).
 
 ## Render defaults and confirmation (#112)
 
@@ -32,7 +52,7 @@ The [Linux guide](linux.md) covers the shared Python CLI, native bundle validati
 
 ## Issue #69 · Portable sizing and private input preparation
 
-The local recursive renderer supports optional [storyboard resolution](storyboards.md). Omission retains the original centered fit. Explicit dimensions require aligned pixels and the original aspect ratio. Checkpoint recovery checks effective sizing. `render_inputs.validate_bundle` provides offline validation and a pinned in-memory snapshot under trusted `RenderLimits`. The initial effective pixel ceiling is 1,327,104.
+The local recursive renderer supports optional [storyboard resolution](storyboards.md). Omission retains the original centered fit. Explicit dimensions require aligned pixels and the original aspect ratio. Checkpoint recovery checks effective sizing. `render_inputs.validate_bundle` provides offline validation and a pinned in-memory snapshot under trusted `RenderLimits`. The [starter size guide](storyboards.md#choose-a-size) lists aligned 16:9 resolutions. The effective pixel ceiling is 1,327,104 on v1.3.0 and 2,073,600 on the development engine.
 
 The accepted offline fixtures exercise 1024 × 576 and 1536 × 864 with 120 generated frames and 720 decoded frames at 24 FPS. Inference and interpolation are simulated. See [the developer reference](rendering-internals.md) for file formats, limits and estimates.
 
@@ -67,14 +87,16 @@ Create a local, storyboard-driven generative renderer for continuous psychedelic
 
 ## Current architecture
 
-The current repository renderer is chain_flux.py, with adaptive denoise, pan and integrated RIFE interpolation. Python orchestrates a local ComfyUI FLUX.1-dev img2img API workflow (flux-fp16-image-to-image.json, FP8 runtime diffusion weights). Pillow handles camera transforms, blending and chroma correction. FFmpeg creates optional MP4 previews.
+The current repository renderer is chain_flux.py, with adaptive denoise, pan and integrated RIFE interpolation. Python orchestrates a local ComfyUI FLUX.1-dev img2img API workflow (flux-fp16-image-to-image.json, FP8 runtime diffusion weights). Pillow, NumPy and OpenCV handle camera movement, guarded texture blending and color correction. FFmpeg creates optional MP4 previews.
 
 Per generated frame:
 1. Apply affine zoom/rotation/pan to the previous processed frame.
 2. Run FLUX img2img with active storyboard settings.
-3. Blend transformed input and generated output: mixed = (1 - blend) * transformed + blend * generated.
+3. Use the feedback weight for the base mix, then select coherent brightness detail from the two inputs. Both camera paths use guarded choice on new partial blends.
 4. Apply optional YCbCr chroma histogram matching toward the active reference.
 5. Save the corrected frame and feed it back into the next iteration.
+
+A [hold](storyboards.md#hold-a-scene-while-the-camera-moves) takes its anchor from the starter or the generated frame at a cue. Each held view uses a cumulative inverse camera transform from that anchor. The normal timeline continues, with no ComfyUI requests for camera-only frames. Resume rebuilds the transform from the signed plan. Pre-19.3 checkpoints continue with the historical weighted blend.
 
 The README documents persistent timeline settings and one-shot color_reference events (current/original). Supported controls include prompt, zoom, rotation, denoise, seed, seed_mode, feedback_blend, color_coherence, steps, cfg, sampler_name and scheduler. Timeline changes are steps by default. Optional top-level camera easing resolves zoom, pan, and rotation transitions into the frame plan. The renderer independently regulates effective denoise with an optional nonlinear decay envelope. Camera controls include persistent pan_x/pan_y, fractions of source dimensions per generated frame. See README for signs and boundary warnings.
 
@@ -133,7 +155,7 @@ Preserve Luminous Seed as the original 134 BPM renderer baseline. Miles From Mar
 
 ## Optional luminance coherence
 
-Positive timeline values of `luminance_coherence` select precision_feedback.py for the camera and recursive feedback. The pre-FLUX pulse acts on the rounded upload only. The blend retains the floating-point camera result. Chroma correction precedes partial luma histogram matching against the active color reference. Redux conditioning stays independent. Zero and omitted values use the original renderer and omit the field from resolved frames for legacy plan compatibility. The checkpoint stores the corrected RGB output.
+Positive timeline values of `luminance_coherence` select precision_feedback.py for the camera and recursive feedback. The pre-FLUX pulse acts on the rounded upload only. The blend retains the floating-point camera result. Chroma correction precedes partial luma histogram matching against the active color reference. Redux conditioning stays independent. Zero and omitted values use the 8-bit camera and palette path and omit the field from resolved frames for legacy plan compatibility. The checkpoint stores the corrected RGB output.
 
 ## Modal operations
 

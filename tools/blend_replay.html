@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feedback lab · Blend comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101821;color:#edf4fa;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1480px;margin:auto;padding:22px 3% 40px}
+header,nav,figcaption,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,figcaption,.row{justify-content:space-between}h1{font-size:30px;letter-spacing:-.03em;line-height:1.15;margin:0}
+p{color:#b7c8d9;margin:9px 0 16px}small{color:#8fe5cf;letter-spacing:.08em;text-transform:uppercase}
+section,figure{background:#182534;border:1px solid #314053;border-radius:12px;overflow:hidden;margin:0}
+section{padding:13px 16px;margin-top:14px}button,select,a{color:inherit;padding:7px 10px;border:1px solid #41556c;border-radius:7px;background:#1b2c3e;font:inherit;text-decoration:none;cursor:pointer}
+button:hover,a:hover,select:hover{border-color:#91ddcf}button[aria-pressed=true],#play{color:#0d2432;background:#8ce3cc}
+nav{margin:12px 0}#slide{accent-color:#86daca;min-width:90px;flex:1}#at{min-width:136px}#cue{color:#b2c9d8}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figcaption{padding:9px 14px}strong{color:#94e5cf}canvas{display:block;width:100%;background:#0d151d;cursor:zoom-in}
+#description{min-height:22px;margin:10px 0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{padding:7px 10px;text-align:right;border-bottom:1px solid #2a3c50}
+td:first-child,th:first-child{text-align:left}th{font-weight:500;color:#b1c7db}
+tbody tr{cursor:pointer}tr.active{background:#1c4146;color:#9cf2dc}tbody tr:hover{background:#2c4056}
+summary{cursor:pointer;color:#8ee7d3}details{margin:14px 0}li{margin-bottom:6px}
+#notice{color:#ffc080}label{display:flex;align-items:center;gap:6px}
+@media(max-width:800px){.pair{grid-template-columns:1fr}main{padding:14px}#cue{width:100%}h1{font-size:25px}}
+</style>
+<main>
+<header><h1>Blend comparison</h1><small id="tag"></small></header>
+<p>Each pair starts from the same recorded inputs. Each change applies to one step only. Play to inspect motion, or hold Space to switch the right image to the left one.</p>
+<nav><label>View <select id="area"></select></label><button id="play">Play</button><button id="back" aria-label="Previous frame">←</button>
+<b id="at"></b><input id="slide" aria-label="Source frame" type="range" min="0" value="0"><button id="next" aria-label="Next frame">→</button><span id="cue"></span></nav>
+<div class="pair">
+<figure><figcaption><select id="left" aria-label="Left method"></select><strong id="leftValue"></strong></figcaption><canvas id="a" aria-label="Left comparison"></canvas></figure>
+<figure><figcaption><select id="right" aria-label="Right method"></select><strong id="rightValue"></strong></figcaption><canvas id="b" aria-label="Right comparison"></canvas></figure>
+</div>
+<p id="description"></p><div id="notice"></div>
+<div class="row"><nav><button id="swap">Swap sides</button><button id="blink">Hold to compare</button></nav>
+<span>Click either image for the full PNG · Use ← → to step</span></div>
+<section>
+<div class="row"><b id="title"></b><nav><label>From <select id="start"></select></label><label>through <select id="end"></select></label><a href="measurements.csv">CSV</a></nav></div>
+<div class="scroll"><table>
+<thead><tr><th>Choose right side</th><th>Fine</th><th>Medium</th><th>Frame change</th><th>Smooth areas</th><th>Brightness</th><th>Color</th><th>Outside</th></tr></thead>
+<tbody id="results"></tbody></table></div>
+<details><summary>Reading the numbers</summary>
+<p>Each row summarizes the selected source frames after the same color and luminance processing. The first three values compare means against the weighted blend. The numbers above the images apply to just the displayed frame.</p>
+<ul>
+<li>Fine and medium detail measure local brightness contrast at two scales. Added noise and doubled contours can raise these values.</li>
+<li>Frame change measures differences in fine detail between consecutive outputs after compensating for camera movement. Subject motion and flicker both count. Gaps are skipped.</li>
+<li>Smooth areas show the mean fine detail where both inputs are smooth. Check for added grain. Brightness is the mean shift from the weighted blend. Color is the mean absolute change in RGB after subtracting brightness. All three use 0–255 levels.</li>
+<li>Outside is the percentage of pixels more than two brightness levels beyond both inputs after correction. Inspect edges visually for halos and ghosting even at zero.</li>
+</ul></details>
+</section>
+</main>
+<script>
+const study=__STUDY__;
+const $=id=>document.getElementById(id);
+const {frames,methods,regions,fps,rows}=study;
+const area=$('area'),left=$('left'),right=$('right'),slide=$('slide'),start=$('start'),end=$('end');
+const help={
+ current:'The weighted blend used as the comparison baseline.',
+ camera:'Fine brightness detail comes from the incoming frame after its camera move.',
+ generated:'Fine brightness detail comes from the new FLUX return.',
+ local:'Each patch favors the image with stronger small structures. Smooth patches keep the weighted blend.',
+ guarded:'Favor incoming texture where the scene agrees. Return toward the weighted blend in smooth or changing areas.',
+ stable:'Require structure on both sides. Use new detail only when FLUX has a clear advantage. Back off when shapes disagree.'
+};
+$('tag').textContent=(study.source==='simulated'?'Simulated inputs':'Local ComfyUI')+' · '+frames.length+' verified pairs · '+fps+' fps';
+for(const name of Object.keys(regions)) area.add(new Option(name,name));
+if(area.length>1) area.selectedIndex=1;
+for(const [id,name] of Object.entries(methods)) for(const el of [left,right]) el.add(new Option(name,id));
+right.value='stable';
+frames.forEach((n,j)=>{for(const el of [start,end]) el.add(new Option(n,j))});
+end.selectedIndex=frames.length-1;
+slide.max=frames.length-1;
+let serial=0,playing=false,timer,holding=false;
+const pct=(x,y)=>x===y?'0.0%':y>0?((x>=y?'+':'')+((x/y-1)*100).toFixed(1)+'%'):'—';
+const mean=values=>values.length?values.reduce((x,y)=>x+y,0)/values.length:null;
+function summary(){
+ const first=frames[+start.value],last=frames[+end.value];
+ const subset=rows.filter(r=>r.region===area.value&&r.frame>=first&&r.frame<=last);
+ $('title').textContent=area.value+' · Averages against weighted blend';
+ $('results').replaceChildren();
+ let original;
+ for(const id in methods){
+  const here=subset.filter(r=>r.method===id);
+  const values=['fine','mid','change','smooth','brightness','chroma','outside_pct'].map(k=>
+   mean(here.filter(r=>r[k]!=null&&(k!=='change'||r.frame>first)).map(r=>r[k])));
+  if(id==='current')original=values;
+  const row=$('results').insertRow();
+  row.classList.toggle('active',id===right.value);
+  row.insertCell().textContent=methods[id];
+  values.forEach((v,j)=>row.insertCell().textContent=v==null?'—':j<3?pct(v,original[j]):v.toFixed(3)+(j===6?'%':''));
+  row.onclick=()=>{right.value=id;refresh()};
+ }
+}
+function url(n,id){return 'frame_'+String(n).padStart(6,'0')+'/'+id+'.png'}
+function load(path){return new Promise((resolve,reject)=>{let img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=path})}
+async function show(j){
+ clearTimeout(timer);
+ j=Math.min(+end.value,Math.max(+start.value,j));
+ slide.value=j;
+ const began=performance.now(),token=++serial,n=frames[j],ids=[left.value,holding?left.value:right.value];
+ const selected=rows.filter(r=>r.region===area.value&&r.frame===n);
+ const [x,y,w,h]=regions[area.value];
+ const ref=selected.find(r=>r.method==='current');
+ try{
+  const images=await Promise.all(ids.map(id=>load(url(n,id))));
+  if(token!==serial)return;
+  images.forEach((img,i)=>{
+   const canvas=$(i?'b':'a');
+   canvas.width=w;canvas.height=h;
+   canvas.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h);
+   canvas.onclick=()=>window.open(img.src,'_blank','noopener');
+   $(i?'rightValue':'leftValue').textContent=(holding&&i?'Left image · ':'')+'Fine '+pct(selected.find(r=>r.method===ids[i]).fine,ref.fine);
+  });
+  $('at').textContent='Frame '+n+' · '+(n/fps).toFixed(2)+' s';
+  $('cue').textContent='Denoise '+ref.denoise+' / '+Math.round(ref.weight*100)+'% new image';
+  $('description').textContent=methods[ids[1]]+' — '+help[ids[1]];
+  if(playing) timer=setTimeout(()=>show(j>=+end.value?+start.value:j+1),Math.max(0,1000/fps-(performance.now()-began)));
+ }catch{stop();$('notice').textContent='Image unavailable. Keep the PNG folders beside this report.'}
+}
+function stop(){playing=false;clearTimeout(timer);$('play').textContent='Play'}
+function refresh(){summary();show(+slide.value)}
+function step(delta){stop();show(+slide.value+delta)}
+function hold(value){if(holding!==value){holding=value;show(+slide.value)}}
+for(const el of [area,left,right])el.onchange=refresh;
+for(const el of [start,end])el.onchange=()=>{
+ if(+start.value>+end.value){if(el===start)end.value=start.value;else start.value=end.value}
+ slide.min=start.value;slide.max=end.value;refresh();
+};
+slide.oninput=()=>step(0);
+$('next').onclick=()=>step(1);$('back').onclick=()=>step(-1);
+$('play').onclick=()=>{if(playing)return stop();playing=true;$('play').textContent='Pause';show(+slide.value)};
+$('swap').onclick=()=>{const id=left.value;left.value=right.value;right.value=id;refresh()};
+$('blink').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);hold(true)};
+$('blink').onlostpointercapture=()=>hold(false);
+document.onkeydown=e=>{
+ if(e.target.tagName==='SELECT'&&e.key!==' ')return;
+ if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+ if(e.key===' ')hold(true);
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')step(e.key==='ArrowLeft'?-1:1);
+};
+document.onkeyup=e=>{if(e.key===' ')hold(false)};
+window.onblur=()=>hold(false);
+refresh();
+</script>
+</html>

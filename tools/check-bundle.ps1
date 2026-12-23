@@ -16,7 +16,7 @@ function Build-Validator {
             'storyboard_resolution.py', 'storyboard_timing.py', 'chain_flux.py',
             'checkpoint_store.py', 'flux-fp16-image-to-image.json')
         Copy-Item -LiteralPath $sources -Destination $build
-        Copy-Item -LiteralPath tools/private_inputs.py,tools/bundle_manifest.py -Destination (Join-Path $build 'tools')
+        Copy-Item -LiteralPath tools/private_inputs.py,tools/bundle_manifest.py,tools/scene_lifecycle.py -Destination (Join-Path $build 'tools')
         @'
 FROM python:3.12-slim
 WORKDIR /validator

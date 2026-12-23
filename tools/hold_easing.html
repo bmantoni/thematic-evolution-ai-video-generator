@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Easing a hold · Thematic Evolution</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0c1016;color:#e8f0fb;margin:0;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1480px;margin:auto;padding:22px 3.6% 55px}
+header,nav,.bar,.line,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.bar{justify-content:space-between}
+h1{font-size:26px;letter-spacing:-.7px;margin:0}
+p{margin:8px 0;color:#b7c5d8}
+button,select{font:inherit;color:inherit;background:#192330;border:1px solid #354354;padding:6px 13px;border-radius:8px;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:#62dbc4;background:#163632;color:#9bf1db}
+button:focus-visible,select:focus-visible{outline:2px solid #fff}
+#panes{display:grid;grid-template-columns:1fr 1fr;color:#efb478;margin:16px 0 5px;font-weight:600}
+#panes span:last-child,.mint,a{color:#75e2c9}
+video{display:block;width:100%;background:black;border-radius:8px;aspect-ratio:32/9}
+nav{margin:12px 0}
+nav button{flex:1 1 auto;white-space:nowrap}
+label{display:flex;gap:6px;align-items:center}input{accent-color:#75e2c9}
+section{background:#131e29;border-radius:12px;border:1px solid #233244;padding:14px 18px;margin:14px 0}
+.amber{color:#efb478}
+small{font-size:13px;color:#afc1d7}
+canvas{display:block;width:100%;height:118px;cursor:crosshair}
+footer{gap:18px}
+details{max-width:85ch;margin:14px 0}summary{cursor:pointer}
+#numbers{font-size:19px}
+@media(max-width:690px){main{padding:12px}h1{font-size:22px}nav button{font-size:13px}#panes{font-size:12px}section{padding:10px}}
+</style>
+<main>
+<header><h1>Easing a hold</h1><div class="line"><button id="wide">Wider ramp</button><button id="locked">Keep every source frame</button></div></header>
+<p id="description"></p>
+<div id="panes"><span>Original hold</span><span id="variant"></span></div>
+<video id="movie" controls playsinline muted preload="auto"></video>
+<nav id="cuts" aria-label="Jump to a transition"></nav>
+<div class="bar"><div class="line"><button id="all">Play sequence</button><label><input id="repeat" type="checkbox">Loop transition</label>
+<select id="speed" aria-label="Playback speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select></div>
+<div class="line"><button id="prev" aria-label="Previous frame">←</button><output id="time"></output><button id="next" aria-label="Next frame">→</button></div></div>
+<section>
+<div class="bar"><strong id="title"></strong><div class="line"><span class="amber">● Original</span><span class="mint">● Eased</span></div></div>
+<canvas id="graph" aria-label="Camera-adjusted change per playback frame"></canvas>
+<div class="bar"><small>Largest step in frame change across the ramp</small><b id="numbers"></b></div>
+<small>Shading marks the measured interval. Click the plot to inspect a moment.</small>
+</section>
+<footer>Full size <a href="original.mp4">Original</a><a href="wide.mp4">Wider ramp</a><a href="locked.mp4">Every source frame</a><a href="motion.csv">Measurements CSV</a></footer>
+<details><summary>What the chart measures</summary>
+<p>The lines show how much the image changes between consecutive playback frames after correcting for planned camera movement. The measurement averages absolute brightness differences over the central 80% of the image before video encoding.</p>
+<p>The number below the chart is the largest change in that measurement from one tick to the next, from two source intervals before the marked frame through one playback tick after it. A smaller step suggests a gentler transition. Watch for softened detail, double edges and changes that begin too early.</p>
+<p>Both versions use the existing interpolated images. Shape changes move at a different pace while the camera follows its original path. The selected anchors and first generated frames after each hold are preserved at the same times.</p></details>
+</main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id),v=$('movie'),fps=data.fps,span=data.stride/fps;
+let mode='wide', selected=0, lo=0,hi=0;
+const start=Math.max(0,data.edges[0].seconds-2);
+const buttons=data.edges.map((e,i)=>{
+ const b=document.createElement('button');
+ b.textContent=(e.kind==='entry'?'Settle ':'Release ')+e.seconds.toFixed(2)+' s · #'+e.source;
+ b.onclick=()=>focusEdge(i,true);$('cuts').appendChild(b);return b
+});
+function focusEdge(i,play){
+ selected=i;
+ const e=data.edges[i];
+ lo=Math.max(0,e.seconds-Math.max(1,span*3));hi=Math.min(data.count/fps,e.seconds+Math.max(.65,span*2));
+ buttons.forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+ $('title').textContent=(e.kind==='entry'?'Settling at ':'Releasing into ')+'#'+e.source+'   ·   Camera-adjusted change';
+ $('numbers').textContent=e.original.max_step.toFixed(2)+' → '+e[mode].max_step.toFixed(2);
+ if(play){$('repeat').checked=true;v.currentTime=lo;v.play()}
+ draw()
+}
+function choose(m){
+ const t=v.currentSrc?v.currentTime:start,playing=!v.paused;
+ mode=m;
+ for(const k of ['locked','wide'])$(k).setAttribute('aria-pressed',k===mode);
+ $('variant').textContent=m==='wide'?'Wider ramp':'Every source frame preserved';
+ $('description').textContent=m==='wide'?'Ease over two source intervals. Shapes start changing one interval earlier on release. The first new scene frame still lands on its cue.':'Ease only between neighboring source frames. Keep every original source image on its exact tick.';
+ v.onloadedmetadata=()=>{v.currentTime=t;v.playbackRate=+$('speed').value;if(playing)v.play()};
+ v.src='compare-'+m+'.mp4';focusEdge(selected,false)
+}
+function draw(){
+ const canvas=$('graph'), ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio;
+ canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+ const e=data.edges[selected],from=Math.max(1,Math.round(lo*fps)),to=Math.min(data.count-1,Math.round(hi*fps));
+ const x=t=>8+(t-lo)/(hi-lo)*(w-16);
+ const max=Math.max(.01,...[mode,'original'].flatMap(m=>data.changes[m].slice(from,to+1)));
+ ctx.fillStyle='#213647';ctx.fillRect(x(e.seconds-2*span),6,x(e.seconds+1/fps)-x(e.seconds-2*span),h-29);
+ for(const [m,color] of [['original','#efb478'],[mode,'#75e2c9']]){
+  ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;
+  for(let i=from;i<=to;i++)ctx.lineTo(x(i/fps),h-24-(h-36)*data.changes[m][i]/max);
+  ctx.stroke()
+ }
+ ctx.fillStyle='#afc1d7';ctx.font='12px system-ui';
+ for(const [t,a] of [[lo,'left'],[e.seconds,'center'],[hi,'right']]){
+  ctx.textAlign=a;ctx.fillText(t.toFixed(2)+' s',x(t),h-5)
+ }
+ ctx.fillStyle='white';ctx.fillRect(x(v.currentTime),4,1.5,h-26)
+}
+function tick(){
+ if($('repeat').checked&&!v.paused&&v.currentTime>=hi)v.currentTime=lo;
+ if(!$('repeat').checked){
+  let nearest=0;
+  data.edges.forEach((e,i)=>{if(Math.abs(v.currentTime-e.seconds)<Math.abs(v.currentTime-data.edges[nearest].seconds))nearest=i});
+  if(nearest!==selected)focusEdge(nearest,false)
+ }
+ $('time').textContent=v.currentTime.toFixed(2)+' s · '+fps+' FPS';
+ draw()
+}
+function step(n){v.pause();v.currentTime=Math.min((data.count-1)/fps,Math.max(0,(Math.round(v.currentTime*fps)+n)/fps))}
+$('graph').onclick=ev=>{v.pause();v.currentTime=lo+Math.max(0,Math.min(1,(ev.offsetX-8)/($('graph').clientWidth-16)))*(hi-lo)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('wide').onclick=()=>choose('wide');$('locked').onclick=()=>choose('locked');
+$('speed').onchange=()=>v.playbackRate=+$('speed').value;
+$('all').onclick=()=>{$('repeat').checked=false;v.currentTime=start;v.play()};
+$('repeat').onchange=()=>{if($('repeat').checked)focusEdge(selected,true)};
+v.onended=()=>{if($('repeat').checked)focusEdge(selected,true)};
+v.ontimeupdate=tick;v.onseeked=tick;window.onresize=draw;
+choose('wide');
+</script></html>
