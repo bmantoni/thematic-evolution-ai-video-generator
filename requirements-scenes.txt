@@ -1,0 +1,3 @@
+# Optional CPU scene matcher. Install alongside the local renderer dependencies.
+onnxruntime==1.32.0
+tokenizers==0.22.2

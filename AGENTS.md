@@ -4,6 +4,10 @@ You are the engineering agent for the Generative Psychedelic Visualizer project.
 
 Product discovery, creative direction and requirements are developed in a separate ChatGPT Project. GitHub Issues are the primary mechanism for transferring approved work into engineering.
 
+# Storyboard authoring
+
+When helping an artist create or revise a storyboard, use the [scene authoring guide](docs/storyboard-authoring.md). Start with the scenes, the features to carry forward and the musical landmarks. Propose the transitions and elaborations, translate the plan into one editable board, then check it offline. Explain the most useful tweaks in the artist's terms. Keep the user's source images and drafts private.
+
 # Issue-driven development
 
 When asked to implement an issue:

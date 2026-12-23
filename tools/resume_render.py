@@ -154,9 +154,9 @@ def resume(parser, folder, request, rife):
         return
     cloud.check_tools(plan, rife)
     if request.get('mode') == 'local':
-        if request.get('engine') != hashlib.sha256(cloud.package()).hexdigest():
+        data, saved_plan, _, _, board = cloud.prepare(folder / 'inputs', local_scenes=True)
+        if request.get('engine') != cloud.local_engine(board):
             raise ValueError('A local continuation needs the original checkpoint-enabled checkout.')
-        data, saved_plan, _, _, _ = cloud.prepare(folder / 'inputs')
         if data.manifest_sha256 != request['manifest'] or vars(saved_plan) != vars(plan):
             raise ValueError('Saved local inputs changed')
         cloud.local_generation(data, folder, dry_run=False, total=plan.generated_frames, resume=True)

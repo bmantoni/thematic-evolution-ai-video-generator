@@ -48,6 +48,17 @@ class ProgressTests(unittest.TestCase):
             job.complete()
         self.assertIn('4/4 (100%)', output.getvalue())
 
+    def test_camera_only_time_does_not_set_flux_estimates(self):
+        with redirect_stdout(StringIO()) as output:
+            job = progress.Progress(8, held={3, 4, 5})
+            for frame, stamp in enumerate([0, 30, 40, 50, 50.1, 50.2, 50.3, 60.3], 1):
+                job.frame_started(frame, stamp)
+        lines = output.getvalue().splitlines()
+        self.assertIn('~00:30 left', lines[2])
+        self.assertIn('Camera hold', lines[3])
+        self.assertIn('measuring frame time', lines[6])
+        self.assertIn('10.0s/frame', lines[7])
+
     def test_local_rolling_window(self):
         with redirect_stdout(StringIO()) as output:
             job = progress.Progress(10)

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frame study · Thematic Evolution</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#eef4f7;--muted:#a6b5c2;--edge:#30404c;--a:#62e1ce;--b:#ffb277;--p:#c3afff}
+body{margin:0;background:#0a1017;color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1490px;padding:22px 3.4vw 48px}
+h1{font-size:25px;letter-spacing:-.6px;margin:0}header,nav,.row,.tools,.caption,.tags{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.row,.caption{justify-content:space-between}
+small,.kicker{font-size:11px;letter-spacing:1.6px;font-weight:650;text-transform:uppercase;color:var(--muted)}
+p{margin:6px 0;color:var(--muted)}
+button,select{font:inherit;color:inherit;background:#15202c;border:1px solid var(--edge);border-radius:7px;padding:6px 10px;cursor:pointer}
+button:hover,select:hover,button[aria-pressed=true]{background:#223542;border-color:var(--a)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid white}
+a{color:var(--muted)}.panes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:15px}
+.pane{min-width:0;--tone:var(--a)}.pane+.pane{--tone:var(--b)}
+.pane strong,.pane select{color:var(--tone);font-weight:650}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#050709;border-radius:8px;margin:8px 0}
+.caption{font-size:13px;color:var(--muted)}.pane>.caption:first-child{min-height:36px}.caption select{max-width:69%;font-size:15px}
+#time{font-family:monospace;font-size:17px}#match{font-size:13px;color:var(--muted)}
+#timeline{display:block;width:100%;height:138px;touch-action:none;cursor:crosshair}
+.chart{margin:16px 0 10px;border:1px solid var(--edge);border-radius:12px;background:#101a25;padding:12px 16px}
+#scrub{display:block;width:100%;margin:2px 0 10px;accent-color:var(--a)}
+.metric{display:flex;gap:12px;align-items:center;font-size:14px}
+#metric{font-weight:bold}#hint,.note{font-size:13px}
+.tags{gap:7px;margin:9px 0;font-size:13px}
+.tags span:first-child{min-width:140px}
+.tags button{padding:4px 10px;font:inherit}.tags button.on{border-color:var(--p);color:white}
+#picks{color:var(--p)}#peaks{color:var(--a)}
+#summary{color:var(--muted);font-size:13px;margin:10px 0}
+details{border-top:1px solid var(--edge);margin-top:18px;padding:12px 0;color:var(--muted)}
+summary{cursor:pointer;color:var(--ink)}
+@media(max-width:760px){main{padding:14px}.panes{grid-template-columns:1fr}.row{gap:7px}.tools{margin:5px 0}.chart{padding:10px}#timeline{height:110px}}
+#intent{margin:14px 0;padding:10px 14px;background:#182432;border-left:3px solid var(--a);border-radius:5px}
+#intent input{background:#0c141e;border:1px solid var(--edge);border-radius:5px;color:inherit;padding:7px;font:inherit}
+#intent label{display:flex;flex:1 1 220px;flex-direction:column;font-size:13px;color:#d9e4ee;gap:4px}
+#intent #observation{flex-grow:3}
+#boundaries button[aria-pressed=true]{color:var(--a)}
+</style>
+</head>
+<body><main>
+<header><div><div class="kicker">Thematic Evolution / source frames</div><h1>Frame study</h1></div>
+<nav><button id="prev" aria-label="Previous frame">←</button><output id="time"></output><button id="next" aria-label="Next frame">→</button><button id="pin">Pin frame on right</button></nav></header>
+<div class="panes">
+<article class="pane"><div class="caption"><select id="a" aria-label="Primary render"></select><span id="sizeA"></span></div>
+<a id="fullA" target="_blank"><img id="imgA" alt="Primary source frame"></a><div class="caption" id="cueA"></div></article>
+<article class="pane"><div class="caption"><strong id="pinnedLabel" hidden></strong><select id="b" aria-label="Comparison render"></select><span id="sizeB"></span></div>
+<a id="fullB" target="_blank"><img id="imgB" alt="Comparison source frame"></a><div class="caption" id="cueB"></div></article>
+</div>
+<div class="chart">
+<div class="row"><div class="tools"><select id="metric" aria-label="Measurement"></select><div class="metric"><b id="valueA" style="color:var(--a)"></b><b id="valueB" style="color:var(--b)"></b></div></div>
+<div id="match"></div></div>
+<canvas id="timeline" aria-label="Selected measurement by source frame. Drag or use the slider below."></canvas>
+<input id="scrub" type="range" min="0" value="0" aria-label="Source frame">
+<p id="hint"></p></div>
+<section id="intent">
+<div class="row"><strong id="phase"></strong><button id="export">Export A annotations</button></div>
+<div class="tags" id="boundaries"></div>
+<div class="tools">
+<label>Start a phase here<input id="phaseEdit" placeholder="Continue current phase"></label>
+<label id="observation">Frame note<input id="noteEdit" placeholder="What should change or stay?"></label>
+</div>
+<div class="tags" id="notes"></div></section>
+<div class="tags" id="picks"></div><div class="tags" id="peaks"></div>
+<div class="row"><div id="summary"></div><button id="mark">Mark frame</button></div>
+<details><summary>How to read this study</summary>
+<p>Choose two runs with the same size, rate and length. The chart overlays the full runs. Pin a primary frame to compare it with a later frame in the same run. Click an image for the original PNG. Use arrow keys to step through frames.</p>
+<p>Purple dots mark your picks. Teal rings suggest local peaks in the geometric mean of fine and medium texture, independent of your picks. The shaded region shows Redux on the primary run. Cue settings are reconstructed with the current checkout. Noise and ringing can score highly. A quieter moment can still be a good composition.</p>
+<p>Changes and consistency use the planned camera motion only. The first frame has no preceding image. Edits apply to A only. Clear a field to remove a note or phase boundary. Export before reloading. Use the saved JSON with --annotations when rebuilding the report. Keep this report beside its render folders. No network or model is used.</p>
+<div class="tools" id="csv"></div></details>
+</main>
+<script>
+const runs=/*RUN_DATA*/;
+const $=id=>document.getElementById(id);
+const metrics={
+ fine:['Fine texture','Mean absolute luma detail at a one-pixel blur scale. Zoom and noise can change this value.'],
+ mid:['Medium texture','Mean absolute difference between one- and four-pixel Gaussian blurs.'],
+ edges:['Edge density','Percent of pixels detected as edges. Hard outlines can dominate this measure.'],
+ entropy:['Local entropy','Mean tile entropy in bits from 32 brightness bins. Noise can raise entropy.'],
+ contrast:['Local contrast','Mean standard deviation of brightness across small tiles.'],
+ change:['Frame change','Mean absolute luma difference after moving the previous frame with the planned camera.'],
+ consistency:['Detail consistency','Similarity of aligned fine detail from −1 to 1. Low values can indicate new structure or flicker.'],
+ denoise:['Denoise','Requested change after any adaptive decay.'],
+ feedback_blend:['Feedback blend','Fraction of the raw generated image used in the blend.'],
+ redux:['Redux strength','Reference conditioning strength. Zero means off.'],
+ zoom:['Camera zoom','Per-frame zoom factor. Repeated zoom compounds.']
+};
+for(const [k,m] of Object.entries(metrics))$('metric').add(new Option(m[0],k));
+runs.forEach((run,i)=>{
+ $('a').add(new Option('A  /  '+run.label,i));
+ const link=document.createElement('a');link.href='run-'+(i+1)+'.csv';link.textContent=run.label+' CSV';link.download='';$('csv').append(link);
+});
+let a,b,i=0,pin=null;
+function setup(){
+ a=runs[+$('a').value];i=0;pin=null;
+ $('b').replaceChildren();
+ runs.forEach((r,n)=>{if(r.fps===a.fps&&r.width===a.width&&r.height===a.height&&r.rows.length===a.rows.length)
+   $('b').add(new Option('B  /  '+r.label,n))});
+ const other=Array.from($('b').options).find(o=>runs[o.value]!==a);
+ if(other)$('b').value=other.value;
+ $('scrub').max=a.rows.length-1;compare();
+}
+function compare(){
+ pin=null;b=runs[+$('b').value];
+ const diff=a.rows.findIndex((r,k)=>r.sha256!==b.rows[k].sha256);
+ $('match').textContent=diff<0?'All source PNGs match':diff+' matching opening frames · first difference at '+(diff/a.fps).toFixed(2)+' s';
+ render();
+}
+function move(n){i=Math.min(a.rows.length-1,Math.max(0,Math.round(n)));render()}
+function format(v){return v==null?'—':v.toFixed(3)}
+function pane(side,run,k){
+ const row=run.rows[k], file=run.path+'/frame_'+String(k).padStart(6,'0')+'.png';
+ $('full'+side).href=file;$('img'+side).src=file;
+ $('size'+side).textContent=run.width+' × '+run.height+'  ·  #'+k;
+ const action=row.hold_anchor===undefined
+   ? 'Denoise '+row.denoise+'   ·   Blend '+row.feedback_blend+'   ·   Redux '+(row.redux||'off')
+   : 'Camera only   ·   Anchor '+(row.hold_anchor<0?'starter':'#'+row.hold_anchor);
+ $('cue'+side).textContent=action+'   ·   Zoom '+row.zoom.toFixed(3)+'×';
+ $('value'+side).textContent=side+'   '+format(row[$('metric').value]);
+}
+function tags(id,title,values){
+ const root=$(id);root.replaceChildren();
+ const label=document.createElement('span');label.textContent=title;root.append(label);
+ if(!values.length)root.append('None');
+ for(const n of values){const btn=document.createElement('button');btn.textContent='#'+n+'  ·  '+(n/a.fps).toFixed(2)+'s';
+ btn.className=n===i?'on':'';btn.onclick=()=>move(n);root.append(btn)}
+}
+function showAnnotations(){
+ const starts=Object.keys(a.phases).map(Number);
+ const active=starts.filter(n=>n<=i).pop();
+ $('phase').textContent='A · '+(a.phases[active]||'No phase assigned')+'    /    #'+i;
+ const list=$('boundaries');list.replaceChildren();
+ for(const n of starts){
+  const btn=document.createElement('button');
+  btn.textContent='#'+n+'  '+a.phases[n];
+  btn.setAttribute('aria-pressed',n===active);btn.onclick=()=>move(n);list.append(btn);
+ }
+ tags('notes','Notes',Object.keys(a.notes).map(Number));
+ $('notes').hidden=false;
+ $('notes').style.display=Object.keys(a.notes).length?'flex':'none';
+}
+for(const [id,field] of [['phaseEdit','phases'],['noteEdit','notes']]){
+ $(id).oninput=e=>{
+  const text=e.target.value.trim();
+  if(text)a[field][i]=text;else delete a[field][i];
+  showAnnotations();draw();
+ };
+}
+$('export').onclick=()=>{
+ const {job,phases,notes,picks}=a;
+ const file=new Blob([JSON.stringify({job,phases,notes,picks},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(file), link=document.createElement('a');
+ link.href=url;link.download='annotations-'+job+'.json';link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+function render(){
+ $('phaseEdit').value=a.phases[i]||'';
+ $('noteEdit').value=a.notes[i]||'';
+ showAnnotations();
+ $('scrub').value=i;$('time').textContent='#'+i+' / '+(a.rows.length-1)+'   '+(i/a.fps).toFixed(2)+' s';
+ pane('A',a,i);pane('B',pin===null?b:a,pin??i);
+ $('pin').textContent=pin===null?'Pin frame on right':'Unpin #'+pin;
+ $('b').hidden=pin!==null;
+ $('pinnedLabel').hidden=pin===null;
+ $('pinnedLabel').textContent='B  /  '+a.label+' · pinned';
+ $('match').hidden=pin!==null;
+ $('hint').textContent=metrics[$('metric').value][1];
+ tags('picks','Your picks',a.picks);tags('peaks','Texture peaks',a.peaks);
+ $('mark').textContent=a.picks.includes(i)?'Unmark #'+i:'Mark #'+i;
+ $('summary').textContent=a.picks.filter(k=>a.peaks.includes(k)).length+' of '+a.picks.length+' picks coincide with peaks  ·  Shading shows Redux on A  ·  Export edits before reload';
+ draw();
+}
+function draw(){
+ const c=$('timeline'),d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.scale(d,d);
+ const key=$('metric').value, vals=[a,b].flatMap(r=>r.rows.map(v=>v[key])).filter(v=>v!=null);
+ const low=Math.min(0,...vals),hi=Math.max(low+.001,...vals),x=k=>6+(w-12)*k/Math.max(1,a.rows.length-1),y=v=>12+(h-35)*(hi-v)/(hi-low);
+ g.fillStyle='#254153';a.rows.forEach((r,k)=>{if(r.redux)g.fillRect(x(k-.5),4,x(1)-x(0)+.5,h-21)});
+ g.fillStyle='#93d7ff77';for(const k of Object.keys(a.phases))g.fillRect(x(+k),4,1,h-21);
+ g.font='11px system-ui';g.fillStyle='#a6b5c2';g.textAlign='center';
+ for(let n=0;n<5;n++){const k=Math.round(n*(a.rows.length-1)/4);g.fillText((k/a.fps).toFixed(2)+'s',Math.max(24,Math.min(w-24,x(k))),h-2)}
+ for(let n=0;n<=3;n++){g.fillStyle='#d2e3f51a';g.fillRect(0,y(low+(hi-low)*n/3),w,1)}
+ function line(r,color){
+  g.strokeStyle=color;g.lineWidth=2;g.beginPath();
+  r.rows.forEach((v,n)=>{if(v[key]!=null)g.lineTo(x(n),y(v[key]))});g.stroke()
+ }
+ if(pin===null)line(b,'#ffb277');
+ else if(a.rows[pin][key]!=null){g.fillStyle='#ffb277';g.fillRect(0,y(a.rows[pin][key]),w,1)}
+ line(a,'#62e1ce');
+ function dot(k,r,color,fill){
+  if(a.rows[k][key]==null)return;
+  g.beginPath();g.arc(x(k),y(a.rows[k][key]),r,0,Math.PI*2);g.strokeStyle=g.fillStyle=color;fill?g.fill():g.stroke()
+ }
+ a.peaks.forEach(k=>dot(k,6,'#62e1ce',false));a.picks.forEach(k=>dot(k,3.5,'#c3afff',true));
+ g.fillStyle='#ffffffaa';g.fillRect(x(i),3,1,h-20);dot(i,3,'white',true);
+}
+$('a').onchange=setup;$('b').onchange=compare;$('metric').onchange=render;
+$('prev').onclick=()=>move(i-1);$('next').onclick=()=>move(i+1);$('scrub').oninput=e=>move(+e.target.value);
+$('pin').onclick=()=>{pin=pin===null?i:null;render()};
+$('mark').onclick=()=>{a.picks=a.picks.includes(i)?a.picks.filter(n=>n!==i):[...a.picks,i].sort((a,b)=>a-b);render()};
+const graph=$('timeline');
+function seek(e){move((e.clientX-graph.getBoundingClientRect().left-6)/(graph.clientWidth-12)*(a.rows.length-1))}
+graph.onpointerdown=e=>{graph.setPointerCapture(e.pointerId);seek(e)};
+graph.onpointermove=e=>{if(graph.hasPointerCapture(e.pointerId))seek(e)};
+window.onresize=draw;
+document.onkeydown=e=>{if(!['INPUT','SELECT'].includes(e.target.tagName)&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(i+(e.key==='ArrowLeft'?-1:1))}};
+setup();
+</script>
+</body></html>

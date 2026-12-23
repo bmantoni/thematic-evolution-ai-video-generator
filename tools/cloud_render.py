@@ -14,6 +14,7 @@ import uuid
 import zipfile
 
 from render_validation import RenderPlan, validate_storyboard
+from storyboard_timing import uses_scenes
 from tools import engine_registry as registry, jobs, preferences, render_progress
 from tools.bundle_manifest import build_manifest
 from tools.private_inputs import capture_bundle
@@ -29,6 +30,10 @@ ENGINE = ('chain_flux.py', 'checkpoint_store.py', 'storyboard_timing.py',
           'render_inputs.py', 'render_settings.py', 'render_validation.py',
           'flux-fp16-image-to-image.json', job.REDUX_SOURCE,
           'deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
+
+
+LOCAL_SCENE_FILES = ('tools/scene_lifecycle.py', 'tools/scene_readiness.py',
+                     'tools/adaptive_holds.py', 'tools/scene_selection.py')
 
 
 RUNNER = ('deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
@@ -47,10 +52,12 @@ def read_registry():
         return registry.read()
 
 
-def check_release_limits(pin, plan):
+def check_release_limits(pin, plan, held=0):
     if pin.get('mode') != 'release':
         return
     versions = json.loads((ROOT / 'engine-versions.json').read_bytes())
+    if held and pin['release'] == versions.get('v1.3.0'):
+        raise ValueError('v1.3.0 predates camera holds. Use --local or --dev.')
     if pin['release'] == versions.get('v1.3.0') and (
             plan.width * plan.height > 1_327_104 or plan.generated_frames > 120
             or plan.output_frames > 720):
@@ -112,9 +119,18 @@ run({request!r}, engine)
     return program
 
 
-def prepare(bundle):
+def local_engine(board):
+    """Pin the additional local-only modules used to recover scene decisions."""
+    digest = hashlib.sha256(package())
+    if uses_scenes(board):
+        for name in LOCAL_SCENE_FILES:
+            digest.update(hashlib.sha256((ROOT / name).read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def prepare(bundle, *, local_scenes=False):
     try:
-        data = capture_bundle(str(bundle.absolute()), make_manifest=build_manifest,
+        data = capture_bundle(str(bundle.absolute()), make_manifest=build_manifest, local_scenes=local_scenes,
                               image='private-uploader:local' if sys.platform == 'win32' else None)
     except ValueError as exc:
         if sys.platform == 'win32':
@@ -124,7 +140,7 @@ def prepare(bundle):
     index = json.loads(data.manifest)
     board = json.loads(data.payloads[index['storyboard']].decode('utf-8-sig'))
     plan = validate_storyboard(board, data.payloads[index['starter']],
-                               {p: data.payloads[p] for p in index['references']})
+                               {p: data.payloads[p] for p in index['references']}, local_scenes=local_scenes)
     if board.get('interpolation', {}).get('model', 'rife-v4') != 'rife-v4':
         raise ValueError('Use the supported rife-v4 model')
     post = None
@@ -156,6 +172,15 @@ def upload(store, key, data):
             raise ValueError('Remote bundle does not match local input')
 
 
+def camera_frames(data, total):
+    # Continuations use the same verified input snapshot as fresh jobs.
+    name = json.loads(data.manifest).get('storyboard')
+    if name is None:
+        return {}
+    board = json.loads(data.payloads[name].decode('utf-8-sig'))
+    return render_progress.camera_frames(board, total)
+
+
 def launch(modal, request, code, data, destination):
     program = bootstrap(code, request)
     mounts = {
@@ -171,7 +196,8 @@ def launch(modal, request, code, data, destination):
     app = modal.App.lookup('visualizer-custom', environment_name=job.ENVIRONMENT,
                            create_if_missing=True)
     print('Starting the Modal worker...', flush=True)
-    progress = render_progress.Progress(request['plan']['generated_frames'], request['timeout'])
+    total = request['plan']['generated_frames']
+    progress = render_progress.Progress(total, request['timeout'], held=camera_frames(data, total))
     box = modal.Sandbox.create('python', '-I', '-u', '-c', program, app=app,
                                image=modal.Image.from_id(request['image']), volumes=mounts,
                                block_network=True,
@@ -271,7 +297,7 @@ def local_generation(data, destination, *, dry_run, total=None, resume=False):
         if resume:
             command.append('--resume')
         print('Starting local generation...', flush=True)
-        progress = render_progress.Progress(total)
+        progress = render_progress.Progress(total, held=camera_frames(data, total))
         with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, text=True,
                               errors='replace') as process:
             progress.monitor(process.stdout)
@@ -373,7 +399,7 @@ def main():
         if destination.resolve().is_relative_to(args.bundle.resolve()):
             parser.error('Choose an output folder outside the input bundle.')
         if args.local:
-            pin = dict(mode='local', engine=hashlib.sha256(package()).hexdigest())
+            pin = dict(mode='local')
             print('Local ComfyUI at 127.0.0.1:8188 with the checkout engine')
         else:
             try:
@@ -388,8 +414,11 @@ def main():
                 selection_label = 'pinned' if args.release else 'promoted'
                 print(f"Modal engine: {selection_label} {version} ({pin['release'][:12]})", flush=True)
         try:
-            data, plan, crf, post, board = prepare(args.bundle)
-            check_release_limits(pin, plan)
+            data, plan, crf, post, board = prepare(args.bundle, local_scenes=args.local)
+            if args.local:
+                pin['engine'] = local_engine(board)
+            held = len(render_progress.camera_frames(board, plan.generated_frames))
+            check_release_limits(pin, plan, held)
             check_tools(plan, args.rife)
         except ImportError as error:
             parser.error(f'{error}. Install numpy and opencv-python-headless for storyboard effects.')
@@ -401,7 +430,18 @@ def main():
             request['effects_sha256'] = hashlib.sha256(post).hexdigest()
         if not args.local:
             bootstrap(code, request)
-        print(f'{plan.width} x {plan.height}, {plan.generated_frames} generated frames, '
+        scenes = args.local and uses_scenes(board)
+        if scenes:
+            print('Automatic scenes enabled. Anchors are chosen during generation.')
+            if any('scene' in event for event in board['timeline']):
+                from tools.scene_readiness import CLIP, mode
+                if mode() == CLIP:
+                    print('Local CPU CLIP available for scene destination checks.')
+                else:
+                    print('Timing and visual checks only. Install the local model for destination checks.')
+        if held or scenes:
+            print(f'{plan.generated_frames - held} FLUX calls, {held} camera-only frames.')
+        print(f'{plan.width} x {plan.height}, {plan.generated_frames} source frames, '
               f'{plan.output_frames} video frames at {plan.output_fps} FPS, video length {plan.duration_seconds:g}s',
               flush=True)
         print('Output folder:', destination, flush=True)

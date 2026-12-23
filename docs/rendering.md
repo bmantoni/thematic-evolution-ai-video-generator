@@ -31,7 +31,7 @@ C:\Private\bundle\
 ```
 
 - Save your storyboard as `board.json` in UTF-8. To try a 30-second example, copy [this JSON](storyboards.md#try-a-30-second-storyboard) into the file in a text editor.
-- Set `start_image` to the starter filename. For the example, use a 16:9 image such as 1536 × 864. [Choose a resolution](storyboards.md#choose-a-size) that fits your starter.
+- Set `start_image` to the starter filename. Use a [Low, Medium or High starter](storyboards.md#choose-a-size). The example renders at Low and can downsample either larger size.
 - Put optional reference images in `refs`. Use forward slashes in the storyboard, as in `"reference_image": "refs/one.png"`. If you have no references, omit the folder. In the example, replace the timeline entry with `{"seconds": 0, "denoise": 0.4}`.
 
 For beat-synced color changes during generation, use a version 2 storyboard with `music.bpm`. A timeline entry can include a pulse like this one.

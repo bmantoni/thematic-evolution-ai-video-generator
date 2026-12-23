@@ -4,7 +4,7 @@ import math
 import re
 import time
 
-from storyboard_timing import generation_due, split_storyboard
+from storyboard_timing import generation_due, hold_frames, split_storyboard
 from tools.private_render import resources
 
 
@@ -27,17 +27,26 @@ def clock(seconds):
     return f'{minutes:02}:{seconds:02}'
 
 
+def camera_frames(board, count):
+    if not any('hold' in e for e in board.get('timeline', [])):
+        return {}
+    return hold_frames(split_storyboard(board)[1], count, float(board.get('generation_fps', 4)))
+
+
 def sampling_steps(plan, board):
     # The packaged FLUX workflow uses 20 steps until a timeline override.
     steps = 20
     total = 0
-    events = iter(sorted(split_storyboard(board)[1], key=lambda e: e['seconds']))
+    timeline = split_storyboard(board)[1]
+    held = hold_frames(timeline, plan.generated_frames, plan.generation_fps)
+    events = iter(sorted(timeline, key=lambda e: e['seconds']))
     event = next(events, None)
     for frame in range(plan.generated_frames):
         while event and generation_due(event['seconds'], frame, plan.generation_fps):
             steps = event.get('steps', steps)
             event = next(events, None)
-        total += steps
+        if frame not in held:
+            total += steps
     return total
 
 
@@ -67,8 +76,10 @@ def lines(chunks):
 
 
 class Progress:
-    def __init__(self, total, limit=None):
+    def __init__(self, total, limit=None, *, held=()):
         self.total = total
+        self.held = set(held)
+        self.last = -1
         self.limit = limit
         self.started = time.monotonic()
         self.samples = deque(maxlen=6)
@@ -89,9 +100,15 @@ class Progress:
         # Starting frame N confirms only its predecessors. Skip the cold first
         # interval when estimating steady throughput, even if logs arrive late.
         done = frame - 1
-        if not 0 <= done < self.total or (self.samples and done <= self.samples[-1][0]):
+        if not self.last < done < self.total:
             return
+        self.last = done
         elapsed = time.monotonic() - self.started
+        if done in self.held:
+            # A camera-only interval cannot predict the next FLUX call.
+            self.samples.clear()
+            print(f'Camera hold {done}/{self.total} complete | elapsed {clock(elapsed)}', flush=True)
+            return
         if done:
             self.samples.append((done, stamp))
         message = f'Generating {done}/{self.total} ({done * 100 // self.total}%) | elapsed {clock(elapsed)}'
@@ -100,7 +117,7 @@ class Progress:
         else:
             first, start = self.samples[0]
             interval = (stamp - start) / (done - first)
-            remaining = interval * (self.total - done)
+            remaining = interval * (self.total - done - sum(f >= done for f in self.held))
             message += f' | ~{clock(remaining)} left | {interval:.1f}s/frame'
             if self.limit:
                 projected = elapsed + remaining

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When to hold · Scene study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1218;color:#eef4fa;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1440px;margin:auto;padding:20px 3% 42px}
+header,nav,.bar,.caption,.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,.caption{justify-content:space-between}
+h1{font-size:26px;margin:0;letter-spacing:-.8px}
+a,.green{color:#74e3bf}
+small,.muted{color:#afbece;font-size:14px}
+button,select{font:inherit;color:inherit;background:#192431;border:1px solid #354559;border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{border-color:#74e3bf}
+button[aria-pressed=true]{background:#183732;border-color:#65cdad;color:#96ffdb}
+nav{margin:16px 0 10px}
+nav button{flex:1;text-align:left;padding:9px 16px}
+nav b{font-size:18px;display:block}
+#summary{margin:10px 0;color:#c7d6e4}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.caption{margin-bottom:6px;font-size:15px}
+img{display:block;width:100%;border-radius:9px;background:#151f29}
+#note{margin:7px 0 0;min-height:24px;color:#ffe0a0}
+.controls{margin:8px 0}
+.controls button{padding:3px 10px}
+input{min-width:95px;flex:1;accent-color:#90baff}
+section{background:#141e2a;border-radius:12px;padding:13px 17px;margin-top:12px}
+#status{font-size:16px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:8px}
+.stats b{display:block;font-size:20px}
+svg{width:100%;height:144px;display:block;touch-action:none;cursor:crosshair}
+.bar{justify-content:space-between}
+#sensitivity{color:#b2c3d5}
+details{margin-top:14px;color:#bacbda;max-width:86ch}
+summary{cursor:pointer}
+p{margin:8px 0}
+@media(max-width:720px){.pair{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}nav button{flex-basis:100%}.caption{gap:3px}h1{font-size:22px}}
+</style>
+<main>
+<header><h1>When to hold</h1><div class="bar"><label>Render <select id="run"></select></label>
+<a id="csv">Download CSV</a></div></header>
+<nav id="windows" aria-label="Search windows"></nav>
+<div id="summary"></div>
+<div class="pair">
+<div><div class="caption"><b class="green" id="anchor"></b><small id="timing"></small></div>
+<a id="left" target="_blank"><img alt="Fixed comparison frame"></a></div>
+<div><div class="caption"><b id="current"></b><small id="position"></small></div>
+<a id="right" target="_blank"><img alt="Original source frame under inspection"></a></div>
+</div>
+<div id="note"></div>
+<div class="controls">
+<button id="back" aria-label="Previous frame">←</button>
+<input type="range" id="scrub" aria-label="Inspect source frame">
+<button id="next" aria-label="Next frame">→</button>
+<button id="jump">Selection</button><span id="marks"></span>
+</div>
+<section>
+<div class="bar"><span id="status"></span>
+<label>Plot <select id="metric"><option value="score">Readiness score</option><option value="easing">Drop from peak change</option><option value="novelty">Layout difference</option><option value="fine">Fine detail</option><option value="mid">Medium detail</option><option value="consistency">Detail consistency</option><option value="change">Frame change</option></select></label></div>
+<svg id="chart" role="img" aria-label="Measurement by source frame"></svg>
+<div class="bar"><small><span class="green">● Selection</span> &nbsp; <span style="color:#ffe0a0">◇ Artist pick</span> &nbsp; │ Inspecting &nbsp; ▧ Possible hold</small><small id="gate"></small></div>
+<div class="stats" id="stats"></div>
+</section>
+<section><div class="bar"><b>How much settling is enough?</b><span id="sensitivity"></span></div>
+<small>Each threshold runs independently. A larger drop in frame change makes the selector wait longer.</small></section>
+<details><summary>How to read the study</summary>
+<p>Use the arrows, slider or plot to change the original frame on the right. Open either image at full size. The left stays on the first qualifying frame, or the start of the window if none qualifies.</p>
+<p>The score gives up to 45 points for texture retained relative to the strongest so far, 35 for a changed layout and 20 for detail carried forward. A frame needs 70 points, enough structure, layout difference of at least 0.20, detail consistency of at least 0.08 and a 20% drop from peak change. The artist's notes are added afterward.</p>
+<p>All images come from the original render. The shaded span estimates where a hold could replace later generation calls. Later measurements show what happened as generation continued. Each search starts from the original preceding frame. An actual hold could change the next scene.</p>
+</details>
+</main>
+<script>
+const runs=/*RUN_DATA*/;
+const el=id=>document.getElementById(id);
+let run, win, tab=0, current;
+const time=i=>Number((i/run.fps).toFixed(3))+' s';
+const tag=i=>i==null?'None':'#'+i;
+const percent=x=>(100*x).toFixed(1)+'%';
+function button(parent,label,fn){
+ const b=document.createElement('button'); b.textContent=label;b.onclick=fn;el(parent).append(b);return b
+}
+function photo(id,i){
+ const url=run.path+'/frame_'+String(i).padStart(6,'0')+'.png';
+ const a=el(id);a.href=url;a.firstElementChild.src=url
+}
+function show(k){
+ run=runs[el('run').selectedIndex];tab=k;win=run.searches[k];
+ el('csv').href='candidates-'+(el('run').selectedIndex+1)+'.csv';
+ el('windows').replaceChildren();
+ run.searches.forEach((w,j)=>{
+  const b=button('windows',time(w.first)+' – '+time(w.end)+'   ·   Frames '+w.first+'–'+(w.end-1),()=>show(j));
+  b.setAttribute('aria-pressed',k===j);
+  const label=document.createElement('b');
+  label.textContent=(w.choice==null?'No hold':'Selected '+tag(w.choice))+
+    (w.picks.length?'   ·   '+(w.picks.includes(w.choice)?'Exact match':'Artist '+w.picks.map(tag).join(', ')):'');
+  b.append(label)
+ });
+ const selected=win.choice!=null, ref=win.choice??win.first;
+ el('anchor').textContent=(selected?'Selected ':'Window start ')+tag(ref);
+ el('timing').textContent=time(ref)+' · '+run.fps+' source FPS';
+ el('summary').textContent=selected?
+   win.skipped?'A '+Number(((win.skipped+1)/run.fps).toFixed(3))+' s hold through '+tag(ref+win.skipped)+' could skip '+win.skipped+' generation calls. Both images show the original render.':'The choice came at the window boundary. No calls could be skipped.':
+   'No frame cleared all checks. Generation would continue.';
+ photo('left',ref);el('jump').hidden=!selected;
+ el('marks').replaceChildren();
+ for(const p of win.picks) button('marks','Artist '+tag(p),()=>inspect(p));
+ el('scrub').min=win.first;el('scrub').max=win.end-1;
+ el('sensitivity').textContent=Object.entries(win.thresholds).map(([n,i])=>n+'%'+(n==='20'?' (default)':'')+' → '+tag(i)).join('      ·      ');
+ const other=win.picks.find(i=>i!==ref);
+ inspect(other??Math.min(win.end-1,ref+Math.max(1,Math.round(run.fps))))
+}
+function inspect(i){
+ current=Math.max(win.first,Math.min(win.end-1,i));
+ const r=win.rows[current-win.first];
+ el('scrub').value=current;photo('right',current);
+ el('current').textContent='Original '+tag(current)+(r.pick?'  ·  Artist pick':'');
+ el('position').textContent=time(current);
+ el('note').textContent=r.note?'Artist on '+tag(current)+'   ·   '+r.note:'';
+ el('status').textContent=tag(current)+'   ·   '+(r.chosen?'First frame ready to hold':r.reason)+
+  (win.choice!=null&&current>win.choice?'   ·   After selection':'');
+ el('stats').replaceChildren();
+ for(const [name,val] of [['Score / 100',r.score.toFixed(1)],['Texture retained',percent(r.retained)],['Layout difference',r.novelty.toFixed(3)],['Detail consistency',r.consistency?.toFixed(3)??'—'],['Drop from peak',percent(r.easing)]]){
+  const d=document.createElement('div'), b=document.createElement('b');
+  d.textContent=name;b.textContent=val;d.append(b);el('stats').append(d)
+ }
+ plot()
+}
+function plot(){
+ const svg=el('chart'), key=el('metric').value, W=svg.clientWidth,H=144;
+ const step=(W-46)/win.rows.length;
+ const x=i=>38+(i-win.first+.5)*step;
+ const gate=({score:70,novelty:.2,consistency:.08,easing:.2})[key];
+ const vals=win.rows.map(r=>r[key]).filter(v=>v!=null);
+ const low=Math.min(0,...vals), high=key==='score'?100:gate!=null?1:Math.max(.01,...vals);
+ const y=v=>10+104*(high-v)/(high-low);
+ let out='';
+ if(win.skipped)out+='<rect x="'+(x(win.choice)+step/2)+'" y="9" width="'+step*win.skipped+'" height="106" fill="#21413f"/>';
+ for(const v of [low,(high+low)/2,high]){
+  const label=Number(v.toFixed(2));
+  out+='<path d="M38 '+y(v)+'H'+W+'" stroke="#344455"/><text x="1" y="'+(y(v)+4)+'" fill="#acbdce" font-size="11">'+label+'</text>'
+ }
+ el('gate').textContent=gate!=null?'Dashed line at '+gate:'';
+ if(gate!=null)out+='<path d="M38 '+y(gate)+'H'+W+'" stroke="#bbc6d3" stroke-dasharray="4 5"/>';
+ out+='<path d="M'+x(current)+' 6V118" stroke="#fff"/>';
+ let prev=null;
+ for(const r of win.rows){
+  const a=x(r.frame),v=r[key],b=y(v);
+  if((r.frame-win.first)%Math.max(1,Math.ceil(30/step))===0)
+   out+='<text x="'+a+'" y="136" fill="#c6d5e5" text-anchor="middle" font-size="12">'+r.frame+'</text>';
+  if(v!=null){
+   if(prev)out+='<path d="M'+prev+'L'+a+' '+b+'" stroke="#88b7fd" stroke-width="2"/>';
+   out+='<circle cx="'+a+'" cy="'+b+'" r="'+(r.chosen?6:3.5)+'" fill="'+(r.chosen?'#74e3bf':'#88b7fd')+'"/>';
+   if(r.pick)out+='<path d="M'+a+' '+(b-9)+'l9 9 -9 9 -9 -9Z" fill="none" stroke="#ffe0a0" stroke-width="2"/>';
+  }
+  prev=v==null?null:a+' '+b
+ }
+ svg.innerHTML=out
+}
+for(const r of runs)el('run').add(new Option(r.label,r.label));
+el('run').onchange=()=>show(tab);el('metric').onchange=plot;
+el('scrub').oninput=e=>inspect(+e.target.value);
+el('chart').onclick=e=>inspect(win.first+Math.floor((e.clientX-el('chart').getBoundingClientRect().left-38)/(el('chart').clientWidth-46)*win.rows.length));
+el('jump').onclick=()=>inspect(win.choice);
+el('back').onclick=()=>inspect(current-1);
+el('next').onclick=()=>inspect(current+1);
+window.onkeydown=e=>{
+ if(e.target.matches('select,input'))return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key))inspect(current+(e.key==='ArrowLeft'?-1:1))
+};
+window.onresize=plot;show(0);
+</script>
+</html>

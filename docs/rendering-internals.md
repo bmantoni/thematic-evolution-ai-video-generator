@@ -17,7 +17,7 @@ These defaults come from `render_settings.RenderLimits`. They apply to the priva
 
 | Resource | Maximum |
 | --- | ---: |
-| Effective image | 1,327,104 pixels, 4096 per side |
+| Effective image | 2,073,600 pixels, 4096 per side |
 | Source image | 16,777,216 pixels, 8192 per side, 16 MiB each |
 | Complete bundle | 64 MiB |
 | Manifest / storyboard | 32 KiB / 256 KiB |
@@ -26,14 +26,14 @@ These defaults come from `render_settings.RenderLimits`. They apply to the priva
 | Prompt / sampling steps | 4096 UTF-8 bytes / 50 steps per generated frame, including inherited workflow defaults |
 | Duration | 120 seconds |
 | Generation / output FPS | 30 / 60 |
-| Generated / output frames | 120 / 720 |
+| Generated / output frames | 240 / 1,440 |
 | JSON depth / nodes | 16 / 8192 |
 
 Preflight and generation round the decimal product of FPS and duration up once. At 1.1 FPS for 100 seconds this produces exactly 110 frames. For musical lengths the count uses bars, beats per bar and BPM directly. Three four-beat bars at 150 BPM produce 24 frames at 5 FPS. On resume, a historical plan can retain its earlier rounding if the reconstructed plan and archived checkpoint still match. A new render always uses the exact calculation.
 
 Private preflight accepts fractional `generation_fps` values whose reduced decimal fraction has a numerator and denominator no larger than 1,001,000. For example, `2.4` becomes `12/5`. The renderer passes that exact rate to FFmpeg so preview timing matches preflight. Excess precision such as `4.000000001` is rejected for private inputs. Local boards outside this bound retain their previous FFmpeg parsing behavior. Preview frame counts round half frames upward, while interpolation uses nearest-even rounding.
 
-All limits apply simultaneously. At 4 generated FPS and 24 output FPS, 30 seconds already reaches both frame caps. A 31-second board at those rates is rejected. Native 1536 × 864 reaches the pixel ceiling exactly. Storyboards cannot raise the policy. Unsupported settings, arbitrary workflow graphs, custom interpolation model names, external file references and executable bundle contents are outside this interface. Local renderer options are not automatically valid private storyboard fields.
+All limits apply simultaneously. At 4 generated FPS and 24 output FPS the development engine reaches both frame caps at 60 seconds. Modal v1.3.0 limits output to 1,327,104 pixels, 120 generated frames and 720 video frames (30 seconds at these rates). Storyboards cannot raise the policy. Unsupported settings, arbitrary workflow graphs, custom interpolation model names, external file references and executable bundle contents are outside this interface. Local renderer options are not automatically valid private storyboard fields.
 
 ## Developer checks
 
@@ -135,6 +135,8 @@ Future owner-only dispatch must persist trusted usage across processes, supply a
 A dedicated private input Volume would let the owner upload data from a laptop without rebuilding or publishing the engine. Use a separate private output Volume to prevent rendered files from entering the verified input inventory. Before adoption, confirm that workspace membership and Volume permissions restrict access to the owner. Keep authentication in the owner's local Modal configuration and protected execution environment.
 
 Recommended organization is `inputs/<opaque-bundle-id>/` on the input Volume and `jobs/<opaque-job-id>/` on the output Volume. Use a fresh ID for every changed bundle or job. Mount inputs read-only where supported, validate the snapshot and keep executable engine code in the selected release. Volume contents can change, so a directory name alone cannot pin a run.
+
+Camera holds retain the full source sequence and skip sampling only. A held step records `hold_anchor` in the plan. A value of −1 selects the fitted starter. Other values identify a generated source frame. Resume reconstructs the cumulative camera transform from the plan and reads that anchor from the verified checkpoint. New checkpoints record `feedback_algorithm` as `guarded-v1`. Earlier checkpoints continue with their original weighted blend when resumed on a compatible engine. Job-level engine pins still apply.
 
 New local checkpoints pin the storyboard interpolation flag, model and CRF, using defaults of disabled, `rife-v4` and 17. Recovery compares these settings with the archived storyboard before repairing frames. `--skip-interpolation` defers execution without changing the storyboard identity. Older manifests without interpolation metadata use the archived storyboard when available. Historical version 1 checkpoints without either record cannot establish the original interpolation settings.
 

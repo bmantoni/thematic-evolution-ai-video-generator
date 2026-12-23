@@ -1,0 +1,96 @@
+{
+  "storyboard_version": 2,
+  "start_image": "starter.png",
+  "resolution": {"width": 1024, "height": 576},
+  "duration_bars": 8,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "interpolation": {"enabled": true, "model": "rife-v4", "crf": 17},
+  "music": {
+    "enabled": true,
+    "bpm": 120,
+    "beats_per_bar": 4,
+    "offset_seconds": 0,
+    "modulations": [
+      {"every_bars": 2, "effect": "saturation_pulse", "strength": 0.08, "decay_beats": 1}
+    ],
+    "exclude_ranges": [[{"bar": 5}, {"bar": 6}]]
+  },
+  "camera_easing": {"duration_beats": 1},
+  "timeline": [
+    {
+      "bar": 1,
+      "hold": {"anchor": "starter", "seconds": 2},
+      "seed": 762913,
+      "seed_mode": "random",
+      "zoom": 1.004,
+      "color_coherence": 0.32,
+      "luminance_coherence": 0.12
+    },
+    {
+      "bar": 2,
+      "prompt": "A wolf in profile. Individual teal hairs curl into a ring around its amber eye. A fine magenta reflection arcs across the pupil.",
+      "denoise": 0.36,
+      "feedback_blend": 0.52
+    },
+    {
+      "bar": 2, "beat": 3,
+      "prompt": "The ring opens into a wide aerial view through a circular arch of turquoise basalt columns. Small round stones line the inner rim. A winding pink river leads to an amber sunset.",
+      "denoise": 0.78,
+      "feedback_blend": 0.92,
+      "color_coherence": 0.24,
+      "luminance_coherence": 0.06,
+      "zoom": 1.018
+    },
+    {
+      "bar": 3,
+      "hold": {"anchor": "generated", "seconds": 1},
+      "denoise": 0.52,
+      "feedback_blend": 0.72,
+      "zoom": 1.004,
+      "effects": [
+        {"effect": "bloom_pulse", "strength": 0.2, "decay_beats": 1}
+      ]
+    },
+    {
+      "bar": 3, "beat": 3,
+      "prompt": "The same circular arch of narrow basalt columns, pebbles along its inner rim, and a pink river at sunset. Thin gold veins spread across the chipped tops of the columns.",
+      "color_reference": "current",
+      "color_coherence": 0.38,
+      "luminance_coherence": 0.12,
+      "denoise": 0.4,
+      "feedback_blend": 0.58
+    },
+    {
+      "bar": 5,
+      "prompt": "The arch and pebble rim frame a still valley. The gold light on the basalt reflects in ripples traveling down the winding pink river.",
+      "denoise": 0.46,
+      "feedback_blend": 0.64
+    },
+    {
+      "bar": 6, "beat": 3,
+      "prompt": "The winding river becomes a luminous trail through a deep forest. The circular arch becomes a canopy of interlocking teal branches. A low amber sun shines through the leaves.",
+      "denoise": 0.76,
+      "feedback_blend": 0.9,
+      "color_coherence": 0.2,
+      "luminance_coherence": 0.06,
+      "zoom": 1.015
+    },
+    {
+      "bar": 7,
+      "denoise": 0.5,
+      "feedback_blend": 0.68,
+      "zoom": 1.005
+    },
+    {
+      "bar": 8,
+      "prompt": "A winding luminous trail under a circular canopy. Gold pollen drifts through angled shafts of amber light. Fine veins are visible on individual teal leaves.",
+      "color_reference": "current",
+      "color_coherence": 0.35,
+      "luminance_coherence": 0.12,
+      "denoise": 0.34,
+      "feedback_blend": 0.5,
+      "zoom": 1
+    }
+  ]
+}

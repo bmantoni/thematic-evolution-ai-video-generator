@@ -1,15 +1,21 @@
-"""Recursive FLUX renderer. Requires Pillow and optionally FFmpeg."""
+"""Recursive FLUX renderer with guarded feedback, camera holds and optional FFmpeg."""
 import argparse, copy, hashlib, io, json, math, pathlib, subprocess, time, urllib.request, urllib.parse, uuid, shutil, random, sys
 from fractions import Fraction
 from PIL import Image, ImageOps
 from storyboard_resolution import fit_starter, parse_resolution
-from storyboard_timing import (FEEDBACK_COLOR_EFFECTS, MusicalClock, generation_due, is_unified,
-                               modulation_for_stage, number, split_storyboard)
+from storyboard_timing import (FEEDBACK_COLOR_EFFECTS, SCENE_DEFAULTS, MusicalClock, generation_due, hold_frames, is_unified,
+                               modulation_for_stage, number, split_storyboard, uses_scenes)
 from checkpoint_store import Checkpoint, publish, read_png, run_lock, signature, write_json
 
-def stabilize(generated, transformed, reference, blend, coherence):
+def stabilize(generated, transformed, reference, blend, coherence, *, stages=None, guarded=True):
     """Blend new detail, then partially match active reference chroma histograms in YCbCr space."""
-    mixed=Image.blend(transformed, generated, blend)
+    if guarded and 0 < blend < 1:
+        from precision_feedback import feedback_mix, rgb
+        mixed = rgb(feedback_mix(transformed, generated, blend))
+    else:
+        mixed = Image.blend(transformed, generated, blend)
+    if stages is not None:
+        stages['blend'] = mixed
     if coherence == 0: return mixed
     y, cb, cr=mixed.convert("YCbCr").split()
     _, rb, rr=reference.convert("YCbCr").split()
@@ -144,7 +150,7 @@ def interpolation_settings(board):
     }
 
 
-def main():
+def main(argv=None, *, probe=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--workflow',default='flux-fp16-image-to-image.json'); p.add_argument('--storyboard',required=True)
     p.add_argument('--image'); p.add_argument('--output'); p.add_argument('--server',default='http://127.0.0.1:8188'); p.add_argument('--dry-run',action='store_true')
@@ -152,7 +158,7 @@ def main():
     p.add_argument('--skip-interpolation', action='store_true', help='Skip RIFE; retry it separately')
     p.add_argument('--modulate', action='store_true', help='Apply unified storyboard effects after generation')
     p.add_argument('--audio', type=pathlib.Path, help='Master audio for --modulate (starts at video time zero)')
-    a=p.parse_args(); base=a.server.rstrip('/')
+    a=p.parse_args(argv); base=a.server.rstrip('/')
     if a.audio and not a.modulate:
         p.error('--audio requires --modulate')
     if a.audio and not a.audio.is_file():
@@ -169,8 +175,19 @@ def main():
         r=json.loads(req('/upload/image',data,{'Content-Type':'multipart/form-data; boundary='+boundary})); return '/'.join(filter(None,[r.get('subfolder'),r['name']]))
     w=json.loads(pathlib.Path(a.workflow).read_text()); s=json.loads(pathlib.Path(a.storyboard).read_text(encoding='utf-8-sig')); sampler=w['56:52']['inputs']; prompt=w['56:51']['inputs']['text']
     resolution = parse_resolution(s)
-    duration, generation_timeline, modulation = split_storyboard(s)
     out = pathlib.Path(a.output or s.get('output', 'recursive_test'))
+    # Never change the feedback path mid-render. This hint only selects the
+    # defaults. The complete plan and manifest are still verified under lock.
+    scene_defaults = SCENE_DEFAULTS
+    saved = None
+    if a.resume and uses_scenes(s):
+        manifest = Checkpoint(out).manifest
+        if manifest.is_file():
+            saved = json.loads(manifest.read_bytes())['compatibility']
+            scene_defaults = saved.get('scene_defaults')
+            if scene_defaults not in (None, 'coherence-v1', 'choreography-v1', SCENE_DEFAULTS):
+                raise ValueError('Incompatible resume configuration: unknown scene defaults')
+    duration, generation_timeline, modulation = split_storyboard(s, scene_defaults=scene_defaults)
     visual_references = None
     if 'reference_seed' in s or any('reference_image' in e or 'reference_strength' in e
                                     for e in generation_timeline):
@@ -186,6 +203,9 @@ def main():
     n = generation_count(fps, duration, s)
     if a.resume:
         n = resume_count(out, fps, duration, n)
+    held = hold_frames(generation_timeline, n, fps)
+    if probe is not None:
+        probe.validate(n, out)
     interp_args=[]
     if enabled:
         if outfps<=fps or n<2: raise ValueError('Interpolation requires at least two frames and output_fps > generation_fps')
@@ -249,6 +269,8 @@ def main():
         if not isinstance(state['seed'],int) or not 0<=state['seed']<2**64: raise ValueError('seed must be an unsigned 64-bit integer')
         if not isinstance(state['steps'],int) or state['steps']<1 or state['cfg']<0: raise ValueError('invalid steps or cfg')
         v=dict(state)
+        if i in held:
+            v["hold_anchor"] = held[i]
         if camera_duration is not None:
             frame_time = i / fps
             for key in CAMERA_SETTINGS:
@@ -273,6 +295,31 @@ def main():
         if visual_references is not None:
             v.update(visual_references.plan_fields())
         plan.append(v)
+    if any('adaptive_hold' in e for e in events):
+        from tools.adaptive_holds import schedule as schedule_holds
+        schedule_holds(events, plan, fps)
+    readiness = clip = None
+    if uses_scenes(s):
+        from tools.scene_lifecycle import schedule as schedule_scenes
+        if scene_defaults == 'readiness-v1' and any('scene' in event for event in events):
+            from tools.scene_readiness import CLIP, TIMING, Clip, mode
+            readiness = mode()
+            if saved is not None:
+                readiness = saved.get('scene_readiness')
+                if readiness not in (CLIP, TIMING):
+                    raise ValueError('Incompatible resume configuration: unknown scene readiness')
+        schedule_scenes(events, plan, fps, infer=s.get('scene_stabilization', False),
+                        readiness=readiness)
+        if readiness:
+            methods = {cue.get('adaptive_hold', {}).get('readiness') for cue in plan}
+            if CLIP in methods:
+                clip = Clip()
+                print('Checking scene destinations locally with CLIP on CPU.')
+            elif TIMING in methods:
+                print('Scene timing and visual checks only. No destination matching.')
+    adaptive_holds = any('adaptive_hold' in cue for cue in plan)
+    if adaptive_holds:
+        from tools.adaptive_holds import AdaptiveHolds
     if a.dry_run:
         for i,v in enumerate(plan): print(i,round(i/fps,3),v)
         if enabled: print("Interpolation enabled:", interp_args)
@@ -302,6 +349,10 @@ def main():
         'adaptive_denoise': adaptive,
         'interpolation': interpolation_settings(s),
     }
+    if scene_defaults and any('scene' in event for event in events):
+        compatibility['scene_defaults'] = scene_defaults
+        if readiness:
+            compatibility['scene_readiness'] = readiness
     if visual_references is not None and visual_references.activations:
         compatibility['redux'] = signature(visual_references.metadata())
     if a.resume:
@@ -315,6 +366,13 @@ def main():
     with run_lock(out):
         if a.modulate and modulated.exists():
             p.error(f'{modulated} already exists; use modulate_video.py for a separate export')
+        # A pre-19.3 checkpoint must finish with the blend that made its prefix.
+        guarded = True
+        if a.resume:
+            saved = json.loads(checkpoint.manifest.read_bytes())['compatibility']
+            guarded = 'feedback_algorithm' in saved
+        if guarded:
+            compatibility['feedback_algorithm'] = 'guarded-v1'
         if a.resume:
             original, _ = checkpoint.load(compatibility, allow_legacy_interpolation=True)
             if signature(json.loads((out / 'plan.json').read_text(encoding='utf-8'))) != compatibility['plan']:
@@ -384,9 +442,11 @@ def main():
                 if event == 'current':
                     reference = checkpoint_image(checkpoint, index - 1, original)
                 break
+        selector = AdaptiveHolds(plan, held, checkpoint, start, fps, clip=clip) if adaptive_holds else None
         reference_uploads = {}
+        hold_camera = None
         for i in range(start, n):
-            v = plan[i]
+            v = selector.cue(i) if selector is not None else plan[i]
             if 'color_reference' in v:
                 reference=(im if v['color_reference']=='current' else original).copy()
                 snapshot = out / f'color_reference_{i:06d}.png'
@@ -395,6 +455,24 @@ def main():
                     reference.save(staged)
                     publish(staged, snapshot)
                 print(f'Color reference: {v["color_reference"]} at {i/fps:.2f}s',flush=True)
+            if i in held:
+                anchor = held[i]
+                if hold_camera is None:
+                    from precision_feedback import HeldCamera
+                    hold_camera = HeldCamera(checkpoint_image(checkpoint, anchor, original))
+                    # A resumed hold rebuilds the camera map, never the saved pixels.
+                    for j in range(max(1, anchor + 1), i):
+                        hold_camera.advance(plan[j])
+                if i > 0:
+                    hold_camera.advance(v)
+                print(f'Frame {i+1}/{n}: {i/fps:.2f}s held', flush=True)
+                im = hold_camera.frame()
+                checkpoint.write_frame(i, im)
+                if probe is not None and i in probe.frames:
+                    probe.save(i, dict(v, hold_anchor=anchor),
+                               dict(camera=im, corrected=im, reference=reference))
+                continue
+            hold_camera = None
             z=v['zoom']; width,height=size
             # Inverse affine transform: pan is camera displacement in source-image axes.
             # Reflected padding covers exposed boundaries for rotation and pan.
@@ -412,6 +490,11 @@ def main():
             else:
                 transformed = tiled.transform(*transform_args)
                 flux_input = transformed
+            if selector is not None and i in selector.evolving:
+                import precision_feedback
+                reinforced = selector.reinforce(i, transformed)
+                flux_input = precision_feedback.rgb(reinforced)
+                transformed = reinforced if luminance else flux_input
             if 'pre_flux_color' in v:
                 flux_input = feedback_color(flux_input, v['pre_flux_color'])
             if flux_input.size != size:
@@ -436,15 +519,25 @@ def main():
             else: raise TimeoutError(pid)
             r=images[0]; raw=view(r['filename'],r.get('subfolder',''),r.get('type','output'))
             generated = generated_image(raw, flux_input.size)
+            capture = probe is not None and i in probe.frames
+            stages = {'upload': flux_input, 'raw': generated} if capture else None
             if generated.size != size:
                 generated = generated.crop((0, 4, size[0], size[1] + 4))
             blend, coherence = v['feedback_blend'], v['color_coherence']
+            options = {'stages': stages} if capture else {}
+            if not guarded:
+                options['guarded'] = False
             if luminance:
                 im = precision_feedback.stabilize(generated, transformed, reference,
-                                                  blend, coherence, luminance)
+                                                  blend, coherence, luminance, **options)
             else:
-                im = stabilize(generated, transformed, reference, blend, coherence)
+                im = stabilize(generated, transformed, reference, blend, coherence, **options)
             checkpoint.write_frame(i, im)
+            if selector is not None:
+                selector.observe(i)
+            if capture:
+                stages.update(camera=transformed, generated=generated, corrected=im, reference=reference)
+                probe.save(i, dict(v, feedback_algorithm='guarded-v1' if guarded else 'linear'), stages)
         preview = out / 'preview.mp4'
         if shutil.which('ffmpeg') and not preview.exists():
             staged = out / f'.preview-{uuid.uuid4().hex}.mp4'

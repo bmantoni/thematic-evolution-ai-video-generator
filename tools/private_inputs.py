@@ -163,10 +163,10 @@ def _staged_bundle(files):
         yield root
 
 
-def _validate(files):
+def _validate(files, *, local_scenes=False):
     from render_inputs import validate_bundle
     with _staged_bundle(files) as root:
-        result = validate_bundle(root, root.parent / 'job')
+        result = validate_bundle(root, root.parent / 'job', local_scenes=local_scenes)
         return {'manifest.json': result.manifest_sha256, **result.hashes}
 
 
@@ -175,7 +175,7 @@ def _wire(files):
     return b'\n'.join((header, b''.join(files.values())))
 
 
-def _worker(stream):
+def _worker(stream, *, local_scenes=False):
     header = stream.readline(32768)
     _check(header.endswith(b'\n'))
     files = {}
@@ -186,28 +186,39 @@ def _worker(stream):
         _check(len(files[name]) == size)
         remaining -= size
     _check(not stream.read(1))
-    return _validate(files)
+    return _validate(files, local_scenes=local_scenes)
 
 
-def _docker(files, image):
+def _docker(files, image, *, local_scenes=False):
     _check(isinstance(image, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/:@-]*', image))
     command = ['docker', 'run', '--rm', '-i', '--pull=never', '--network=none',
                '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges',
                '--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=96m', '--entrypoint=python',
                image, '-B', 'tools/private_inputs.py', '--validate-stdin']
+    if local_scenes:
+        command.append('--local-scenes')
     result = subprocess.run(command, input=_wire(files), stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL, check=True, timeout=180)
     return json.loads(result.stdout)
 
 
-def capture_bundle(directory, *, image=None, make_manifest=None):
+def capture_bundle(directory, *, image=None, make_manifest=None, local_scenes=False):
     """Return verified immutable bytes only. Windows requires a local Linux image."""
     try:
         _check(os.name != 'nt' or image is not None)
         files = _capture(directory)
         if make_manifest and 'manifest.json' not in files:
             files['manifest.json'] = make_manifest(files)
-        verified = _validate(files) if image is None else _docker(files, image)
+        if image is None:
+            verified = _validate(files, local_scenes=local_scenes)
+        elif local_scenes:
+            # Older Docker validators still handle ordinary local boards.
+            from storyboard_timing import uses_scenes
+            name = json.loads(files['manifest.json'])['storyboard']
+            board = json.loads(files[name].decode('utf-8-sig'))
+            verified = _docker(files, image, local_scenes=uses_scenes(board))
+        else:
+            verified = _docker(files, image)
         _check(verified == {name: _digest(data) for name, data in files.items()})
         manifest = files.pop('manifest.json')
         return Snapshot(_digest(manifest), manifest, MappingProxyType(files))
@@ -580,7 +591,7 @@ if __name__ == '__main__':
             simulate_upload('/bundle')
             print('Simulated upload, selection and repeat passed. No remote upload or render.')
         else:
-            _check(sys.argv[1:] == ['--validate-stdin'])
-            print(json.dumps(_worker(sys.stdin.buffer)))
+            _check(sys.argv[1:] in (['--validate-stdin'], ['--validate-stdin', '--local-scenes']))
+            print(json.dumps(_worker(sys.stdin.buffer, local_scenes='--local-scenes' in sys.argv)))
     except Exception:
         raise SystemExit('Private input validation failed') from None

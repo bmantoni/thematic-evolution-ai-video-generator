@@ -80,12 +80,110 @@ def validate_modulation_stage(rule):
         raise ValueError('pre_flux only supports hue_pulse and saturation_pulse')
 
 
-def split_storyboard(storyboard):
+def uses_scenes(board):
+    return board.get('scene_stabilization', False) is not False or any(
+        isinstance(e, dict) and ('scene' in e or 'elaboration_prompt' in e or 'transition_prompt' in e)
+        for e in board.get('timeline', []))
+
+
+# Opening and spiral arrival in the approved Crystal Valley take. Later
+# scenes need room to change palette while retaining a link to the starter.
+OPENING_COHERENCE = {'color_coherence': .58, 'luminance_coherence': .16}
+TRANSITION_COHERENCE = {'color_coherence': .32, 'luminance_coherence': .12}
+
+
+SCENE_DEFAULTS = 'readiness-v1'
+
+
+def scene_events(board, events, duration, *, scene_defaults=SCENE_DEFAULTS):
+    """Expand artist-facing scene descriptions on the existing storyboard clock."""
+    if not uses_scenes(board):
+        return events
+    if type(board.get('scene_stabilization', False)) is not bool:
+        raise ValueError('scene_stabilization must be boolean')
+    ordered = sorted(events, key=lambda e: e['seconds'])
+    result = []
+    # Preserve authored controls. Supply a transition and a quieter tail only
+    # for shorthand scenes, stopping each default at its first explicit edit.
+    seeded = False
+    authored = set()
+    for index, event in enumerate(ordered):
+        cue = event.copy()
+        result.append(cue)
+        seeded |= 'seed_mode' in cue
+        authored.update(event)
+        if 'transition_prompt' in cue and ('scene' not in cue or cue['seconds'] == 0):
+            raise ValueError('Use transition_prompt with a scene after the opening')
+        if not {'scene', 'elaboration_prompt'} & cue.keys():
+            continue
+        at = number(cue['seconds'], 'scene start')
+        if not 0 <= at < duration:
+            raise ValueError('Scene must begin within the render')
+        for key in ('scene', 'elaboration_prompt', 'transition_prompt'):
+            if key in cue and (not isinstance(cue[key], str) or not cue[key].strip()):
+                raise ValueError(f'{key} must be nonempty text')
+        if 'scene' not in cue:
+            if not {'prompt', 'reference_image', 'denoise'} & cue.keys():
+                raise ValueError('Pair elaboration_prompt with a scene or transition cue')
+            continue
+        if 'prompt' in cue:
+            raise ValueError('Choose either scene or prompt on one cue')
+        cue['prompt'] = cue['scene']
+        if not seeded:
+            cue['seed_mode'] = 'random'
+            seeded = True
+        opening = at == 0
+        if scene_defaults is not None:
+            # Only user-written keys persist as overrides. Keep explicit zero
+            # and let the two channels be controlled independently.
+            coherence = OPENING_COHERENCE if opening else TRANSITION_COHERENCE
+            for key, value in coherence.items():
+                if key not in authored:
+                    cue[key] = value
+        if (not opening and scene_defaults in ('choreography-v1', SCENE_DEFAULTS)
+                and not {'hold', 'adaptive_hold'} & cue.keys()):
+            from tools.scene_lifecycle import transition
+            fps = number(board.get('generation_fps', 4), 'generation_fps')
+            if fps <= 0:
+                raise ValueError('generation_fps must be positive')
+            result.extend(transition(cue, authored, ordered[index+1:], duration, fps))
+            continue
+        # Keep the original curve for holds and pre-choreography checkpoints.
+        defaults = ((0, .36, .62),) if opening else (
+            (0, .78, .92), (1, .72, .88), (1.5, .65, .82), (2, .57, .75), (3, .54, .73))
+        for delay, denoise, blend in defaults:
+            when = at + delay
+            if when >= duration:
+                break
+            settings = dict(denoise=denoise, feedback_blend=blend)
+            for other in ordered[index:]:
+                if other['seconds'] > when:
+                    break
+                if other is not event and {'scene', 'prompt', 'hold', 'adaptive_hold',
+                                            'reference_image', 'elaboration_prompt'} & other.keys():
+                    settings.clear()
+                    break
+                for key in ('denoise', 'feedback_blend'):
+                    if key in other:
+                        settings.pop(key, None)
+            if not settings:
+                break
+            if delay:
+                result.append(dict(seconds=when, **settings))
+            else:
+                cue.update(settings)
+    return sorted(result, key=lambda e: e['seconds'])
+
+
+def split_storyboard(storyboard, *, scene_defaults=SCENE_DEFAULTS):
     """Return duration, generation timeline, and modulation settings."""
     if not isinstance(storyboard, dict):
         raise ValueError('Storyboard must be an object')
     if not is_unified(storyboard):
-        return float(storyboard['duration']), storyboard.get('timeline', []), None
+        duration = float(storyboard['duration'])
+        events = scene_events(storyboard, storyboard.get('timeline', []), duration,
+                              scene_defaults=scene_defaults)
+        return duration, events, None
 
     music = storyboard.get('music')
     clock = MusicalClock.from_config(music, strict=True)
@@ -141,12 +239,46 @@ def split_storyboard(storyboard):
                 raise ValueError('Each effect must be an object using its timeline entry time')
             validate_modulation_stage(effect)
             modulation['events'].append(dict(effect, seconds=seconds))
-    return duration, generation, modulation
+    events = scene_events(storyboard, generation, duration, scene_defaults=scene_defaults)
+    return duration, events, modulation
 
 
 def generation_due(event_seconds, frame, fps):
     # Keep the legacy tolerance for equivalent floating-point boundaries.
     return event_seconds <= frame / fps + 1e-9
+
+
+def hold_frames(events, count, fps):
+    """Map each skipped source index to its anchor. -1 means the starter."""
+    held = {}
+    available = 0
+    for event in sorted((e for e in events if 'hold' in e), key=lambda e: e['seconds']):
+        spec = event['hold']
+        if not isinstance(spec, dict) or set(spec) - {'seconds', 'anchor'}:
+            raise ValueError('hold must contain seconds and an optional anchor')
+        duration = number(spec.get('seconds'), 'hold.seconds')
+        mode = spec.get('anchor', 'generated')
+        if duration <= 0 or mode not in ('starter', 'generated'):
+            raise ValueError('Use positive hold.seconds and a starter or generated anchor')
+        seconds = number(event['seconds'], 'hold start')
+        if seconds < 0 or (mode == 'starter' and seconds != 0):
+            raise ValueError('A starter hold must begin at zero, and holds cannot start before zero')
+        if seconds > count / fps or duration > count / fps + 1e-9:
+            raise ValueError('A hold must fit within the source frames')
+        first = max(0, math.ceil((seconds - 1e-9) * fps))
+        if first >= count or first < available:
+            raise ValueError('Overlapping hold or hold outside the source frames')
+        # Start on the same source tick that fires the event. The end is exclusive.
+        end = first + max(1, math.ceil((duration - 1e-9) * fps))
+        if end > count:
+            raise ValueError('A hold must fit within the source frames')
+        anchor = -1 if mode == 'starter' else first
+        if anchor + 1 >= end:
+            raise ValueError('A generated hold must include at least one frame after its anchor')
+        for i in range(anchor + 1, end):
+            held[i] = anchor
+        available = end
+    return held
 
 
 def output_frame(seconds, fps):
