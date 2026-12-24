@@ -45,7 +45,7 @@ class StoredPrivateRender(unittest.TestCase):
         self.digest = private_inputs.upload_bundle(root, self.storage)
         self.prefix = 'snapshots/' + self.digest + '/'
         self.objects = self.storage.inputs._objects
-        files = {name: 'a' * 64 for name in registry.PRIVATE_FILES}
+        files = {name: 'a' * 64 for name in registry.V2_FILES}
         files.update(registry.BASELINE['files'])
         files.update(registry.staging.REDUX_ASSETS)
         self.release = dict(registry.BASELINE, files=files, context=registry.digest(files),

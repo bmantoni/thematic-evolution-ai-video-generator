@@ -44,11 +44,41 @@ class ProofImage(unittest.TestCase):
                             "storyboard_timing.py", "storyboard_resolution.py", "flux-fp16-image-to-image.json",
                             "render_inputs.py", "render_settings.py", "render_validation.py",
                             "interpolate_frames.py", "modulate_video.py",
+                            "tools/scene_lifecycle.py", "tools/scene_readiness.py",
+                            "tools/adaptive_holds.py", "tools/scene_selection.py",
                             "samples/seed1.png", "samples/storyboard_modal_proof.json", *image.REDUX_ASSETS}
                 self.assertEqual({p.relative_to(dest).as_posix() for p in dest.rglob("*")
                                   if p.is_file()}, expected)
                 with self.assertRaises(FileExistsError):
                     image.stage(dest)
+
+    def test_staged_scene_example_needs_no_checkout_or_report_modules(self):
+        import os
+        import subprocess
+        import sys
+
+        def read(command, ref):
+            if command == "rev-parse":
+                return b"a" * 40
+            path = image.ROOT / ref.split(":", 1)[1]
+            data = path.read_bytes()
+            return data.replace(b"\\r\\n", b"\\n") if path.suffix == ".json" else data
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(image, "git", read):
+            root = Path(tmp) / "context"
+            image.stage(root)
+            modules = {p.relative_to(root).as_posix() for p in (root / "tools").rglob("*") if p.is_file()}
+            self.assertEqual(modules, set(image.SCENE_MODULES))
+            board = image.ROOT / "docs/examples/crystal-scenes.json"
+            program = ("import chain_flux, tools.scene_readiness as check; "
+                       "check.mode = lambda: check.TIMING; chain_flux.main()")
+            result = subprocess.run(
+                [sys.executable, "-B", "-c", program, "--storyboard", str(board),
+                 "--dry-run", "--skip-interpolation"], cwd=root, capture_output=True,
+                text=True, env={**os.environ, "PYTHONPATH": ""})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("timing-v1", result.stdout)
+            self.assertIn("63 15.75 ", result.stdout)
 
     def test_renderer_imports_are_staged_and_copied(self):
         import ast
@@ -63,11 +93,11 @@ class ProofImage(unittest.TestCase):
             self.assertIn(name, image.RENDERER)
             self.assertIn(name, copied)
             seen.add(name)
-            for node in ast.parse((image.ROOT / name).read_bytes()).body:
+            for node in ast.walk(ast.parse((image.ROOT / name).read_bytes())):
                 modules = ([node.module] if isinstance(node, ast.ImportFrom) else
                            [a.name for a in node.names] if isinstance(node, ast.Import) else [])
                 for module in modules:
-                    path = module.split(".")[0] + ".py"
+                    path = module.replace(".", "/") + ".py"
                     if (image.ROOT / path).is_file():
                         required.add(path)
 
@@ -88,7 +118,7 @@ class ProofImage(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp, patch.object(image, "git", read):
             dest = Path(tmp) / "context"
-            for missing in image.PRIVATE_MODULES:
+            for missing in (*image.PRIVATE_MODULES, *image.SCENE_MODULES):
                 for empty in (True, False):
                     error = ValueError if empty else subprocess.CalledProcessError
                     with self.subTest(module=missing, empty=empty), self.assertRaises(error):

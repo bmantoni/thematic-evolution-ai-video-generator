@@ -2,6 +2,10 @@
 
 For engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
 
+## Scene engine packaging (#127)
+
+The [candidate image](../deploy/proof/releases.md#engine-file-inventories) includes four runtime modules from `tools/`. The updated registry reads both the original private renderer and the expanded inventory. The existing CLI and worker still restrict automatic scenes to local ComfyUI. The next increment will add CPU matching and cloud submission for compatible engines. No promotion has occurred.
+
 ## Storyboard authoring
 
 Follow the [authoring guide](storyboard-authoring.md) to turn an artist's scene ideas and musical landmarks into one checked storyboard. A scene can establish an image, transform through a shared feature, settle, elaborate on a specific detail, and transform again. Keep these phases in the creative plan. The artist sets the scene cues. The local engine can select an anchor and guide the transition, settling and release. A future guided skill can use this same process and [worked example](examples/wolf-valley-forest.json).

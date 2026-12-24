@@ -17,9 +17,12 @@ BASELINE = json.loads((Path(__file__).resolve().parents[1] / "deploy/proof/basel
 PRE_REDUX_FILES = frozenset(BASELINE["files"]) | {"precision_feedback.py", "redux_reference.py"}
 PRE_RESOLUTION_FILES = PRE_REDUX_FILES | frozenset(staging.REDUX_ASSETS)
 FILES = PRE_RESOLUTION_FILES | {"storyboard_resolution.py"}
-RELEASE_VERSION = 2
+# v1.3.0 uses manifest version 2. Keep that inventory independent of new builds.
+V2_FILES = FILES | frozenset(staging.PRIVATE_MODULES)
+RELEASE_VERSION = 3
 PRIVATE_CAPABILITY = "private_jobs"
-PRIVATE_FILES = frozenset(staging.DEFINITION + staging.RENDERER + (staging.STORYBOARD,))
+PRIVATE_FILES = V2_FILES | frozenset(staging.SCENE_MODULES)
+VERSIONED_FILES = {2: V2_FILES, RELEASE_VERSION: PRIVATE_FILES}
 BOARD = BASELINE["files"][job.BOARD]
 
 
@@ -40,9 +43,9 @@ def validate(release):
     versioned = "version" in release or "capabilities" in release
     if versioned:
         keys.update(("version", "capabilities"))
-        if (type(release.get("version")) is not int or release["version"] != RELEASE_VERSION
-                or release.get("capabilities") != [PRIVATE_CAPABILITY]
-                or names != PRIVATE_FILES):
+        version = release.get("version")
+        if (type(version) is not int or names != VERSIONED_FILES.get(version)
+                or release.get("capabilities") != [PRIVATE_CAPABILITY]):
             raise ValueError("Incompatible release version, capabilities or private inventory")
     elif release != BASELINE and names not in (PRE_REDUX_FILES, PRE_RESOLUTION_FILES, FILES):
         raise ValueError("Invalid legacy engine inventory")

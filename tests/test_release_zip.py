@@ -7,26 +7,28 @@ from unittest.mock import patch
 import zipfile
 
 from tools import cloud_render as cli, engine_registry as registry, package_release as package
-from tests.test_engine_releases import private_candidate
+from tests.test_engine_releases import private_candidate, private_v2
 
 
 class ReleaseZip(unittest.TestCase):
     def test_extracted_client_resolves_tag_and_default_without_git(self):
         release = private_candidate()
-        state = registry.promote(registry.initial(), release)
+        prior = private_v2()
+        state = registry.promote(registry.register(registry.initial(), prior), release)
         version = 'v9.0.0'
         commit = 'a' * 40
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / 'engine-versions.json').write_text(json.dumps({version: state['default']}))
+            (root / 'engine-versions.json').write_text(json.dumps({
+                version: state['default'], 'v1.3.0': registry.digest(prior)}))
             with (patch.object(cli, 'ROOT', root), patch.object(cli, 'package', return_value=b'runner'),
                   patch.object(registry, 'git', side_effect=AssertionError),
                   patch.object(registry, 'urlopen') as fetch):
-                for selector in (version, 'default'):
+                for selector, expected in ((version, release), ('default', release), ('v1.3.0', prior)):
                     fetch.side_effect = [io.BytesIO(json.dumps({'object': {'sha': commit}}).encode()),
                                          io.BytesIO(json.dumps(state).encode())]
                     _, pin = cli.select_engine(False, selector)
-                    self.assertEqual(pin['release'], state['default'])
+                    self.assertEqual(pin['release'], registry.digest(expected))
                     self.assertEqual(pin['registry'], commit)
                     self.assertTrue(fetch.call_args.args[0].full_url.endswith('?ref=' + commit))
                 with self.assertRaisesRegex(ValueError, 'Unknown engine version'):
