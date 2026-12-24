@@ -20,7 +20,7 @@ For a Modal render, [download the job](../README.md#reconnect-after-closing-the-
 ./visualizer branch abc123def456 --bundle "$HOME/wolf" --view "$HOME/frame-picker"
 ```
 
-Open the printed `index.html` in your browser. Drag the slider or chart, or step one source frame at a time with the arrow keys. The left image is the **last frame you keep**. The right image is the **first frame you would replace** in the original video. The peaks are suggestions for finding detail. Choose the composition you like.
+To start the viewer at a particular cut, include `--after-frame 39` alongside `--view`. Open the printed `index.html` in your browser. Drag the slider or chart, or step one source frame at a time with the arrow keys. The left image is the **last frame you keep**. The right image is the **first frame you would replace** in the original video. The peaks are suggestions for finding detail. Choose the composition you like.
 
 **Check the cut.** Click **Copy preview command** and paste it in Bash from the project folder. You can also skip the viewer if you already know the frame number. For example, to preview a local ending for a downloaded Modal job, run the following command.
 
@@ -35,7 +35,26 @@ In a 16-second video generated at 4 FPS, frame 39 appears at 9.75 seconds. You k
 - The preview checks the whole source sequence against the saved frame hashes and dimensions. If a file is missing, restore the original job or complete the download. Use [resume](../README.md#resume-an-interrupted-render) for unfinished work.
 - The viewer stores paths and links to the original PNGs. Keep the viewer private and leave the files in place.
 
-Both modes are offline previews. They never submit work, upload files or create a new take.
+The viewer and `--check` are offline previews. They never submit work, upload files or create a new take.
+
+## Render the new ending locally
+
+Start [ComfyUI](../README.md#running-locally) and check your [RIFE setup](linux.md#finish-video-on-the-gpu) if the storyboard uses interpolation. For a Modal scene render that used CPU CLIP, [install the same scene model locally](storyboards.md#check-whether-the-destination-arrived).
+
+Once you like the cut, keep the same job and bundle arguments as your preview. Use `--local --render` to generate the new ending immediately. For a downloaded Modal job, run this in Bash with your job ID and original bundle folder.
+
+```bash
+./visualizer branch abc123def456 --bundle "$HOME/wolf" \
+  --after-frame 39 --seed 204039 --local --render
+```
+
+For a local job, omit `--bundle "$HOME/wolf"`. On Windows, run the command printed by the picker in PowerShell from the project folder. Replace `--check` with `--render` and add `--seed 204039` if you want a different ending.
+
+- **Choose a variation.** A seed gives the whole ending a new, repeatable sequence. It starts at the first replaced frame and uses the original frame numbers. Omit the option to keep all the parent seeds, even when branching an earlier variation. The storyboard, scene cues, frame rate and effects stay the same.
+- **Find your video.** The CLI prints the new ID and folder. Use `./visualizer jobs` to find them again. Open `finished.mp4`, or `modulated.mp4` when there are post effects. Use `--output` to choose a new folder yourself.
+- **Recover a stopped take.** Restart ComfyUI and run `./visualizer resume NEW_JOB_ID` with the new take's ID and the same checkout. Pass the same `--rife` path if you supplied one. The new job has its own inputs, kept frames and checkpoints. Once generation has started it can resume without the parent folder.
+
+The kept source PNGs are copied byte for byte. The engine replays them to recover scene anchors and feedback. Interpolation and encoding run across the whole take so motion can cross the cut. The last few interpolated images before the first new source frame can change.
 
 ## Build a report
 

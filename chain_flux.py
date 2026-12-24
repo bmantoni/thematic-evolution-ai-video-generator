@@ -154,6 +154,7 @@ def main(argv=None, *, probe=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--workflow',default='flux-fp16-image-to-image.json'); p.add_argument('--storyboard',required=True)
     p.add_argument('--image'); p.add_argument('--output'); p.add_argument('--server',default='http://127.0.0.1:8188'); p.add_argument('--dry-run',action='store_true')
+    p.add_argument('--branch-request', type=pathlib.Path, help=argparse.SUPPRESS)
     p.add_argument('--resume', action='store_true', help='Continue an existing checkpointed run')
     p.add_argument('--skip-interpolation', action='store_true', help='Skip RIFE; retry it separately')
     p.add_argument('--modulate', action='store_true', help='Apply unified storyboard effects after generation')
@@ -320,6 +321,18 @@ def main(argv=None, *, probe=None):
     adaptive_holds = any('adaptive_hold' in cue for cue in plan)
     if adaptive_holds:
         from tools.adaptive_holds import AdaptiveHolds
+    branch = None
+    if a.branch_request:
+        branch = json.loads(a.branch_request.read_bytes())['branch']
+        keep = branch['after_frame'] + 1
+        if not 0 < keep < n or len(branch['hashes']) != keep:
+            raise ValueError('Invalid branch boundary')
+        for cue, seed in zip(plan, branch['seeds'], strict=True):
+            if type(seed) is not int or not 0 <= seed < 2**64:
+                raise ValueError('Invalid branch seed')
+            cue['seed'] = seed
+        if signature(plan) != branch['plan']:
+            raise ValueError('Local frame settings differ from the selected take. Check the engine and CPU scene model.')
     if a.dry_run:
         for i,v in enumerate(plan): print(i,round(i/fps,3),v)
         if enabled: print("Interpolation enabled:", interp_args)
@@ -353,6 +366,8 @@ def main(argv=None, *, probe=None):
         compatibility['scene_defaults'] = scene_defaults
         if readiness:
             compatibility['scene_readiness'] = readiness
+    if branch:
+        compatibility['branch'] = signature(branch)
     if visual_references is not None and visual_references.activations:
         compatibility['redux'] = signature(visual_references.metadata())
     if a.resume:
@@ -410,6 +425,8 @@ def main(argv=None, *, probe=None):
                     raise ValueError('Incompatible resume configuration: local starter pixels changed')
             elif checkpoint.inputs is not None and checkpoint.inputs['local']:
                 raise ValueError('Incompatible resume configuration: local starter is missing')
+            if branch:
+                checkpoint.check_prefix(branch['hashes'])
             start = checkpoint.validate(n, recover=True)
             print(f'Resuming with {start}/{n} verified generated frames', flush=True)
         else:
@@ -433,6 +450,10 @@ def main(argv=None, *, probe=None):
             # The benchmark timing wrapper forwards positional arguments only.
             checkpoint.initialize(compatibility, original, inputs)
             start = 0
+            if branch:
+                checkpoint.import_prefix(a.branch_request.parent, branch['hashes'])
+                start = keep
+                print(f'Replaying {start} preserved source frames. First new frame #{start}.', flush=True)
         size = original.size
         im = checkpoint_image(checkpoint, start - 1, original)
         reference = original

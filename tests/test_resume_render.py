@@ -182,6 +182,103 @@ class ResumeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid frame'):
             resume()
 
+    def local_server(self):
+        server = self.enterContext(HTTPServer(('127.0.0.1', 0), Comfy))
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        server.stop = None
+        server.seeds = []
+        popen = subprocess.Popen
+
+        def local(command, *args, **kwargs):
+            if str(cloud.ROOT / 'chain_flux.py') in command:
+                command = [*command, '--server', f'http://127.0.0.1:{server.server_port}']
+                kwargs['stderr'] = subprocess.DEVNULL
+            return popen(command, *args, **kwargs)
+
+        self.enterContext(patch.object(subprocess, 'Popen', side_effect=local))
+        self.enterContext(patch.object(cloud, 'modal_client', side_effect=AssertionError))
+        self.enterContext(patch.object(cloud, 'check_tools'))
+        return server
+
+    @unittest.skipUnless(sys.platform == 'linux', 'native Linux bundle checks')
+    def test_branch_control_and_resume_after_parent_removed(self):
+        import random
+        from checkpoint_store import digest
+        from tools import branch
+
+        server = self.local_server()
+        self.enterContext(patch.object(cloud, 'finish_job'))
+        bundle = self.root / 'bundle'
+        bundle.mkdir()
+        Image.new('RGB', (64, 32), 'purple').save(bundle / 'start.png')
+        board = dict(storyboard_version=2, start_image='start.png', duration=16,
+                     generation_fps=4, output_fps=24, interpolation=dict(enabled=True),
+                     music=dict(enabled=False, bpm=120),
+                     timeline=[dict(seconds=0, scene='waves', elaboration_prompt='ripples'),
+                               dict(seconds=5, scene='rocks'), dict(seconds=10, scene='forest')])
+        (bundle / 'board.json').write_text(json.dumps(board))
+        original = self.root / 'local'
+        with patch.object(sys, 'argv', ['render', '--local', '--render', '--bundle', str(bundle),
+                                       '--output', str(original)]):
+            cloud.main()
+        parent = jobs.receipt(original)
+        source = sorted(original.glob('frame_*.png'))
+        hashes = [digest(p) for p in source]
+        self.assertEqual(len(hashes), 64)
+
+        def take(path, cut, *options):
+            with patch.object(sys, 'argv', ['branch', parent['id'][:12], '--local', '--render',
+                                           '--output', str(path), '--after-frame', str(cut), *options]):
+                branch.main()
+
+        # The first cut is in an evolving hold. Replaying feedback should reproduce
+        # a deterministic control through both subsequent transitions.
+        control = self.root / 'control'
+        original_seeds = server.seeds.copy()
+        server.seeds.clear()
+        take(control, 6)
+        self.assertEqual(server.seeds, original_seeds[7:])
+        self.assertEqual(hashes, [digest(p) for p in sorted(control.glob('frame_*.png'))])
+        self.assertEqual((original / 'generation/adaptive-holds.json').read_bytes(),
+                         (control / 'generation/adaptive-holds.json').read_bytes())
+
+        child = self.root / 'new'
+        server.seeds.clear()
+        server.stop = 3
+        with self.assertRaises(SystemExit):
+            take(child, 39, '--seed', '204039')
+        receipt = jobs.receipt(child)
+        self.assertNotEqual(parent['id'], receipt['id'])
+        self.assertEqual(receipt['branch']['parent'], parent['id'])
+        self.assertEqual(receipt['branch']['hashes'], hashes[:40])
+        self.assertEqual(receipt['plan']['output_frames'], 384)
+        self.assertEqual(hashes, [digest(p) for p in source])
+        for path in source[:40]:
+            self.assertFalse(path.samefile(child / path.name))
+        self.assertEqual(len(server.seeds), 3)
+        server.stop = None
+        kept = child / 'frame_000039.png'
+        kept.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'Kept frame 39'):
+            recovery.resume(None, child, receipt, None)
+        self.assertEqual(len(server.seeds), 3)
+        kept.write_bytes(source[39].read_bytes())
+        original.rename(self.root / 'unavailable')
+        bundle.rename(self.root / 'unavailable-inputs')
+        with patch.object(sys, 'argv', ['resume', receipt['id'][:12]]):
+            jobs.main('resume')
+        self.assertEqual(server.seeds, [random.Random(f'204039:{i}').getrandbits(64)
+                                        for i in range(40, 64)])
+        self.assertEqual([digest(child / p.name) for p in source[:40]], hashes[:40])
+        self.assertEqual(len(list(child.glob('frame_*.png'))), 64)
+        result = json.loads((child / 'generation/plan.json').read_bytes())
+        expected = json.loads((control / 'generation/plan.json').read_bytes())
+        for cue, seed in zip(expected[40:], server.seeds, strict=True):
+            cue['seed'] = seed
+        self.assertEqual(result, expected)
+
     @unittest.skipUnless(sys.platform == 'linux', 'native Linux bundle checks')
     def test_local_cli_recovers_with_original_inputs_after_restart(self):
         bundle = self.root / 'local-source'
@@ -189,22 +286,9 @@ class ResumeTests(unittest.TestCase):
         Image.new('RGB', (64, 32), 'purple').save(bundle / 'start.png')
         (bundle / 'board.json').write_text(json.dumps(dict(start_image='start.png', duration=1,
             generation_fps=4, output_fps=4, timeline=[dict(seconds=0, seed=27, seed_mode='random')])))
-        server = self.enterContext(HTTPServer(('127.0.0.1', 0), Comfy))
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        self.addCleanup(server.shutdown)
+        server = self.local_server()
         server.stop = 2
-        server.seeds = []
-        popen = subprocess.Popen
-        def local(command, *args, **kwargs):
-            if str(cloud.ROOT / 'chain_flux.py') in command:
-                command = [*command, '--server', f'http://127.0.0.1:{server.server_port}']
-                kwargs['stderr'] = subprocess.DEVNULL
-            return popen(command, *args, **kwargs)
         output = self.root / 'local'
-        self.enterContext(patch.object(subprocess, 'Popen', side_effect=local))
-        self.enterContext(patch.object(cloud, 'modal_client', side_effect=AssertionError))
-        self.enterContext(patch.object(cloud, 'check_tools'))
         with (patch.object(sys, 'argv', ['render', '--local', '--render', '--bundle', str(bundle),
                                          '--output', str(output)]), self.assertRaises(subprocess.CalledProcessError)):
             cloud.main()

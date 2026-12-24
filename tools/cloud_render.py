@@ -293,7 +293,7 @@ def finish(destination, plan, crf, rife):
     print(f"Verified {evidence['decoded_frames']} frames. Video saved to {video}")
 
 
-def local_generation(data, destination, *, dry_run, total=None, resume=False):
+def local_generation(data, destination, *, dry_run, total=None, resume=False, branch=False):
     # Keep the exact paths used by the engine so checkpoint identity is stable.
     index = json.loads(data.manifest)
     with tempfile.TemporaryDirectory() as temp:
@@ -312,6 +312,8 @@ def local_generation(data, destination, *, dry_run, total=None, resume=False):
         if dry_run:
             subprocess.run(command + ['--dry-run'], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
             return
+        if branch:
+            command.extend(['--branch-request', str(destination / 'request.json')])
         if resume:
             command.append('--resume')
         print('Starting local generation...', flush=True)

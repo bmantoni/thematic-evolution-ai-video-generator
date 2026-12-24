@@ -68,7 +68,7 @@ body.picker img{max-height:40vh}
 <section id="branch" hidden>
 <div class="row"><strong id="cut"></strong><button id="copy">Copy preview command</button></div>
 <code id="command"></code>
-<p>Run in Bash from the project folder to verify the cut. This only previews the work.</p>
+<p>Run in <span id="shell">Bash</span> from the project folder to verify the cut. This only previews the work.</p>
 </section>
 <section id="intent">
 <div class="row"><strong id="phase"></strong><button id="export">Export A annotations</button></div>
@@ -118,7 +118,9 @@ function setup(){
  if(a.branch){
   document.body.classList.add('picker');
   document.querySelector('h1').textContent=document.title='Choose the last frame to keep';
+  i=a.cut||0;
   $('branch').hidden=false;
+  $('shell').textContent=a.shell||'Bash';
   $('a').before(Object.assign(document.createElement('strong'),{textContent:'Keep through this frame'}));
   $('b').before(Object.assign(document.createElement('strong'),{textContent:'Original ending starts here'}));
   $('next').title='Step one source frame forward';

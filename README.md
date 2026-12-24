@@ -94,7 +94,7 @@ On native Windows, [set up Docker validation](docs/rendering.md), activate the W
 
 For direct control of an individual JSON file, see [the local Python demo](#render-a-unified-storyboard-locally). See [storyboard settings](#storyboard-basics) for resolution, camera movement and Redux references.
 
-## Preview a different ending
+## Try a different ending
 
 Use `./visualizer jobs` to find a completed render. Replace `abc123def456` with its ID or output folder. For a local render, run this in Bash from the project folder.
 
@@ -104,7 +104,13 @@ Use `./visualizer jobs` to find a completed render. Replace `abc123def456` with 
 
 For a downloaded Modal render, also pass `--bundle /path/to/original-bundle`. Open the resulting `index.html`, scrub to the last frame you like, and copy the preview command. The left image stays. The right image shows where the old ending would be replaced.
 
-[Check the cut and estimate the remaining work](docs/frame-analysis.md#choose-a-branch-point). This preview leaves the original untouched. Rendering a new take is still in development.
+Run the copied command to [check the cut](docs/frame-analysis.md#choose-a-branch-point). To try a new ending, start [local ComfyUI](#running-locally), replace `--check` with `--render` and add a seed. For example, keep frames 0–39 of a local job and start a new seed sequence at frame 40.
+
+```bash
+./visualizer branch abc123def456 --after-frame 39 --seed 204039 --local --render
+```
+
+You get a separate job and a complete video. Only the ending needs new generation. Omit `--seed` to retry with the original seeds. [See the full example and recovery steps](docs/frame-analysis.md#render-the-new-ending-locally). Branches currently render on your GPU. `--modal` only estimates the work.
 
 ## Running on cloud GPUs with Modal
 
