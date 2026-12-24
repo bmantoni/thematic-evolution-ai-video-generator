@@ -12,6 +12,7 @@ import unittest
 import zipfile
 from unittest.mock import MagicMock, patch
 
+from tests.engine_fixtures import redux_workspace
 from tools import cloud_render, engine_registry as reg, engine_release as cli
 
 job = cli.job
@@ -639,7 +640,7 @@ class Releases(unittest.TestCase):
         release = candidate()
         state = reg.register(reg.initial(), release)
         _, selection = reg.bind(state, "71", "redux:" + reg.digest(release))
-        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(cli.ROOT), job.selected(selection):
+        with tempfile.TemporaryDirectory() as tmp, redux_workspace(tmp), job.selected(selection):
             out = Path(tmp).resolve() / "proof"
             args = ["-c", "--storyboard", job.storyboard(), "--output", str(out)]
             with (patch.object(sys, "argv", args), patch.object(urllib.request, "urlopen", send),
@@ -896,7 +897,8 @@ class Releases(unittest.TestCase):
             source, saved, resumed = root / "source", root / "saved", root / "resumed"
             path = root / "board.json"
             path.write_text(json.dumps(board), encoding="utf8")
-            args = ["chain_flux.py", "--storyboard", str(path), "--output"]
+            args = ["chain_flux.py", "--storyboard", str(path), "--image",
+                    str(ROOT / "samples/starters/seed1.png"), "--output"]
             with (patch("urllib.request.urlopen", interrupt), patch.object(sys, "argv", args + [str(source)]),
                   self.assertRaises(SystemExit if controlled else InterruptedError) as stopped):
                 if controlled:

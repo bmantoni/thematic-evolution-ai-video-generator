@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load(name):
-    return json.loads((ROOT / 'samples' / name).read_text(encoding='utf-8'))
+    return json.loads((ROOT / name).read_text(encoding='utf-8'))
 
 
 class TimingTests(unittest.TestCase):
@@ -68,8 +68,8 @@ class TimingTests(unittest.TestCase):
                           (4, 'hue_pulse', 10, False)])
 
     def test_production_schedule_and_bloom_afterimage_match_legacy(self):
-        legacy = load('music_modulation_bloom.json')['music']
-        unified = modulation_config(load('storyboard_unified_134bpm.json'))
+        legacy = load('docs/examples/music_modulation_bloom.json')['music']
+        unified = modulation_config(load('samples/storyboard_unified_134bpm.json'))
         old, new = schedule(legacy, 301), schedule(unified, 301)
         self.assertEqual(old, new)
         self.assertEqual(old, schedule(modulation_config({'music': legacy}), 301))

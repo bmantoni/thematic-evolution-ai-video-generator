@@ -110,13 +110,13 @@ Outputs include starter.png, plan.json, generated PNG frames, reference snapshot
 
 ### Unified storyboard and independent postprocessing
 
-Use `storyboard_unified_demo.json` for a roughly 30-second example. A shared clock resolves seconds or one-based bars/beats for both the recursive renderer and output effects. Timeline entries can combine persistent generative settings with transient effects. Legacy configs remain supported. `chain_flux.py --modulate` runs the full pipeline. Without that flag, generation and interpolation run alone. Run `modulate_video.py --config` against an existing unmodulated MP4 to iterate without regeneration. The production example at `samples/storyboard_unified_134bpm.json` preserves the 134 BPM generation and modulation settings.
+Use `docs/examples/storyboard_unified_demo.json` for a roughly 30-second example. A shared clock resolves seconds or one-based bars/beats for both the recursive renderer and output effects. Timeline entries can combine persistent generative settings with transient effects. Legacy configs remain supported. `chain_flux.py --modulate` runs the full pipeline. Without that flag, generation and interpolation run alone. Run `modulate_video.py --config` against an existing unmodulated MP4 to iterate without regeneration. The production example at `samples/storyboard_unified_134bpm.json` preserves the 134 BPM generation and modulation settings.
 
 #### Musical modulation
 
 Opt-in pre-FLUX hue and saturation pulses were validated in a controlled comparison and accepted as a feature (#21). They tint only FLUX's camera-transformed input and are excluded from post-render modulation. Normal feedback blending and palette coherence still run. Post-render effects are the default.
 
-After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `samples/music_modulation_bloom.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
+After interpolation, `modulate_video.py` reads the completed video at its playback FPS and applies beat-aligned effects from `docs/examples/music_modulation_bloom.json`. The configuration combines recurring bar rules, one-off bar or time events, exclusion ranges and attack/decay envelopes. NumPy and OpenCV apply the visual effects frame by frame. FFmpeg encodes a separate MP4 with source audio or an optional separate master. The input video and recursive generation are independent of this pass.
 
 The user validated the 134 BPM configuration against a complete five-minute render and reported excellent artistic results and synchronization. The approved bloom crescendo uses highlight persistence across a cut. Real-ESRGAN upscaling remains an optional final pass.
 
@@ -154,6 +154,8 @@ The proposed workflow uses ChatGPT for design discussion and editorial direction
 The article should preserve the author's creative intent and experimental reasoning, including unsuccessful approaches. Use real screenshots and clips with accurate captions. Never invent experimental results, performance figures or media paths. Human editorial approval precedes publication.
 
 ## Reference productions
+
+Keep one [canonical storyboard per release](../samples/README.md) in `samples/` and starter images in `samples/starters/`. Put focused teaching examples in `docs/examples/`. The deployment fixtures live in `deploy/proof/fixtures/`. Map their source paths to the original worker layout when packaging an engine. The scene example and manual example are independent authoring choices.
 
 Preserve Luminous Seed as the original 134 BPM renderer baseline. Miles From Mars is the second approved reference, combining the ceramic starter, temporary Redux conditioning, 0.15 luminance coherence, pre-FLUX color pulses, adaptive denoise, camera easing and post-render modulation. Use `samples/storyboard_miles_from_mars.json` with a separate audio master. Retune the musical grid, recurring intervals and individual events for a new track. The approved render is local.
 

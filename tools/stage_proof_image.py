@@ -5,9 +5,9 @@ from pathlib import Path
 import subprocess
 
 if __package__:
-    from .check_proof import BOARD, STARTER
+    from .check_proof import BOARD, FIXTURE, STARTER
 else:
-    from check_proof import BOARD, STARTER
+    from check_proof import BOARD, FIXTURE, STARTER
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFINITION = ("Dockerfile", "requirements.in", "requirements.lock",
@@ -39,7 +39,13 @@ def source_path(name):
         return f"deploy/proof/{name}"
     if name == REDUX_IMAGE_PATH:
         return "deploy/models/redux-model-sources.json"
-    return name
+    # Existing releases and the Dockerfile use the original in-image paths.
+    return {
+        STORYBOARD: FIXTURE,
+        "samples/storyboard_redux_proof.json": "deploy/proof/fixtures/storyboard_redux_proof.json",
+        "samples/seed1.png": "samples/starters/seed1.png",
+        "samples/miles_from_mars/ceramic_panels.png": "samples/starters/ceramic_panels.png",
+    }.get(name, name)
 
 
 def git(*args):

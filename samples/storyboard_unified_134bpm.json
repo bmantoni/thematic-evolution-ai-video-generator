@@ -1,6 +1,6 @@
 {
   "storyboard_version": 2,
-  "start_image": "seed1.png",
+  "start_image": "starters/seed1.png",
   "duration": 301,
   "generation_fps": 4,
   "output_fps": 24,

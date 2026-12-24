@@ -4,15 +4,18 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through ComfyUI. Each processed frame becomes the input to the next iteration.
 
-The commands below use **Bash on Linux or Ubuntu under WSL 2**. Run them from the repository root. Use the [v1.4.0 ZIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.4.0) or this checkout. If you use Modal, upgrade the old v1.3.0 client even if you plan to keep using the previous engine.
+The commands below use **Bash on Linux or Ubuntu under WSL 2**. Run them from the repository root. The reorganized [samples](samples/) are in this checkout. If you downloaded the [v1.4.0 ZIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.4.0), use the README included in that download. If you use Modal, upgrade the old v1.3.0 client even if you plan to keep using the previous engine.
 
-**Start with a scene idea.** Use the [storyboard authoring guide](docs/storyboard-authoring.md) on your own or share it with your agent. For example, try this request.
+## Choose how to write your storyboard
+
+**Choose one starting point.** Both use one JSON file and the same timeline. You can mix the two approaches later.
+
+- **Describe scenes.** Open the [16-second wolf → spiral → cavern storyboard](samples/storyboard_wolf.json). Give each scene a time and a destination. The engine guides the transition, decides when to settle and keeps the scene evolving. Add `transition_prompt` and `elaboration_prompt` for more direction. [Try the wolf with the CLI](samples/README.md#try-the-wolf).
+- **Set events yourself.** Open the [eight-bar wolf → valley → forest storyboard](docs/examples/wolf-valley-forest.json). You set prompts, camera movement, denoise and effects at specific bars or seconds. The [written walkthrough](docs/storyboard-authoring.md#eight-bars-from-a-wolf-to-a-forest) explains that same JSON. Only the JSON goes to the renderer.
+
+[Browse one example per release](samples/README.md) or [write a storyboard with an agent](docs/storyboard-authoring.md). For example, ask your agent to help with a manual timeline.
 
 > Start with my teal wolf. On the first drop, let the ring around its eye open into a valley. Give the little round stones time to register, then follow the river into a forest. Draft eight bars at 120 BPM in 4/4. Show me where I can change the timing and check the storyboard without rendering.
-
-[See the scene plan](docs/storyboard-authoring.md#eight-bars-from-a-wolf-to-a-forest) · [Open the editable JSON](docs/examples/wolf-valley-forest.json)
-
-**[Start with three scenes](docs/examples/crystal-scenes.json).** Use local ComfyUI or [check whether your Modal engine supports scenes](docs/modal.md#automatic-scenes-on-modal). Give each one a time and a `scene` describing where you want to arrive. Optionally describe how to get there with `transition_prompt` and what moves afterward with `elaboration_prompt`. [Guide the change with an image](docs/storyboards.md#guide-a-transformation) for more control. [See how to run it](docs/storyboards.md#describe-a-scene-and-let-it-evolve). The engine helps carry the starter's colors and brightness through the shot, chooses when to settle and eases toward the next transformation. [Enable local CLIP checks](docs/storyboards.md#check-whether-the-destination-arrived) to help the renderer wait for the new subject before settling. Review a short preview to judge the result.
 
 ## Run a checked bundle locally or on Modal
 
@@ -31,7 +34,7 @@ Run `./visualizer setup` without options to check dependencies and see your sett
 
 ### 2. Prepare a folder for each video
 
-Create a folder outside the checkout, for example `~/Videos/my-bundle`. Put your [storyboard](docs/storyboards.md#try-a-30-second-storyboard) in `board.json`, add the starter image named by `start_image`, and include any reference images at the paths used in the storyboard.
+To start from a working example, [prepare the wolf or ceramic panels](samples/README.md#try-the-wolf). For your own video, create a folder outside the checkout, for example `~/Videos/my-bundle`. Put your [storyboard](docs/storyboards.md#try-a-30-second-storyboard) in `board.json`, add the starter image named by `start_image`, and include any reference images at the paths used in the storyboard.
 
 ```text
 my-bundle/
@@ -157,7 +160,7 @@ Dotted arrows mark optional steps. You can modulate the preview MP4 if you skip 
 - [RIFE NCNN Vulkan](https://github.com/nihui/rife-ncnn-vulkan/releases) with the rife-v4 model, required only when neural interpolation is enabled (see setup step 3).
 - A complete checkout or extracted release ZIP. Keep the renderer, helper modules, API workflow and sample directories together.
 
-Use the [Linux client environment](docs/linux.md#install-once) for the commands below. ComfyUI runs separately with its own Python and PyTorch installation. To test the client without starting ComfyUI or downloading models, preview the included sample.
+Use the [Linux client environment](docs/linux.md#install-once) for the commands below. ComfyUI runs separately with its own Python and PyTorch installation. [Check a complete example with the CLI](samples/README.md#try-the-wolf). To print the detailed frame plan for the long Miles From Mars storyboard, run the renderer directly.
 
 ```bash
 python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --dry-run --modulate
@@ -213,20 +216,20 @@ The example storyboard below enables interpolation. RIFE generates intermediate 
 
 ## Render a unified storyboard locally
 
-`storyboard_unified_demo.json` is the root starting point. It runs about 30 seconds and uses one timeline for generation and musical modulation. Run these commands from the repository root.
+`docs/examples/storyboard_unified_demo.json` is a short example of the direct Python workflow. It runs about 30 seconds and uses one timeline for generation and musical modulation. Run these commands from the repository root.
 
 ### 1. Choose a starter and generate
 
-Set `start_image` in the storyboard to your image, or pass `--image` for a one-off override. Starter images live in `samples/`. The current demo references the local `samples/eye-closeup-1.png`. If you do not have that image, use the included `samples/fibnacci-brigher-1.png` or an image of your choice. You can also generate a starter in ComfyUI with FLUX text-to-image.
+Set `start_image` in the storyboard to your image, or pass `--image` for a one-off override. Choose a [starter image](samples/starters/). The demo uses the included [eye close-up](samples/starters/eye-closeup-1.png).
+
+If an older storyboard points to a starter that moved, update `start_image` or pass the new path on the command line, for example `--image samples/starters/fibnacci-brigher-1.png`.
 
 Start ComfyUI at `http://127.0.0.1:8188`, then inspect the plan and render.
 
 ```bash
-python chain_flux.py --storyboard storyboard_unified_demo.json --dry-run
-python chain_flux.py --storyboard storyboard_unified_demo.json
+python chain_flux.py --storyboard docs/examples/storyboard_unified_demo.json --dry-run
+python chain_flux.py --storyboard docs/examples/storyboard_unified_demo.json
 ```
-
-For a fresh checkout without the local demo starter, run `python chain_flux.py --storyboard storyboard_unified_demo.json --image samples/fibnacci-brigher-1.png`.
 
 The demo enables adaptive denoise and RIFE interpolation. It writes generated frames and `unified_music_demo/interpolated_24fps.mp4`. Use a new output directory for another render, or pass `--skip-interpolation` to generate without RIFE.
 
@@ -235,10 +238,10 @@ The demo enables adaptive denoise and RIFE interpolation. It writes generated fr
 Use the same storyboard and the original interpolated MP4. Replace `master.wav` with your audio master or omit `--audio` to use any audio in the input.
 
 ```bash
-python modulate_video.py unified_music_demo/interpolated_24fps.mp4 --config storyboard_unified_demo.json --audio master.wav --output unified_music_demo/modulated_take2.mp4
+python modulate_video.py unified_music_demo/interpolated_24fps.mp4 --config docs/examples/storyboard_unified_demo.json --audio master.wav --output unified_music_demo/modulated_take2.mp4
 ```
 
-To generate, interpolate, and modulate in one pass, use `python chain_flux.py --storyboard storyboard_unified_demo.json --modulate --audio master.wav` on a new run. For timing, effect configuration, and legacy formats, see [Unified musical storyboard](#unified-musical-storyboard).
+To generate, interpolate, and modulate in one pass, use `python chain_flux.py --storyboard docs/examples/storyboard_unified_demo.json --modulate --audio master.wav` on a new run. For timing, effect configuration, and legacy formats, see [Unified musical storyboard](#unified-musical-storyboard).
 
 ### 3. Upscale the finished video (optional)
 
@@ -253,7 +256,7 @@ python -B upscale_video.py unified_music_demo/modulated_take2.mp4 --model "$mode
 
 The result is `unified_music_demo/modulated_take2_upscaled_2x.mp4`. Use `--output` to choose a different MP4 path, or `--scale 4` for native model scale. The input must have a constant frame rate, a reported frame count, and MP4-compatible audio. Rerun the same command after an interruption to reuse the adjacent `.upscale-work` directory. Full-length upscaling can take hours.
 
-### Two reference productions
+### Full-length reference productions
 
 | Storyboard | What to watch for |
 | --- | --- |
@@ -275,20 +278,20 @@ To fit a different track, set `music.bpm` and `music.offset_seconds` for the fir
 
 ## Unified musical storyboard
 
-`storyboard_unified_demo.json` is a roughly 30-second demo at 134 BPM. It uses a 17-bar musical grid, an evolving crystalline motif, recurring color accents, and a bloom crescendo. The same timeline entry can change the generation settings and trigger an output effect.
+`docs/examples/storyboard_unified_demo.json` is a roughly 30-second demo at 134 BPM. It uses a 17-bar musical grid, an evolving crystalline motif, recurring color accents, and a bloom crescendo. The same timeline entry can change the generation settings and trigger an output effect.
 
 ```bash
 # Inspect both generation and modulation timing.
-python chain_flux.py --storyboard storyboard_unified_demo.json --modulate --dry-run
+python chain_flux.py --storyboard docs/examples/storyboard_unified_demo.json --modulate --dry-run
 
 # Run generation, interpolation, and musical modulation in order.
-python chain_flux.py --storyboard storyboard_unified_demo.json --modulate
+python chain_flux.py --storyboard docs/examples/storyboard_unified_demo.json --modulate
 
 # Or generate and interpolate first. Use a fresh output directory for a new render.
-python chain_flux.py --storyboard storyboard_unified_demo.json
+python chain_flux.py --storyboard docs/examples/storyboard_unified_demo.json
 
 # Iterate on effects using the original unmodulated MP4.
-python modulate_video.py unified_music_demo/interpolated_24fps.mp4 --config storyboard_unified_demo.json --output unified_music_demo/modulated_take2.mp4
+python modulate_video.py unified_music_demo/interpolated_24fps.mp4 --config docs/examples/storyboard_unified_demo.json --output unified_music_demo/modulated_take2.mp4
 ```
 
 Pass `--audio master.wav` to either modulation command to add audio aligned to video time zero. The full pipeline writes `modulated.mp4` alongside the source MP4. If interpolation is disabled or skipped, it uses the repeated-frame preview. The unified storyboard does not require a separate modulation file, and upscaling remains an optional final command.
@@ -328,7 +331,7 @@ A new worker incurs an additional charge. Press Enter to cancel. Earlier cloud j
 For a direct `chain_flux.py` run, repeat the original command with `--resume`, using the same output directory and any original `--workflow`, `--image` and `--server` overrides.
 
 ```bash
-python chain_flux.py --storyboard storyboard_unified_demo.json --output unified_music_demo --resume
+python chain_flux.py --storyboard docs/examples/storyboard_unified_demo.json --output unified_music_demo --resume
 ```
 
 Keep `checkpoint.json`, the hidden `.checkpoint` directory, `workflow.json`, `plan.json`, `starter.png` and the generated frames together. Check the `version` in `checkpoint.json` for additional requirements.
@@ -403,7 +406,7 @@ Add a top-level `resolution` object alongside `start_image` to choose the starte
 
 ```json
 {
-  "start_image": "samples/my-starter.png",
+  "start_image": "samples/starters/my-starter.png",
   "resolution": {
     "width": 1024,
     "height": 576,
@@ -545,8 +548,8 @@ The first frame uses its camera settings immediately. Later transitions begin at
 The user validated eased zoom, pan, and rotation in an 88-second render at 134 BPM with musical modulation. Try the shorter 16-second demo from the repository root:
 
 ```bash
-python chain_flux.py --storyboard samples/storyboard_camera_easing_short.json --dry-run
-python chain_flux.py --storyboard samples/storyboard_camera_easing_short.json --image samples/fibnacci-brigher-1.png
+python chain_flux.py --storyboard docs/examples/storyboard_camera_easing_short.json --dry-run
+python chain_flux.py --storyboard docs/examples/storyboard_camera_easing_short.json --image samples/starters/fibnacci-brigher-1.png
 ```
 
 ### Adaptive denoise
@@ -589,10 +592,10 @@ Install the Python dependencies with `python -m pip install -r requirements-linu
 
 ```bash
 # Preview the scheduled events and their output frame numbers.
-python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation_bloom.json --dry-run
+python modulate_video.py interpolated_24fps.mp4 --config docs/examples/music_modulation_bloom.json --dry-run
 
 # Encode a new video and use a separate audio master.
-python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation_bloom.json --audio master.wav --output final_modulated.mp4
+python modulate_video.py interpolated_24fps.mp4 --config docs/examples/music_modulation_bloom.json --audio master.wav --output final_modulated.mp4
 
 # Run the regression suite. The video integration test uses FFmpeg.
 python -B -m unittest -q
@@ -602,7 +605,7 @@ python -B -m unittest -q
 
 ### Modulation configuration
 
-Pass a JSON object directly or under a top-level `music` key. The included `samples/music_modulation_bloom.json` contains the validated 134 BPM settings.
+Pass a JSON object directly or under a top-level `music` key. The included `docs/examples/music_modulation_bloom.json` contains the validated 134 BPM settings.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -639,7 +642,7 @@ This example adds a recurring saturation pulse and a custom hue event:
 
 `bloom_pulse` spreads bright areas into a colored glow. Positive `strength` controls how much glow is blended into the frame. A setting of zero leaves pixels unchanged. The optional `bloom_persistence_seconds` setting is the half-life of the highlight afterimage. It defaults to zero. The crescendo preset uses 0.375 seconds, or nine frames at 24 FPS, so highlights can linger briefly across a cut. The effect is more pronounced on bright highlights against dark surroundings.
 
-The validated `samples/music_modulation_bloom.json` preset combines the baseline 4/8/16-bar color pulses, custom hue events, and the bloom crescendo in one modulation pass. At 134 BPM with four beats per bar, the bloom starts at bar 125 (3:42.09), builds over 16 beats to strength 21 at bar 129 (3:49.25), and rolls off over 16 beats to bar 133 (3:56.42). The afterimage carries only the glow across a cut, so the underlying scene change stays sharp.
+The validated `docs/examples/music_modulation_bloom.json` preset combines the baseline 4/8/16-bar color pulses, custom hue events, and the bloom crescendo in one modulation pass. At 134 BPM with four beats per bar, the bloom starts at bar 125 (3:42.09), builds over 16 beats to strength 21 at bar 129 (3:49.25), and rolls off over 16 beats to bar 133 (3:56.42). The afterimage carries only the glow across a cut, so the underlying scene change stays sharp.
 
 This standalone configuration illustrates the crescendo settings. To combine it with other modulations, add the bloom entry to your existing `events` array and set `bloom_persistence_seconds` alongside `bpm`. Use `exclude_ranges` to suppress recurring onsets where they would compete with the build.
 
@@ -659,7 +662,7 @@ This standalone configuration illustrates the crescendo settings. To combine it 
 Adjust `bar` for the start, `attack_beats` for when the climax lands, `strength` for its intensity, and `decay_beats` for the fade. Run the included preset on the original interpolated MP4 with the audio master aligned to video time zero.
 
 ```bash
-python modulate_video.py interpolated_24fps.mp4 --config samples/music_modulation_bloom.json --audio master.wav --output bloom_crescendo.mp4
+python modulate_video.py interpolated_24fps.mp4 --config docs/examples/music_modulation_bloom.json --audio master.wav --output bloom_crescendo.mp4
 ```
 
 ## How it works
@@ -729,4 +732,4 @@ A **proof** is a short, controlled test that checks whether an engine build can 
 
 With Python 3.11 or newer, Pillow, FFmpeg with libx264 and ffprobe installed, run `python -m unittest discover -s tests -p test_recursive_preview.py -v` from the repository root. Check that the video test ran, as it skips when the executables are missing. The fixture supplies four synthetic generation results, validates feedback and decodes a temporary one-second preview. No ComfyUI server or GPU is needed.
 
-Run `python -B tools/check_proof.py` to verify the [baseline storyboard](samples/storyboard_modal_proof.json) from HEAD, starter hashes, simulated prompts and decoded video. A normal checkout contains all required inputs.
+Run `python -B tools/check_proof.py` to verify the [baseline storyboard](deploy/proof/fixtures/storyboard_modal_proof.json) from HEAD, starter hashes, simulated prompts and decoded video. A normal checkout contains all required inputs.

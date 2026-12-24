@@ -36,7 +36,7 @@ def contract(board):
           and board["interpolation"]["enabled"] is False, "Interpolation must be disabled")
     check(isinstance(board["timeline"], list) and len(board["timeline"]) == 1, "One initial event")
     event = board["timeline"][0]
-    demo = json.loads((ROOT / "storyboard_unified_demo.json").read_text())
+    demo = json.loads((ROOT / "docs/examples/storyboard_unified_demo.json").read_text())
     first = demo["timeline"][0]
     check(isinstance(event, dict) and type(event.get("seed")) is int
           and 0 <= event["seed"] < 2**64, "Expected an unsigned seed")
@@ -53,7 +53,7 @@ COLORS = [(200, 30, 30), (20, 180, 40), (30, 40, 205), (230, 195, 40)]
 class Fixture:
     def __init__(self, seed):
         self.seed = seed
-        self.previous = chain_flux.fit_starter(ROOT / "samples/seed1.png")
+        self.previous = chain_flux.fit_starter(ROOT / "samples/starters/seed1.png")
         check(self.previous.size == (1024, 576), "Seed dimensions")
         self.sequence = []
 
@@ -99,7 +99,8 @@ def verify(board):
         path = Path(tmp) / "storyboard.json"
         out = Path(tmp) / "result"
         path.write_text(json.dumps(board), encoding="utf-8")
-        args = ["chain_flux.py", "--storyboard", str(path), "--output", str(out)]
+        args = ["chain_flux.py", "--storyboard", str(path), "--output", str(out),
+                "--image", str(ROOT / "samples/starters/seed1.png")]
         with patch("urllib.request.urlopen", fixture), contextlib.redirect_stdout(io.StringIO()) as log:
             with patch.object(sys, "argv", args + ["--dry-run"]):
                 chain_flux.main()

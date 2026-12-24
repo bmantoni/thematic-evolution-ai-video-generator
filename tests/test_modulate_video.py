@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class MusicalTimingTests(unittest.TestCase):
     def test_validated_134_bpm_grid_and_output_frame(self):
-        config = json.loads((ROOT / 'samples' / 'music_modulation_bloom.json').read_text())['music']
+        config = json.loads((ROOT / 'docs/examples/music_modulation_bloom.json').read_text())['music']
         events = schedule(config, 300)
         first = events[0]
         self.assertAlmostEqual(first[0], 16 * 60 / 134)
@@ -68,7 +68,7 @@ class MusicalTimingTests(unittest.TestCase):
 
 
     def test_bloom_preset_preserves_baseline_and_peaks_at_bar_129(self):
-        preset = json.loads((ROOT / 'samples' / 'music_modulation_bloom.json').read_text())['music']
+        preset = json.loads((ROOT / 'docs/examples/music_modulation_bloom.json').read_text())['music']
         self.assertEqual(preset.pop('bloom_persistence_seconds'), .375)
         self.assertEqual([(rule['every_bars'], rule['effect'], rule['strength'])
                           for rule in preset['modulations']],

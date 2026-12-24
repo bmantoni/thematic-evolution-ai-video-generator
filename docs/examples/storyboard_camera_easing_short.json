@@ -1,6 +1,6 @@
 {
   "storyboard_version": 2,
-  "start_image": "carbon-fiber-woman.png",
+  "start_image": "../../samples/starters/carbon-fiber-woman.png",
   "duration_bars": 8,
   "generation_fps": 4,
   "output_fps": 24,

@@ -8,7 +8,9 @@ import sys
 
 BOARD = "b6b32016d697d637ce335963d8bf67b40232765b836811bb138065963127fa71"
 STARTER = "8f4863ab74ce7169e433311592c3b3e4f31f8c774c453d6f0ec570d6526a9263"
-IMAGE = Path(__file__).resolve().parents[1] / "samples" / "seed1.png"
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = "deploy/proof/fixtures/storyboard_modal_proof.json"
+IMAGE = ROOT / "samples/starters/seed1.png"
 
 
 def check_proof(raw, image=IMAGE):
@@ -29,5 +31,5 @@ if __name__ == "__main__":
     parser.add_argument("--stdin", action="store_true", help="Read raw JSON instead of the pinned Git blob")
     args = parser.parse_args()
     raw = sys.stdin.buffer.read(65537) if args.stdin else subprocess.check_output(
-        ["git", "show", "HEAD:samples/storyboard_modal_proof.json"], cwd=IMAGE.parents[1])
+        ["git", "show", f"HEAD:{FIXTURE}"], cwd=ROOT)
     print(json.dumps(check_proof(raw), sort_keys=True))

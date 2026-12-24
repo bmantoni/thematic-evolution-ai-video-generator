@@ -34,7 +34,7 @@ class ProofImage(unittest.TestCase):
             if command == "rev-parse":
                 return b"a" * 40
             if ref.endswith(".json") and "storyboard_modal" in ref:
-                self.assertEqual(ref, "a" * 40 + ":" + image.STORYBOARD)
+                self.assertEqual(ref, "a" * 40 + ":" + image.source_path(image.STORYBOARD))
                 return b"board"
             self.assertTrue(ref.startswith("a" * 40 + ":"))
             raw = (image.ROOT / ref.split(":")[1]).read_bytes()
@@ -77,7 +77,7 @@ class ProofImage(unittest.TestCase):
             image.stage(root)
             modules = {p.relative_to(root).as_posix() for p in (root / "tools").rglob("*") if p.is_file()}
             self.assertEqual(modules, set(image.SCENE_MODULES))
-            board = image.ROOT / "docs/examples/crystal-scenes.json"
+            board = image.ROOT / "samples/storyboard_wolf.json"
             program = ("import chain_flux, tools.scene_readiness as check; "
                        "check.mode = lambda: check.TIMING; chain_flux.main()")
             result = subprocess.run(

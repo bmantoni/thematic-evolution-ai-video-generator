@@ -23,7 +23,7 @@ Show a short scene plan in the artist's language before listing any settings. In
 | Elaborate | Let something happen inside the new scene. | Restate the features to keep and describe one local change. Keep the camera and palette deliberate. |
 | Transform again | Carry one detail into the next world. | Start the next transition in time for the musical arrival. Repeat the cycle as needed. |
 
-**Default for a new board.** Start from [three timed scenes](examples/crystal-scenes.json). Give each cue a time and a `scene` that names the destination. Put the connecting action in an optional `transition_prompt` on later scenes. For example, use “The iris opens into curling filaments” for the transition and “A cobalt spiral fills the frame” for the scene. For an optional `elaboration_prompt`, name the structure to preserve and one small action. For example, “Keep the stone arches and the two suns. Let their reflections ripple downstream.” If the artist leaves the action open, suggest one or omit the field. The engine reuses the scene description when omitted. It handles settling and release and keeps generating throughout. [See the scene workflow](storyboards.md#describe-a-scene-and-let-it-evolve).
+**Default for a new board.** Start from [three timed scenes](../samples/storyboard_wolf.json). Give each cue a time and a `scene` that names the destination. Put the connecting action in an optional `transition_prompt` on later scenes. For example, use “The iris opens into curling filaments” for the transition and “A cobalt spiral fills the frame” for the scene. For an optional `elaboration_prompt`, name the structure to preserve and one small action. For example, “Keep the stone arches and the two suns. Let their reflections ripple downstream.” If the artist leaves the action open, suggest one or omit the field. The engine reuses the scene description when omitted. It handles settling and release and keeps generating throughout. [See the scene workflow](storyboards.md#describe-a-scene-and-let-it-evolve).
 
 For a major change, check whether [local destination matching](storyboards.md#check-whether-the-destination-arrived) is available. Keep the destination description short and distinct from the outgoing scene. CLIP sees up to 77 tokens including its start and end markers. It compares images against the destination, not the wording of the connecting action. If the artist wants to stay on one subject, consider an elaboration instead of a new scene.
 
@@ -39,15 +39,17 @@ Use an explicit hold when the artist wants the camera alone to move. Use the [ma
 
 Put that view in `scene`. Use `transition_prompt` for the connecting action, such as the spiral stretching into arches. Once the view settles, use `elaboration_prompt` for a small change, such as ripples carrying light down the river.
 
-In the [three-scene example](examples/crystal-scenes.json), the final scene puts those choices together. A shorter version would be “From inside the cavern, look through a single arch. Turquoise cliffs frame a pink river winding from the foreground to distant mountains at sunset.”
+In the [three-scene example](../samples/storyboard_wolf.json), the final scene puts those choices together. A shorter version would be “From inside the cavern, look through a single arch. Turquoise cliffs frame a pink river winding from the foreground to distant mountains at sunset.”
 
 **If the old pattern persists**, try changing only the destination wording first. Keep the starter, seeds, camera and sampling settings fixed. Check whether the new layout appears and stays readable as it settles. If the artist wants the pattern to persist, carry it forward deliberately instead.
 
 ## Eight bars from a wolf to a forest
 
+This is the manual alternative to the [automatic three-scene example](../samples/storyboard_wolf.json). Choose either storyboard. The table below explains the events in the manual file. It is optional reading.
+
 **Example brief** — “Start with my teal wolf. Open its eye into a stone valley on the first drop. Let me see the little round rocks. Follow the river into a forest on the next phrase.”
 
-[Open the complete example JSON](examples/wolf-valley-forest.json). It uses a 16:9 starter named `starter.png`, no reference images, and the checkout engine. The following is the intended result of a timing-checked draft. Review the imagery in a short render.
+[Open the complete example JSON](examples/wolf-valley-forest.json). Save it as `board.json` in a fresh folder. Copy [the included wolf](../samples/starters/wolf1.png) into that folder as `starter.png` or supply your own 16:9 starter. This storyboard needs no reference images. The timing has been checked. Use a short render to judge the imagery.
 
 | Time at 120 BPM, 4/4 | Musical cue | Direction and review point |
 | --- | --- | --- |

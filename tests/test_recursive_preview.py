@@ -7,7 +7,7 @@ from tools.verify_recursive_preview import ROOT, contract, verify
 
 class RecursivePreview(unittest.TestCase):
     def setUp(self):
-        first = json.loads((ROOT / "storyboard_unified_demo.json").read_text())["timeline"][0]
+        first = json.loads((ROOT / "docs/examples/storyboard_unified_demo.json").read_text())["timeline"][0]
         self.board = dict(storyboard_version=2, start_image="samples/seed1.png", duration=1,
                           generation_fps=4, output_fps=24, music=dict(enabled=False, bpm=120),
                           interpolation=dict(enabled=False), timeline=[
