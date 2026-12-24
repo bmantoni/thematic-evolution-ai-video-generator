@@ -6,7 +6,7 @@ The JSON storyboard carries the requested image size. Keep the original starter 
 
 ## Describe a scene and let it evolve
 
-[Download the three-scene example](examples/crystal-scenes.json). Save it as `board.json` alongside a 16:9 `starter.png` at least 1024 × 576. It asks for a wolf, a silver spiral and a crystal cavern. Preview each transition. [Enable local destination checks](#check-whether-the-destination-arrived) to help avoid settling on the wolf before the spiral appears.
+Open the [three-scene wolf storyboard](../samples/storyboard_wolf.json). The [sample guide](../samples/README.md#try-the-wolf) puts the included starter, fractal reference and JSON into one bundle. The board describes a wolf, a cobalt spiral and a crystal cavern. [Enable local destination checks](#check-whether-the-destination-arrived) to help avoid settling on the wolf before the spiral appears. Prefer to set the individual events? Try the [manual wolf timeline](examples/wolf-valley-forest.json) instead.
 
 ```json
 {
@@ -24,10 +24,9 @@ Use one entry like this per scene in `timeline`. The time marks the **start of t
 - **Settle and elaborate.** The selected frame helps guide each new image as the camera moves. Describe one thing to keep and one thing to change in the optional `elaboration_prompt`. Omit it to keep using your scene description. Longer scenes give this part more time.
 - **Release.** The anchor gradually lets go. Change builds toward the next cue, whose words start at the time you chose.
 
-From the checkout in Linux or WSL, with your local environment active, set the folder and check the timing. The second command asks before starting generation.
+With your local environment active, keep the `bundle` variable from the sample guide or set it to your own folder. Check the timing. The second command asks before starting generation.
 
 ```bash
-bundle="$HOME/Videos/my-bundle"
 ./visualizer render --local --bundle "$bundle" --check
 ./visualizer render --local --bundle "$bundle"
 ```

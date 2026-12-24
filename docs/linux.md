@@ -26,7 +26,7 @@ Activate that environment in each new terminal. If you extracted a ZIP and its l
 
 ## Run an offline check
 
-From the project folder in Ubuntu, try the included sample. This checks the creative plan without ComfyUI, model weights, network access or a GPU.
+Start with the [CLI check for the wolf bundle](../samples/README.md#try-the-wolf). For a frame-by-frame preview of the longer Miles From Mars example, run the following from the project folder in Ubuntu. This prints the plan without ComfyUI, model weights, network access or a GPU.
 
 ```bash
 python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --dry-run --modulate

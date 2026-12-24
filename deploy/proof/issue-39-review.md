@@ -1,6 +1,6 @@
 # Original one-second render review
 
-[Issue #39](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/39) · [Draft #40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40) · [Baseline storyboard](../../samples/storyboard_modal_proof.json) · [V1 manifest](baseline.json)
+[Issue #39](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/39) · [Draft #40](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/40) · [Baseline storyboard](fixtures/storyboard_modal_proof.json) · [V1 manifest](baseline.json)
 
 ## Verified steps
 

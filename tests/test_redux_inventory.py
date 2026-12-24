@@ -1,4 +1,3 @@
-import contextlib
 import hashlib
 import io
 import json
@@ -11,6 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import chain_flux
 import redux_reference
+from tests.engine_fixtures import redux_workspace
 from tools import engine_registry, provision_models as client, stage_proof_image as stage
 from tools.verify_proof_video import decode
 
@@ -124,7 +124,7 @@ class ReduxInventory(unittest.TestCase):
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Needs FFmpeg")
     def test_staged_reference_transitions(self):
         graphs, uploads = [], []
-        seed = (ROOT / "samples/miles_from_mars/ceramic_panels.png").read_bytes()
+        seed = (ROOT / stage.source_path("samples/miles_from_mars/ceramic_panels.png")).read_bytes()
 
         def fake(request, timeout):
             self.assertEqual(request.host, "127.0.0.1:8188")
@@ -142,7 +142,7 @@ class ReduxInventory(unittest.TestCase):
                 return io.BytesIO(seed)
             return io.BytesIO(json.dumps(result).encode())
 
-        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(ROOT):
+        with tempfile.TemporaryDirectory() as tmp, redux_workspace(tmp):
             out = Path(tmp) / "proof"
             args = ["chain_flux.py", "--storyboard", BOARD, "--output", str(out)]
             with patch("urllib.request.urlopen", fake), patch.object(sys, "argv", args):

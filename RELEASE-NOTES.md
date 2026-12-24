@@ -11,14 +11,21 @@ Describe where a shot should go with `scene`. Add a `transition_prompt` to guide
 
 ## Try the three-scene example
 
-Extract the attached ZIP into a new folder. From that folder in Bash on Linux or WSL with Python 3.12, run the following commands. The dry run prints the plan without uploading files, starting ComfyUI or using a GPU.
+From the repository root in Bash on Linux or WSL with Python 3.12, set up the client and check the included [wolf example](samples/README.md#try-the-wolf). The last command verifies the storyboard and images without starting ComfyUI or uploading anything.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-linux.txt
-python chain_flux.py --storyboard docs/examples/crystal-scenes.json --dry-run
+bundle=$(mktemp -d "$HOME/wolf.XXXXXXXX")
+mkdir "$bundle/starters" "$bundle/references"
+cp samples/storyboard_wolf.json "$bundle/board.json"
+cp samples/starters/wolf1.png "$bundle/starters/"
+cp references/fractal_colors_1.jpg "$bundle/references/"
+./visualizer check --local --bundle "$bundle" --create-manifest
 ```
+
+The [original v1.4.0 ZIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.4.0) predates the sample reorganization. Use the instructions included in that download if you are working from the ZIP.
 
 [Set up the CLI](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.4.0/docs/linux.md) · [Author a storyboard](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.4.0/docs/storyboard-authoring.md) · [Render on Modal](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.4.0/docs/modal.md)
 

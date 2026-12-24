@@ -1,12 +1,22 @@
 {
   "storyboard_version": 2,
-  "start_image": "starter.png",
-  "resolution": {"width": 1024, "height": 576},
+  "start_image": "starters/wolf1.png",
+  "resolution": {
+    "width": 1024,
+    "height": 576
+  },
   "duration": 16,
   "generation_fps": 4,
   "output_fps": 24,
-  "interpolation": {"enabled": true, "model": "rife-v4", "crf": 17},
-  "music": {"enabled": false, "bpm": 120},
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  },
+  "music": {
+    "enabled": false,
+    "bpm": 120
+  },
   "timeline": [
     {
       "seconds": 0,
@@ -16,13 +26,15 @@
       "seconds": 5,
       "transition_prompt": "An amber iris widens. Sapphire filaments curl around it, branching into smaller spirals tipped with magenta light.",
       "scene": "A vast spiral of cobalt glass fills the view. Fine silver branches repeat inside every curl, studded with tiny amber and magenta rosettes.",
-      "elaboration_prompt": "Keep the branching cobalt spiral and its fine silver beads. Teal light travels along the filaments toward a dark opening."
+      "elaboration_prompt": "Keep the branching cobalt spiral and its fine silver beads. Teal light travels along the filaments toward a dark opening.",
+      "reference_image": "references/fractal_colors_1.jpg"
     },
     {
       "seconds": 10,
       "transition_prompt": "The outer curls stretch into fluted turquoise arches. A thread of rose light winds through a gap in the stone.",
       "scene": "Cinematic wide landscape seen from inside a vast crystal cavern, looking straight out through one enormous natural arch. A winding molten pink river recedes from the rocky foreground across a dark plain to two amber suns on a distant horizon. Towering translucent turquoise quartz cliffs frame the sides. Layers of indigo mountains in mist, photoreal mineral textures, immense depth.",
-      "elaboration_prompt": "Keep the fluted quartz arches, fine mineral clusters and both suns. Ripples carry amber reflections down the river."
+      "elaboration_prompt": "Keep the fluted quartz arches, fine mineral clusters and both suns. Ripples carry amber reflections down the river.",
+      "seed": 204039
     }
   ]
 }

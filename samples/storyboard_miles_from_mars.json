@@ -1,6 +1,6 @@
 {
   "storyboard_version": 2,
-  "start_image": "samples/miles_from_mars/ceramic_panels.png",
+  "start_image": "starters/ceramic_panels.png",
   "duration": 120,
   "generation_fps": 4,
   "output_fps": 24,

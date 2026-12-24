@@ -28,7 +28,10 @@ class PlatformTests(unittest.TestCase):
                 destination = root / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes((ROOT / name).read_bytes())
-            board = ROOT / 'docs/examples/crystal-scenes.json'
+            board = ROOT / 'samples/storyboard_wolf.json'
+            reference = 'references/fractal_colors_1.jpg'
+            (root / 'references').mkdir()
+            (root / reference).write_bytes((ROOT / reference).read_bytes())
             command = ("import chain_flux, tools.scene_readiness as check; "
                        "check.mode = lambda: check.TIMING; "
                        "chain_flux.main()")

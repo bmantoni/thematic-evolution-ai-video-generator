@@ -19,9 +19,9 @@ class ProofRunner(unittest.TestCase):
             render.assert_not_called()
 
     def test_committed_baseline_matches_reviewed_input(self):
-        board = proof.IMAGE.with_name("storyboard_modal_proof.json")
+        board = proof.ROOT / proof.FIXTURE
         self.assertEqual(hashlib.sha256(board.read_bytes()).hexdigest(), proof.BOARD)
         self.assertEqual(hashlib.sha256(proof.IMAGE.read_bytes()).hexdigest(), proof.STARTER)
-        workflow = (proof.IMAGE.parents[1] / ".github/workflows/deploy-engine.yml").read_text()
+        workflow = (proof.ROOT / ".github/workflows/deploy-engine.yml").read_text()
         self.assertNotIn("gh api", workflow)
         self.assertNotIn("storyboard.json", workflow)

@@ -1,0 +1,159 @@
+{
+  "storyboard_version": 2,
+  "start_image": "starters/ceramic_panels.png",
+  "duration": 30,
+  "generation_fps": 4,
+  "output_fps": 24,
+  "adaptive_denoise": {
+    "enabled": true,
+    "baseline": 0.3,
+    "threshold": 0.65,
+    "decay_rate": 8,
+    "exponent": 2,
+    "hold_seconds": 0
+  },
+  "music": {
+    "enabled": true,
+    "bpm": 130,
+    "beats_per_bar": 4,
+    "offset_seconds": 0,
+    "bloom_persistence_seconds": 0.375,
+    "exclude_ranges": [
+      [
+        {
+          "bar": 15
+        },
+        {
+          "bar": 17
+        }
+      ]
+    ],
+    "modulations": [
+      {
+        "every_bars": 4,
+        "effect": "saturation_pulse",
+        "strength": 0.5,
+        "decay_beats": 2
+      },
+      {
+        "every_bars": 8,
+        "effect": "hue_pulse",
+        "strength": 25,
+        "decay_beats": 4
+      },
+      {
+        "every_bars": 16,
+        "effect": "brightness_pulse",
+        "strength": 0.4,
+        "decay_beats": 2
+      }
+    ]
+  },
+  "camera_easing": {
+    "duration_beats": 8
+  },
+  "interpolation": {
+    "enabled": true,
+    "model": "rife-v4",
+    "crf": 17
+  },
+  "timeline": [
+    {
+      "bar": 1,
+      "seed": 12345,
+      "seed_mode": "random",
+      "steps": 20,
+      "denoise": 0.32,
+      "zoom": 1.004,
+      "feedback_blend": 0.55,
+      "color_coherence": 0.8,
+      "prompt": "A close-up of interlocking pale ceramic panels with glowing red electrical contacts. Fine granular ceramic glaze, subtle wear, brushed metal seams, physically realistic materials, crisp microscopic detail, spacious depth.",
+      "rotation": 0,
+      "pan_x": 0,
+      "pan_y": 0,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "luminance_coherence": 0.15
+    },
+    {
+      "bar": 3,
+      "effects": [
+        {
+          "effect": "hue_pulse",
+          "stage": "pre_flux",
+          "strength": 18,
+          "attack_beats": 1,
+          "decay_beats": 4
+        }
+      ]
+    },
+    {
+      "bar": 5,
+      "zoom": 1.008,
+      "denoise": 0.45,
+      "reference_image": "references/fractal_colors_1.jpg",
+      "reference_strength": 1.5,
+      "feedback_blend": 0.68,
+      "color_coherence": 0.65
+    },
+    {
+      "bar": 7,
+      "rotation": -0.08,
+      "effects": [
+        {
+          "effect": "saturation_pulse",
+          "stage": "pre_flux",
+          "strength": 0.6,
+          "attack_beats": 1,
+          "decay_beats": 4
+        }
+      ],
+      "reference_image": null,
+      "denoise": 0.32,
+      "feedback_blend": 0.55,
+      "color_coherence": 0.8
+    },
+    {
+      "bar": 9,
+      "denoise": 0.45,
+      "reference_image": "references/iridescent_bubbles.jpg",
+      "reference_strength": 1.4,
+      "feedback_blend": 0.68,
+      "color_coherence": 0.65
+    },
+    {
+      "bar": 11,
+      "reference_image": null,
+      "denoise": 0.32,
+      "feedback_blend": 0.55,
+      "color_coherence": 0.8
+    },
+    {
+      "bar": 13,
+      "denoise": 0.52,
+      "feedback_blend": 0.68,
+      "color_coherence": 0.65,
+      "prompt": "Iridescent ceramic shells unfold into delicate cellular chambers. Copper filaments connect the chambers, with red electrical contacts and pale reflections."
+    },
+    {
+      "bar": 17,
+      "prompt": "Ceramic plates open onto a desert playa with alien suns, pale monoliths, colorful vines and luminous mushrooms. Fine sand, natural shadows and distant mountains.",
+      "effects": [
+        {
+          "effect": "bloom_pulse",
+          "strength": 21.0,
+          "attack_beats": 2,
+          "decay_beats": 8
+        }
+      ],
+      "denoise": 0.74,
+      "feedback_blend": 0.82,
+      "color_coherence": 0.45
+    }
+  ],
+  "resolution": {
+    "width": 1024,
+    "height": 576
+  }
+}

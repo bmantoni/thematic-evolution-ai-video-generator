@@ -1,5 +1,11 @@
 # Development journal
 
+## Keeping examples usable across releases
+
+The sample library now gives each release one complete storyboard. The wolf and ceramic boards each fit in a small CLI bundle. Earlier productions can still be inspected directly with `chain_flux.py --dry-run`. A clean checkout needs to work without any of our private starters, so the sample tests assemble both bundles from repository files and check the planned frame counts.
+
+The published v1.4.0 engine includes files at their original sample paths. We moved deployment fixtures out of the sample library and mapped the new source locations back to the original paths when staging the worker. All 28 packaged files matched the registered digests after the move.
+
 ## Milestone 20.4 · What survived the move to Modal (#127)
 
 We ran the 16-second wolf board once on the candidate. The worker's full plan matched the local take, including all 64 seeds. The starter files encoded differently but the decoded pixels matched exactly. The first generated PNG differed by only 0.36 levels per RGB channel on average. Small differences accumulated as each output became the next input. We have not isolated the source of the first difference.
@@ -99,7 +105,7 @@ At four source FPS with enough room, the iris gives way to the destination after
 **What we verified locally**
 
 - All 14 planned Redux steps matched the approved reference's denoise, blend, reference image and strength. The automatic zoom is a simpler camera move. The detailed recipe retains its own rotation, zoom, timing and additional prompts.
-- The [three-scene example](examples/crystal-scenes.json) and a private variant using the fractal reference both passed local preflight. The only differences between their 64 planned source frames were the reference and strength on frames 20–33. The first destination starts at 26, the cavern cue at 40 and its destination at 46. These are prompt times. Actual arrivals depend on generated images.
+- The [three-scene example](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/258b813a75573a2bac94c633147ca7795246dae4/docs/examples/crystal-scenes.json) and a private variant using the fractal reference both passed local preflight. The only differences between their 64 planned source frames were the reference and strength on frames 20–33. The first destination starts at 26, the cavern cue at 40 and its destination at 46. These are prompt times. Actual arrivals depend on generated images.
 - Both original 64-frame plans matched. Replaying their saved images recovered the same anchors at 40 and 52 and identical stabilization settings. Earlier scene defaults also reproduced their previous plans. All 413 tests passed in WSL, including interrupted resume, manual controls and short musical cues.
 
 No new images were generated. Keep the private comparison pair, failed control and approved takes separate. Review a short render before judging the visual result.
@@ -143,7 +149,7 @@ New local [scene descriptions](storyboards.md#describe-a-scene-and-let-it-evolve
 
 **Preserving the reference.** For both approved takes we removed the manual generative search and hold lengths in working copies, kept the authored sampling and Redux cues, and moved the elaboration text onto the transition. Both 64-frame plans matched their saved originals exactly. Replaying the saved PNGs recovered 40 and 52 with the same phase, prompt, denoise, blend and anchor weight on every evolving step. The separate cavern branch kept its earlier camera-only fractal hold. The original outputs and checkpoints stayed intact.
 
-**Before the creative trial.** The [three-scene starter](examples/crystal-scenes.json) uses simpler prompts, automatic strengths and a longer period of elaboration. Its offline check schedules 64 calls and 384 playback frames, as does the detailed reference. All 400 tests passed, including interrupted generation with a moving camera. The next creative test should check whether a new take keeps fine structures and a sense of motion through the longer middle, and whether the next transformation still reads clearly. No new GPU work or deployment for this step.
+**Before the creative trial.** The [three-scene starter](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/258b813a75573a2bac94c633147ca7795246dae4/docs/examples/crystal-scenes.json) uses simpler prompts, automatic strengths and a longer period of elaboration. Its offline check schedules 64 calls and 384 playback frames, as does the detailed reference. All 400 tests passed, including interrupted generation with a moving camera. The next creative test should check whether a new take keeps fine structures and a sense of motion through the longer middle, and whether the next transformation still reads clearly. No new GPU work or deployment for this step.
 
 ## Creative direction · Give a new scene time to develop (#125)
 
@@ -576,7 +582,7 @@ The accepted Step 10 milestone 1 and 2 receipts record successful `sources`, `ti
 
 For milestone 6, the owner authorized the public baseline operation before merge. The [preview](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/50492661739) bound main `0fe3d6e` and draft `f031a4a`. The [operation](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/50492812987) verified input integrity, four recursive steps with simulated inference and a one-second H.264 preview with 24 decoded frames at 1024 × 576. Independent verification recorded [the receipt](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/operations/issue-69/check-recursive-preview-candidate-feaf44ac389c6f40c7084ac70348adebb12e4d9de4e1fe9635c8706cfda5f93c/.autonomous/tasks/owner-bmantoni/repo-thematic-evolution-ai-video-generator/issue-69/operations/check-recursive-preview.json) on a separate branch. No private media, GPU, deployment or release promotion was involved.
 
-Milestone 7 compares the remaining proposed work with the verification policy. Of 20 distinct paths in milestones 8–13, five were already listed and 14 more can be proposed as exact paths. The remaining workflow requires an owner-managed change. The [coverage table](project-context.md#release-and-modal-verification) explains the split. The policy proposal adds no live authority.
+Milestone 7 compares the remaining proposed work with the verification policy. Of 20 distinct paths in milestones 8–13, five were already listed and 14 more can be proposed as exact paths. The remaining workflow requires an owner-managed change. The [coverage table](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/d105bd167b5bf7d9a3e7238071b8196d4101e539/docs/project-context.md#release-and-modal-verification) explains the split. The policy proposal adds no live authority.
 
 The Windows suite passed 176 tests with 14 platform skips. The registry race passed with local Git access to temporary repositories. The extended runner separately passed 44 release, packaging and simulated provider cases with Git removed from the executable search path. The existing Linux-only input tests still cause the strict runner to fail on Windows, as designed. Hosted Linux verification of this expanded policy is pending.
 
@@ -969,7 +975,7 @@ The interesting line was `Sandbox.create()`. We passed the [download worker's so
 
 Our first mount check rejected the sandbox path without telling us whether the intended storage was reachable. We replaced it with a concrete test. The runner wrote 32 random bytes through the Volume API and sent their SHA-256 digest to the sandbox. Before requesting a single model byte, the sandbox had to read the same bytes through its filesystem mount. The runner removed the probe afterward.
 
-That check passed on [attempt three](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49758033494), which exposed a separate Hugging Face permission problem. Fixed error categories let us distinguish the two failures without logging tokens or signed URLs. On success the worker checked sizes and hashes during download, synced the Volume, reread every file and wrote `verified.json` last. The runner compared the persisted receipt with the [approved inventory](../.engineering/model-sources.json). A partial download could survive a failed sandbox, so the presence of files alone was never enough.
+That check passed on [attempt three](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/49758033494), which exposed a separate Hugging Face permission problem. Fixed error categories let us distinguish the two failures without logging tokens or signed URLs. On success the worker checked sizes and hashes during download, synced the Volume, reread every file and wrote `verified.json` last. The runner compared the persisted receipt with the [approved inventory](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/71516d90fda93b1bd6209003096361351f14cbf1/.engineering/model-sources.json). A partial download could survive a failed sandbox, so the presence of files alone was never enough.
 
 ### What Modal saved us compared with AWS
 
