@@ -20,7 +20,8 @@ def pinned_code(request):
         raise ValueError('This job predates pinned checkpoint support.')
     code, pin = cloud.select_engine(request['mode'] == 'dev', request.get('release'))
     # Promotion can change the registry revision, never the selected engine.
-    if any(request.get(k) != v for k, v in pin.items() if k != 'registry'):
+    if (request.get('scene_matcher') != pin.get('scene_matcher')
+            or any(request.get(k) != v for k, v in pin.items() if k != 'registry')):
         raise ValueError('Incompatible engine, runner or model inventory. Use the original checkout.')
     return code
 
@@ -40,7 +41,9 @@ def original_inputs(store, request):
             remaining -= len(data)
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             job.write_new(folder, name, data)
-        data, plan, crf, post, _ = cloud.prepare(folder)
+        data, plan, crf, post, board = cloud.prepare(folder, local_scenes=cloud.scene_capable(request))
+        if cloud.uses_scenes(board) != request.get('scenes', False):
+            raise ValueError('Original scene selection changed.')
     if vars(plan) != request['plan'] or crf != request['crf'] or (
             hashlib.sha256(post).hexdigest() if post else None) != request.get('effects_sha256'):
         raise ValueError('The original render plan or effects changed.')

@@ -373,7 +373,7 @@ class Releases(unittest.TestCase):
     def test_versioned_release_requires_exact_capability_and_files(self):
         release = private_candidate()
         self.assertEqual(release["version"], 3)
-        self.assertEqual(release["capabilities"], ["private_jobs"])
+        self.assertEqual(release["capabilities"], ["private_jobs", "clip-b32-v1"])
         self.assertEqual(reg.validate_private_release(release), reg.digest(release))
         self.assertEqual(set(release["files"]) - reg.FILES,
                          {"render_inputs.py", "render_settings.py", "render_validation.py",

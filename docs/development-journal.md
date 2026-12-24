@@ -1,5 +1,13 @@
 # Development journal
 
+## Milestone 20.2 · Matching scenes on the CPU (#127)
+
+Running the same storyboard on two targets requires the same destination checks. An engine can contain the scene code without having the model. Require an explicit `clip-b32-v1` capability and check the model before starting ComfyUI. Keep the previous worker archive unchanged so old jobs can still verify their pinned runner. The cloud report gives source-frame anchor choices and matcher timing without the artist's prompts.
+
+**Offline comparison.** In WSL with the candidate's CPU dependencies, the matcher reproduced both 64-frame takes. The approved take settled at 0, 28 and 49. The earlier take settled at 0 and 28 and skipped the missing canyon. The approved replay took 0.40 seconds for matcher startup, 0.34 seconds for nine images and 0.02 seconds for three prompts. These are local measurements. Measure again during the Modal trial.
+
+**Recovery.** With the real CPU matcher and a ComfyUI stand-in, a 12-frame Redux test stopped after nine frames. Resume generated the last three and reproduced every uninterrupted frame hash and anchor. This checks recovery mechanics. The candidate image build and live creative comparison are still pending.
+
 ## Milestone 20.1 · Packaging scenes without losing older engines (#127)
 
 The v1.3.0 engine has a 24-file manifest. Its identity would fail validation if we simply extended the list of required files for all releases. Keep that layout as format 2. Format 3 adds the four scene runtime modules. The candidate build and local engine fingerprint share their list. The Docker build checks that the modules import without a GPU. Cloud scene submission stays disabled until we package and verify the matcher and enable it in the worker.

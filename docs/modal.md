@@ -115,6 +115,20 @@ Download anything you want to keep first. **Deleting an unfinished job also remo
 
 The prompt requires the exact phrase shown. Press Enter to cancel. Without an interactive terminal, cleanup only previews. The tool never removes local files, shared weights or entire volumes.
 
+## Automatic scenes on Modal
+
+Use the [same storyboard](storyboards.md#describe-a-scene-and-let-it-evolve) as for local ComfyUI. **The current default, v1.3.0, and `--dev` cannot render scenes.** Once a candidate is registered, use the updated client and its full release ID. On Linux or WSL, replace the two example values in your terminal.
+
+```bash
+bundle="$HOME/Videos/wolf"
+release="paste-the-64-character-release-id-here"
+./visualizer render --release "$release" --bundle "$bundle" --check
+```
+
+Look for **CPU CLIP**. The check reads the engine's declared capabilities without starting a worker. You don't need CLIP on your laptop for a cloud render. If the check succeeds and you're ready to pay for the run, repeat the command with `--render` in place of `--check`. Keep the same release ID. In the PowerShell examples above, replace `--modal` with `--release $release` after assigning the ID to `$release`.
+
+The worker verifies its model files before starting ComfyUI. When the frames arrive, the terminal shows where the engine settled or skipped an anchor. Look under `scenes` in the output folder's `report.json` for source frame numbers and, when the matcher ran, separate startup, image and prompt times. [Resume](#continue-an-interrupted-render) uses the original engine and rebuilds scene decisions from the saved frames.
+
 ## Try a full minute at 1080p
 
 Use the development checkout for this trial. The promoted v1.3.0 engine supports up to 120 generated frames, 720 output frames and 1,327,104 pixels. The development engine accepts 240 generated frames, 1,440 output frames and 2,073,600 pixels. Use a native starter and set these fields in your storyboard.

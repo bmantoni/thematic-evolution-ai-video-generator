@@ -21,6 +21,7 @@ FILES = PRE_RESOLUTION_FILES | {"storyboard_resolution.py"}
 V2_FILES = FILES | frozenset(staging.PRIVATE_MODULES)
 RELEASE_VERSION = 3
 PRIVATE_CAPABILITY = "private_jobs"
+SCENE_CAPABILITY = "clip-b32-v1"
 PRIVATE_FILES = V2_FILES | frozenset(staging.SCENE_MODULES)
 VERSIONED_FILES = {2: V2_FILES, RELEASE_VERSION: PRIVATE_FILES}
 BOARD = BASELINE["files"][job.BOARD]
@@ -44,8 +45,10 @@ def validate(release):
     if versioned:
         keys.update(("version", "capabilities"))
         version = release.get("version")
+        capabilities = release.get("capabilities")
         if (type(version) is not int or names != VERSIONED_FILES.get(version)
-                or release.get("capabilities") != [PRIVATE_CAPABILITY]):
+                or not (capabilities == [PRIVATE_CAPABILITY] or
+                        (version == 3 and capabilities == [PRIVATE_CAPABILITY, SCENE_CAPABILITY]))):
             raise ValueError("Incompatible release version, capabilities or private inventory")
     elif release != BASELINE and names not in (PRE_REDUX_FILES, PRE_RESOLUTION_FILES, FILES):
         raise ValueError("Invalid legacy engine inventory")
@@ -72,7 +75,7 @@ def validate(release):
 def validate_private_release(release):
     """Require the complete versioned contract before accepting a private job."""
     key = validate(release)
-    if release.get("capabilities") != [PRIVATE_CAPABILITY]:
+    if PRIVATE_CAPABILITY not in release.get("capabilities", []):
         raise ValueError("Release lacks private job capability")
     return key
 

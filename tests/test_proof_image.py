@@ -14,6 +14,14 @@ PROOF = image.ROOT / "deploy/proof"
 
 
 class ProofImage(unittest.TestCase):
+    def test_build_installs_and_exercises_cpu_matcher(self):
+        lock = (PROOF / "requirements.lock").read_text()
+        recipe = (PROOF / "Dockerfile").read_text()
+        self.assertIn("onnxruntime==1.32.0", lock)
+        self.assertNotIn("onnxruntime-gpu", lock)
+        self.assertIn("python -m tools.scene_readiness install --image", recipe)
+        self.assertIn("c.image(Path('samples/seed1.png')).shape == c.text('landscape').shape", recipe)
+
     def test_deny_corrupt_archive_before_extraction(self):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "source"

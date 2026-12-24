@@ -35,7 +35,8 @@ ENGINE = ('chain_flux.py', 'checkpoint_store.py', 'storyboard_timing.py',
 LOCAL_SCENE_FILES = registry.staging.SCENE_MODULES
 
 
-RUNNER = ('deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
+LEGACY_RUNNER = ('deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
+RUNNER = LEGACY_RUNNER + ('deploy/proof/scene_job.py',)
 
 
 def read_registry():
@@ -80,8 +81,10 @@ def select_engine(dev, selector):
         raise ValueError(f"Release {registry.digest(release)} cannot render private bundles. "
                          "Select a compatible --release ID or explicitly use --dev.")
     key = registry.validate_private_release(release)
-    code = package(RUNNER)
-    return code, dict(mode='release', registry=revision, release=key, image=release['image'],
+    capable = registry.SCENE_CAPABILITY in release['capabilities']
+    code = package(RUNNER if capable else LEGACY_RUNNER)
+    extra = {'scene_matcher': registry.SCENE_CAPABILITY} if capable else {}
+    return code, dict(mode='release', registry=revision, release=key, image=release['image'], **extra,
                       engine=release['engine'], inventory=release['inventory'], models=release['models'],
                       redux=release['redux'], runner=hashlib.sha256(code).hexdigest())
 
@@ -99,6 +102,7 @@ def bootstrap(code, request):
     # Only fixed repository files enter the Python path. Inputs arrive on a
     # separate read-only mount, never in this command or the sandbox logs.
     encoded = base64.b64encode(code).decode()
+    entry = 'scene_job' if scene_capable(request) else 'custom_job'
     program = f"""
 import base64, io, os, sys, zipfile
 root = '/tmp/visualizer'
@@ -106,7 +110,7 @@ os.mkdir(root)
 with zipfile.ZipFile(io.BytesIO(base64.b64decode('{encoded}'))) as z:
     z.extractall(root)
 sys.path.insert(0, root)
-from deploy.proof.custom_job import run
+from deploy.proof.{entry} import run
 from deploy.proof.render_job import PROOF
 from pathlib import Path
 engine = PROOF if {request.get('mode') == 'release'} else Path(root)
@@ -125,6 +129,10 @@ def local_engine(board):
         for name in LOCAL_SCENE_FILES:
             digest.update(hashlib.sha256((ROOT / name).read_bytes()).digest())
     return digest.hexdigest()
+
+
+def scene_capable(pin):
+    return pin.get('mode') == 'release' and pin.get('scene_matcher') == registry.SCENE_CAPABILITY
 
 
 def prepare(bundle, *, local_scenes=False):
@@ -246,6 +254,17 @@ def retrieve(store, request, destination):
                 continue
             job.write_new(destination, name, data)
     print(f"Retrieved {len(report['frames'])} frames in {report['generation_seconds']}s of generation.")
+    if request.get('scenes'):
+        detail = report['scenes']
+        for item in detail['anchors']:
+            choice = item['anchor']
+            outcome = 'no anchor' if choice is None else f'anchor {choice}'
+            print(f"Scene at frame {item['first']}: {outcome}")
+        if 'matcher' in detail:
+            timing = detail['matcher']
+            print(f"CPU CLIP: {timing['startup_seconds']:.2f}s startup, "
+                  f"{timing['images']} images in {timing['image_seconds']:.2f}s, "
+                  f"{timing['prompts']} prompts in {timing['text_seconds']:.2f}s")
     return report
 
 
@@ -413,7 +432,10 @@ def main():
                 selection_label = 'pinned' if args.release else 'promoted'
                 print(f"Modal engine: {selection_label} {version} ({pin['release'][:12]})", flush=True)
         try:
-            data, plan, crf, post, board = prepare(args.bundle, local_scenes=args.local)
+            data, plan, crf, post, board = prepare(args.bundle, local_scenes=True)
+            scenes = uses_scenes(board)
+            if scenes and not args.local and not scene_capable(pin):
+                parser.error('This engine lacks scene support. Select a scene-capable release or --local.')
             if args.local:
                 pin['engine'] = local_engine(board)
             held = len(render_progress.camera_frames(board, plan.generated_frames))
@@ -428,11 +450,14 @@ def main():
         if post:
             request['effects_sha256'] = hashlib.sha256(post).hexdigest()
         if not args.local:
+            if scenes:
+                request['scenes'] = True
             bootstrap(code, request)
-        scenes = args.local and uses_scenes(board)
         if scenes:
             print('Automatic scenes enabled. Anchors are chosen during generation.')
-            if any('scene' in event for event in board['timeline']):
+            if not args.local:
+                print('The selected Modal engine includes CPU CLIP for destination checks.')
+            elif any('scene' in event for event in board.get('timeline', [])):
                 from tools.scene_readiness import CLIP, mode
                 if mode() == CLIP:
                     print('Local CPU CLIP available for scene destination checks.')

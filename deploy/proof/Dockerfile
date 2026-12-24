@@ -19,6 +19,8 @@ COPY references/ references/
 COPY .engineering/redux-model-sources.json .engineering/
 ENV HF_HUB_OFFLINE=1
 RUN timeout -k 5s 30s python -c "import chain_flux, precision_feedback, redux_reference, render_inputs, render_settings, render_validation, interpolate_frames, modulate_video"
-RUN timeout -k 5s 30s python -c "import tools.scene_lifecycle, tools.scene_readiness, tools.adaptive_holds, tools.scene_selection"
+# Only the public, digest-pinned CPU matcher is fetched here. Generation is offline.
+RUN timeout -k 5s 300s python -m tools.scene_readiness install --image
+RUN timeout -k 5s 30s python -c "import tools.scene_lifecycle, tools.adaptive_holds, tools.scene_selection; from tools.scene_readiness import Clip; from pathlib import Path; c=Clip(); assert c.image(Path('samples/seed1.png')).shape == c.text('landscape').shape == (512,)"
 RUN timeout -k 5s 30s python chain_flux.py --storyboard samples/storyboard_modal_proof.json --dry-run
 RUN timeout -k 5s 30s python chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run
