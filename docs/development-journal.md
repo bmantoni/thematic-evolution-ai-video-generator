@@ -1,5 +1,23 @@
 # Development journal
 
+## Milestone 20.4 · What survived the move to Modal (#127)
+
+We ran the 16-second wolf board once on the candidate. The worker's full plan matched the local take, including all 64 seeds. The starter files encoded differently but the decoded pixels matched exactly. The first generated PNG differed by only 0.36 levels per RGB channel on average. Small differences accumulated as each output became the next input. We have not isolated the source of the first difference.
+
+The wolf preserved its fur and palette. The local spiral settled on frame 28 and the Modal spiral on 29. Both continued to change, with longer silver curls locally and tighter rosettes on Modal. The canyon was the decisive difference. At frame 49 the local valley filled the screen. The candidate showed a sunset through a small arch at the bottom. The ornament continued to dominate. A replay matched the worker's decisions and showed that the destination check never passed during frames 46–55. Stabilization cannot complete an unfinished transformation. For the next comparison, try directing the camera through the arch until the landscape fills the frame, starting from the same saved spiral.
+
+**Timing.** One L40S worker took 10m 19s. Generation took 569.4s, or 8.9s per source frame. The local take combined 46 reused frames with 18 new ones, so we compared the 62 within-run save intervals, averaging 26.1s. That suggests roughly three times the throughput. CPU CLIP used 0.69s for initialization, 0.95s for 16 images and 0.06s for three prompts. The CLI estimated $0.38–$0.42 compute, excluding storage and transfer. Local RIFE and verification brought elapsed time to about 11m 18s. The artist accepted the release after reviewing a local alternate ending.
+
+**Try a different ending without losing the spiral.** We copied Modal source frames 0–39 byte for byte, replayed the anchors at 0 and 29 and changed the seed sequence from frame 40. The only plan changes were the final 24 seeds. Local ComfyUI opened the scene into a full cavern and selected frame 48. The new take also changed hardware, so the comparison cannot isolate the effect of seeds alone. [Milestone 21](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/130) will turn the manual experiment into a branching workflow.
+
+**Release decision.** Pin v1.4.0 to the tested candidate and publish the updated client before switching the default. The previous client cannot read the expanded manifest. Keep its engine ID selectable in the new client.
+
+## Milestone 20.3 · Rehearsing the scene engine on Modal (#127)
+
+[PR #129](https://github.com/bmantoni/thematic-evolution-ai-video-generator/pull/129) merged at `9fb4952`. [Deploy Engine](https://github.com/bmantoni/thematic-evolution-ai-video-generator/actions/runs/51479371927) registered candidate `cf262b60dfc48e2ab29cfe2db57a6ebe1c39af0503da7b9ea444ee7ba00d5365` on the first attempt. The build step took 1 minute 43 seconds, including an image and text check with CPU CLIP. The 14-second CPU rehearsal step verified ComfyUI graph discovery, both read-only inventories and the receipt.
+
+We compared the registered manifest with the 28 files staged from the merged commit. The three prior releases and four job pins were unchanged, with v1.3.0 still the default. The CLI accepted the approved 16-second board against the candidate and planned 64 source frames. The rehearsal generated no frames. The next test needs to show that the spiral and canyon arrive and retain their texture on the GPU.
+
 ## Milestone 20.2 · Matching scenes on the CPU (#127)
 
 Running the same storyboard on two targets requires the same destination checks. An engine can contain the scene code without having the model. Require an explicit `clip-b32-v1` capability and check the model before starting ComfyUI. Keep the previous worker archive unchanged so old jobs can still verify their pinned runner. The cloud report gives source-frame anchor choices and matcher timing without the artist's prompts.

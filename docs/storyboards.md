@@ -128,20 +128,20 @@ Generate a **16:9** starter at the largest size you expect to render. All three 
 | Size | Generate at (width × height) | Best for | Storyboard field |
 | --- | --- | --- | --- |
 | Low | 1024 × 576 | Short motion and transition tests | `"resolution": {"width": 1024, "height": 576}` |
-| Medium | 1536 × 864 | Everyday renders on Modal v1.3.0 | `"resolution": {"width": 1536, "height": 864}` |
+| Medium | 1536 × 864 | Everyday renders | `"resolution": {"width": 1536, "height": 864}` |
 | High | 1792 × 1008 | Detailed renders close to 1080p | `"resolution": {"width": 1792, "height": 1008}` |
 
 **If you only generate one starter, choose High.** Reuse that image for a Low preview by changing only the storyboard dimensions. The renderer downsamples the same composition. Generating a new image at a different size can change the composition even with the same seed.
 
-High is the largest aligned 16:9 size below Full HD. For High output, use the current local checkout or `--dev` on Modal. The v1.3.0 release accepts a High starter when rendering at Low or Medium.
+High is the largest aligned 16:9 size below Full HD. For High output, use v1.4.0 locally or on Modal. The v1.3.0 release accepts a High starter when rendering at Low or Medium.
 
-**Need exactly 1920 × 1080?** Generate at that size and explicitly request it in the storyboard with the development engine. The renderer temporarily mirrors four rows above and below the frame for FLUX. If you omit `resolution`, the legacy sizing rule rounds the height down to 1072 and can crop the image.
+**Need exactly 1920 × 1080?** Generate at that size and explicitly request it in the storyboard with v1.4.0. The renderer temporarily mirrors four rows above and below the frame for FLUX. If you omit `resolution`, the legacy sizing rule rounds the height down to 1072 and can crop the image.
 
 ### How the renderer fits a starter
 
 | Original starter | Requested size | Result |
 | --- | --- | --- |
-| 1920 × 1080 | 1920 × 1080 | Native Full HD with the development engine |
+| 1920 × 1080 | 1920 × 1080 | Native Full HD with v1.4.0 |
 | 1536 × 864 | 1024 × 576 | Lanczos downsampling |
 | 1536 × 864 | 1536 × 864 | Native RGB pixels |
 | 1536 × 864 | 1024 × 768 | Rejected aspect ratio |
@@ -212,7 +212,7 @@ For a still hold, set `zoom` to 1 and `rotation`, `pan_x` and `pan_y` to 0. Came
 
 - Hold duration includes the anchor. The cue starts on the first source frame at or after its timestamp. Duration rounds up to whole source frames. Holds must fit the shot, cannot overlap and must skip at least one generation. Unified storyboards may place the cue on a bar and beat.
 - The timeline continues through a hold. Prompt changes, seed progression and adaptive denoise timing keep their original schedule. Camera-only frames skip FLUX, pre-FLUX effects, blending and color correction. Interpolation and post effects still run. Use a denoise cue at release to start a new envelope there.
-- Use the checkout locally or the development engine on Modal. Released v1.3.0 predates these controls. The bundle limits still count all source frames, including held ones. Resolve changes to the hold in a new render directory.
+- Use v1.4.0 locally or on Modal. The bundle limits still count all source frames, including held ones. Resolve changes to the hold in a new render directory.
 
 ## Let the renderer choose when to hold
 
@@ -268,4 +268,4 @@ The engine lowers denoise and the share of new pixels, then gradually raises the
 
 `generation_fps` sets the number of source frames each second, including camera-only holds. `output_fps` sets the playback rate when interpolation is enabled. The example generates four images per second and fills in the motion between them for playback at 24 FPS.
 
-At those rates, the [bundle limits](rendering-internals.md#private-preflight-limits) allow 30 seconds on v1.3.0 and 60 seconds on the development engine. For a longer storyboard, reduce the frame rates or split the sequence. If you time the storyboard to music, use `duration_bars` instead of `duration`.
+At those rates, the [bundle limits](rendering-internals.md#private-preflight-limits) allow 30 seconds on v1.3.0 and 60 seconds on v1.4.0. For a longer storyboard, reduce the frame rates or split the sequence. If you time the storyboard to music, use `duration_bars` instead of `duration`.

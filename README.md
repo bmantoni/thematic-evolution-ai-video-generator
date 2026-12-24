@@ -4,7 +4,7 @@
 
 An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through ComfyUI. Each processed frame becomes the input to the next iteration.
 
-The commands below use **Bash on Linux or Ubuntu under WSL 2**. Run them from the repository root. The [v1.3.0 ZIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.3.0) includes the earlier CLI. Use this checkout for `setup`, interactive confirmation and `--check`.
+The commands below use **Bash on Linux or Ubuntu under WSL 2**. Run them from the repository root. Use the [v1.4.0 ZIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.4.0) or this checkout. If you use Modal, upgrade the old v1.3.0 client even if you plan to keep using the previous engine.
 
 **Start with a scene idea.** Use the [storyboard authoring guide](docs/storyboard-authoring.md) on your own or share it with your agent. For example, try this request.
 
@@ -41,7 +41,7 @@ my-bundle/
     one.png
 ```
 
-**Choose a 16:9 starter image.** Generate at **Low** (1024 × 576), **Medium** (1536 × 864) or **High** (1792 × 1008). All three fit the engine without padding. For a quick preview and a detailed final render, generate one High starter and [set the storyboard resolution](docs/storyboards.md#choose-a-size) to Low first. On Modal, v1.3.0 supports Low and Medium output. Use `--dev` for High.
+**Choose a 16:9 starter image.** Generate at **Low** (1024 × 576), **Medium** (1536 × 864) or **High** (1792 × 1008). All three fit the engine without padding. For a quick preview and a detailed final render, generate one High starter and [set the storyboard resolution](docs/storyboards.md#choose-a-size) to Low first. Modal v1.4.0 supports all three sizes and explicit 1920 × 1080 output.
 
 **Set video length in the storyboard.** Use `"duration": 30` for 30 seconds of playback, or `duration_bars` for a musical length. At 4 generated FPS and 24 output FPS, a 30-second video uses 120 generated frames and plays back 720 frames.
 
@@ -75,7 +75,7 @@ Each job gets a new folder under `~/Videos/Visualizer` unless you choose another
 | --- | --- |
 | Use local ComfyUI | `--local` |
 | Use the promoted Modal engine with a 45-minute limit | `--modal --modal-max-render-time 2700` |
-| Pin a particular cloud engine | `--release v1.3.0` |
+| Pin a particular cloud engine | `--release v1.4.0` |
 | Choose a new output folder | `--output "$HOME/Videos/take-01"` |
 
 The CLI prepares a manifest in memory. To save a record of the inputs, run `./visualizer check --bundle "$bundle" --create-manifest`. Verify it later with `./visualizer check --bundle "$bundle"`. If a saved manifest exists, the files must still match. Use a fresh folder for edits.
@@ -93,7 +93,7 @@ For direct control of an individual JSON file, see [the local Python demo](#rend
 
 ## Running on cloud GPUs with Modal
 
-The CLI selects the promoted release by default. Use `--release v1.3.0` to pin this version or `--dev` to try checkout changes. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
+The CLI selects the promoted release by default. Use `--release v1.4.0` to pin the scene engine or `--release v1.3.0` to select the previous engine. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
 
 ### Reconnect after closing the terminal
 
@@ -413,7 +413,7 @@ Add a top-level `resolution` object alongside `start_image` to choose the starte
 ```
 
 - **Existing storyboards** can omit `resolution`. The renderer converts the starter to RGB, rounds each dimension down to a multiple of 16 and applies the original centered Lanczos fit. This can crop edges slightly.
-- **Explicit sizing** requires positive JSON integers for both dimensions, each divisible by 16, with one additional supported size of 1920 × 1080 in the development engine. The requested aspect ratio must match the original image exactly, including when using `--image`. Invalid settings and aspect mismatches raise errors. Explicit sizing never rounds or crops.
+- **Explicit sizing** requires positive JSON integers for both dimensions, each divisible by 16, with one additional supported size of 1920 × 1080 in v1.4.0. The requested aspect ratio must match the original image exactly, including when using `--image`. Invalid settings and aspect mismatches raise errors. Explicit sizing never rounds or crops.
 - **Native and smaller sizes** preserve native RGB pixels or use Lanczos downsampling. A 1536 × 864 starter can use `width` 1536 and `height` 864 unchanged, or the 1024 × 576 example above. Both are 16:9.
 - **Larger sizes** require `"allow_upscale": true` inside `resolution`. This optional boolean defaults to `false`. Upscaling uses Lanczos and emits a warning because enlarging the starter cannot recover missing detail.
 
@@ -429,7 +429,7 @@ Denoise controls how radically FLUX can reinterpret the camera-transformed previ
 
 **New renders use guarded blending automatically.** At partial blend weights, the engine keeps the incoming texture where both images have structure and favors new texture when FLUX has a clear advantage. It blends normally in smooth areas or where the scene changes substantially. This helps small features such as pebbles persist across generations.
 
-To keep the entire composition for two seconds, put `"hold": {"seconds": 2}` on the cue that generates it. Use `"hold": {"anchor": "starter", "seconds": 2}` at time zero to start directly from your image. [See camera and release examples](docs/storyboards.md#hold-a-scene-while-the-camera-moves). These changes apply to the checkout and development engine. The published Modal v1.3.0 engine is unchanged.
+To keep the entire composition for two seconds, put `"hold": {"seconds": 2}` on the cue that generates it. Use `"hold": {"anchor": "starter", "seconds": 2}` at time zero to start directly from your image. [See camera and release examples](docs/storyboards.md#hold-a-scene-while-the-camera-moves). Use v1.4.0 for camera holds locally or on Modal.
 
 The base weights for broad shapes and colors are
 

@@ -62,7 +62,7 @@ For cloud jobs, install the optional client in the active Linux environment. Che
 
 ```bash
 python -m pip install modal==1.7.0
-./visualizer render --bundle "$bundle" --release v1.3.0 --check --rife "$rife"
+./visualizer render --bundle "$bundle" --release v1.4.0 --check --rife "$rife"
 ```
 
 When ready, run `modal token new --expires-in 12h` in Ubuntu and complete sign-in for the correct workspace. Keep the token out of the project and bundle. Use the [cloud guide](modal.md#render-your-video) for costs and retrieval. Save your preferences once per computer. The runtime limit below allows the Modal worker up to one hour per job. Set playback length separately in the storyboard. Run the second command for each new bundle. It asks before uploading or starting paid compute.

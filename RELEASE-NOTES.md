@@ -1,28 +1,33 @@
-# Thematic Evolution AI Video Generator v1.3.0
+# Thematic Evolution AI Video Generator v1.4.0
 
-## Render one storyboard locally or on Modal
+## Direct a sequence of scenes
 
-- **Choose your GPU.** Use local ComfyUI or a private Modal L40S with the same checked storyboard, starter and reference images. Set the resolution in the storyboard. A native 1536 × 864 image uses the full current cloud pixel allowance.
-- **Keep your effects together.** Feedback pulses run during generation. Your computer finishes the video with FFmpeg, optional RIFE interpolation and scheduled effects. Keep the clean export alongside the modulated video.
-- **Choose a released engine.** Omit the engine flag for the promoted default or use `--release v1.3.0` to keep this version. The downloadable client reads the public registry without a Git checkout. Selecting a release records the exact engine and model inventories for the job.
+Describe where a shot should go with `scene`. Add a `transition_prompt` to guide the change and an `elaboration_prompt` to keep details moving once the scene arrives. Use seconds or musical cues. The engine looks for a good moment to settle and eases back into motion before the next transformation. You can also hold a specific frame while the camera moves.
 
-## Try the sample
+- **Run the same storyboard locally or on Modal.** The v1.4.0 Modal engine includes CPU CLIP to help check that a new subject has arrived. [Local CLIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.4.0/docs/storyboards.md#check-whether-the-destination-arrived) is optional. Recursive renders can diverge across devices even with identical seeds.
+- **Render up to a minute at Full HD.** Explicit 1920 × 1080 output is supported. At four source frames and 24 output frames per second, a minute uses the full 240 source and 1,440 output frame allowances. Start with a short preview.
+- **Manage long jobs.** Save defaults, check the estimated compute cost and set a maximum Modal runtime. Track progress, reconnect, resume supported interrupted jobs and clean up completed remote files.
+- **Use Linux or WSL 2.** The same CLI also has a Windows launcher.
 
-Extract the attached ZIP. From its top-level folder, run these commands in PowerShell with Python 3.12 installed. This checks the included two-minute example without starting generation or uploading anything.
+## Try the three-scene example
 
-```powershell
-python -m pip install -r requirements.txt
-python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --dry-run --modulate
+Extract the attached ZIP into a new folder. From that folder in Bash on Linux or WSL with Python 3.12, run the following commands. The dry run prints the plan without uploading files, starting ComfyUI or using a GPU.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-linux.txt
+python chain_flux.py --storyboard docs/examples/crystal-scenes.json --dry-run
 ```
 
-For a custom video, follow the [bundle guide](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.3.0/docs/rendering.md) and [Modal setup](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.3.0/docs/modal.md). Check your plan before adding `--render`. Paid runs require an explicit time limit. A 30-second storyboard at four generated frames per second reaches the current 120-frame limit.
+[Set up the CLI](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.4.0/docs/linux.md) · [Author a storyboard](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.4.0/docs/storyboard-authoring.md) · [Render on Modal](https://github.com/bmantoni/thematic-evolution-ai-video-generator/blob/v1.4.0/docs/modal.md)
 
-## Updating from v1.2.0
+## Updating from v1.3.0
 
-Extract into a new folder. Keep your storyboards, private media and previous outputs. Rebuild the Windows bundle checker using `.\tools\check-bundle.ps1 -Build`. Existing local `chain_flux.py` commands still work. Cloud rendering requires access to the configured Modal workspace. No model weights, credentials or private renders are included.
+**Upgrade the client before using the new Modal default.** The original v1.3.0 ZIP cannot read the new default engine manifest. Use this client with `--release v1.3.0` for the previous engine or `--release v1.4.0` to pin the new one. Keep your existing media, job folders and original checkout for older local resumes. Rebuild the Windows bundle checker if you use it. The ZIP contains no credentials, model weights or private renders.
 
 ## Verification
 
-The 30-second Miles From Mars trial on the released engine matched the approved development run across all 120 source images and all 720 decoded frames in both video exports. It used eight scheduled post effects at 24 FPS. The pinned engine was built from [5958471](https://github.com/bmantoni/thematic-evolution-ai-video-generator/commit/5958471b6314712b6b744e5865d77cf4b4b82201). The application tag includes the client and packaging updates.
+The registered engine passed the CPU rehearsal and a 16-second L40S scene render. All 64 source frames were verified and the final MP4 decoded to 384 frames. The image was built from [9fb4952](https://github.com/bmantoni/thematic-evolution-ai-video-generator/commit/9fb4952f68903429c79d93d5f7b87b5e6a7d1de2). The application tag adds the version mapping and documentation. The packaging check compares the 28 engine files against the registered image and runs the test suite and sample plan from the archive.
 
-[Full changes since v1.2.0](https://github.com/bmantoni/thematic-evolution-ai-video-generator/compare/v1.2.0...v1.3.0)
+[Full changes since v1.3.0](https://github.com/bmantoni/thematic-evolution-ai-video-generator/compare/v1.3.0...v1.4.0)

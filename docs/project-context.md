@@ -4,7 +4,7 @@ For engineering and publishing agents. Consult the README and current source for
 
 ## Scene engine packaging (#127)
 
-The [candidate image](../deploy/proof/releases.md#engine-file-inventories) includes four runtime modules from `tools/`. The updated registry reads both the original private renderer and the expanded inventory. The CLI accepts [cloud scene jobs](modal.md#automatic-scenes-on-modal) only on releases advertising `clip-b32-v1`. The worker checks model hashes before starting ComfyUI. The default remains v1.3.0 pending a candidate build, rehearsal and creative review.
+The [v1.4.0 image](../deploy/proof/releases.md#engine-file-inventories) includes four runtime modules from `tools/`. The updated registry reads both the original private renderer and the expanded inventory. The CLI accepts [cloud scene jobs](modal.md#automatic-scenes-on-modal) only on releases advertising `clip-b32-v1`. The worker checks model hashes before starting ComfyUI. The [candidate](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/127) passed CPU rehearsal. The GPU trial reproduced the wolf and spiral. The canyon stayed inside a small opening. The artist approved release after a local seed variation from frame 39. The version map pins v1.4.0 to the tested image and retains v1.3.0. Branching is tracked in [#130](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/130).
 
 ## Storyboard authoring
 
@@ -48,7 +48,7 @@ The client reads existing frame-start messages from local ComfyUI generation and
 
 ## Native Full HD trial (#112)
 
-The development renderer mirrors four rows at each vertical edge to give FLUX a 1920 × 1088 canvas. It removes those rows before feedback and checkpointing. The starter, feedback history and video retain their original 1920 × 1080 pixels. Omitted resolution still uses legacy fitting. The CLI checks v1.3.0 limits before launching that engine. The trial permits a maximum of 8,400 seconds per worker. Existing user defaults are unchanged.
+The v1.4.0 renderer mirrors four rows at each vertical edge to give FLUX a 1920 × 1088 canvas. It removes those rows before feedback and checkpointing. The starter, feedback history and video retain their original 1920 × 1080 pixels. Omitted resolution still uses legacy fitting. The CLI checks v1.3.0 limits before launching that engine. The trial permits a maximum of 8,400 seconds per worker. Existing user defaults are unchanged.
 
 ## Linux and WSL (#113)
 
@@ -56,7 +56,7 @@ The [Linux guide](linux.md) covers the shared Python CLI, native bundle validati
 
 ## Issue #69 · Portable sizing and private input preparation
 
-The local recursive renderer supports optional [storyboard resolution](storyboards.md). Omission retains the original centered fit. Explicit dimensions require aligned pixels and the original aspect ratio. Checkpoint recovery checks effective sizing. `render_inputs.validate_bundle` provides offline validation and a pinned in-memory snapshot under trusted `RenderLimits`. The [starter size guide](storyboards.md#choose-a-size) lists aligned 16:9 resolutions. The effective pixel ceiling is 1,327,104 on v1.3.0 and 2,073,600 on the development engine.
+The local recursive renderer supports optional [storyboard resolution](storyboards.md). Omission retains the original centered fit. Explicit dimensions require aligned pixels and the original aspect ratio. Checkpoint recovery checks effective sizing. `render_inputs.validate_bundle` provides offline validation and a pinned in-memory snapshot under trusted `RenderLimits`. The [starter size guide](storyboards.md#choose-a-size) lists aligned 16:9 resolutions. The effective pixel ceiling is 1,327,104 on v1.3.0 and 2,073,600 on v1.4.0.
 
 The accepted offline fixtures exercise 1024 × 576 and 1536 × 864 with 120 generated frames and 720 decoded frames at 24 FPS. Inference and interpolation are simulated. See [the developer reference](rendering-internals.md) for file formats, limits and estimates.
 
