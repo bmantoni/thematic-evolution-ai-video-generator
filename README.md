@@ -94,6 +94,18 @@ On native Windows, [set up Docker validation](docs/rendering.md), activate the W
 
 For direct control of an individual JSON file, see [the local Python demo](#render-a-unified-storyboard-locally). See [storyboard settings](#storyboard-basics) for resolution, camera movement and Redux references.
 
+## Preview a different ending
+
+Use `./visualizer jobs` to find a completed render. Replace `abc123def456` with its ID or output folder. For a local render, run this in Bash from the project folder.
+
+```bash
+./visualizer branch abc123def456 --view "$HOME/frame-picker"
+```
+
+For a downloaded Modal render, also pass `--bundle /path/to/original-bundle`. Open the resulting `index.html`, scrub to the last frame you like, and copy the preview command. The left image stays. The right image shows where the old ending would be replaced.
+
+[Check the cut and estimate the remaining work](docs/frame-analysis.md#choose-a-branch-point). This preview leaves the original untouched. Rendering a new take is still in development.
+
 ## Running on cloud GPUs with Modal
 
 The CLI selects the promoted release by default. Use `--release v1.4.0` to pin the scene engine or `--release v1.3.0` to select the previous engine. A paid run uploads the files you checked, runs FLUX on an L40S and downloads the generated frames. Your laptop finishes the MP4 with FFmpeg and, if enabled, RIFE. You don't need local ComfyUI or FLUX weights.
@@ -305,7 +317,7 @@ Pass `--audio master.wav` to either modulation command to add audio aligned to v
 - Keep recurring `modulations`, `exclude_ranges`, and `bloom_persistence_seconds` under `music`. Exclusion windows are start-inclusive and end-exclusive, and each endpoint can be seconds or a `bar`/`beat` object. They suppress recurring onsets. Manual effects still fire, replace a recurring effect of the same kind at the same time, and add together with other overlapping impulses as before.
 - The source video's frame count and FPS determine the duration and rounding during modulation-only runs. Bar-based lengths may round up to a whole generation frame when rendering.
 
-For migration, keep the old generation entries in seconds, copy the music grid and recurring rules into `music`, and move each legacy `music.events` entry into `timeline` with its trigger on the timeline entry and its effect parameters under `effects`. `samples/storyboard_unified_134bpm.json` combines the validated 134 BPM production settings and preserves the original generation times and modulation schedule. To regenerate it with the original look, supply the original local `samples/seed1.png`. You can also use it directly for modulation-only on an existing unmodulated production MP4.
+For migration, keep the old generation entries in seconds, copy the music grid and recurring rules into `music`, and move each legacy `music.events` entry into `timeline` with its trigger on the timeline entry and its effect parameters under `effects`. `samples/storyboard_unified_134bpm.json` combines the validated 134 BPM production settings and preserves the original generation times and modulation schedule. To regenerate it with the original look, supply the original local `samples/starters/seed1.png`. You can also use it directly for modulation-only on an existing unmodulated production MP4.
 
 New modulated MP4s record source, config, schedule and external audio fingerprints in their metadata. The modulation command rejects inputs carrying that marker, including renamed outputs. Older exports and files whose metadata has been stripped cannot be identified reliably, so use the original interpolated MP4 as the input. Full pipeline runs also save the exact modulation storyboard alongside the outputs. Changing only post-effects leaves the generation plan and its checkpoint compatibility intact.
 

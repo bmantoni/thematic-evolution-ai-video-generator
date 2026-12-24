@@ -33,7 +33,7 @@ def camera_frames(board, count):
     return hold_frames(split_storyboard(board)[1], count, float(board.get('generation_fps', 4)))
 
 
-def sampling_steps(plan, board):
+def sampling_steps(plan, board, *, start=0):
     # The packaged FLUX workflow uses 20 steps until a timeline override.
     steps = 20
     total = 0
@@ -45,18 +45,19 @@ def sampling_steps(plan, board):
         while event and generation_due(event['seconds'], frame, plan.generation_fps):
             steps = event.get('steps', steps)
             event = next(events, None)
-        if frame not in held:
+        if frame >= start and frame not in held:
             total += steps
     return total
 
 
-def preview(plan, limit, board):
+def preview(plan, limit, board, *, start=0):
     # See the native and matched 20-step runs in docs/development-journal.md.
     # Allow for startup, the slower first frame and packaging separately.
     interval = 16.2 * plan.width * plan.height / (1536 * 864)
-    expected = 60 + sampling_steps(plan, board) / 20 * interval
+    expected = 60 + sampling_steps(plan, board, start=start) / 20 * interval
+    label = 'New ending' if start else 'Full render'
     print(f'Estimated L40S runtime {clock(expected)} (min:sec). '
-          f'Full render estimate {compute_cost(expected)}.')
+          f'{label} estimate {compute_cost(expected)}.')
     if limit:
         print(f'Maximum Modal runtime {limit}s. At that limit: {compute_cost(limit)} compute. No automatic retries.')
         if expected > limit:

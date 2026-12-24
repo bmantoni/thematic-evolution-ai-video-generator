@@ -40,6 +40,14 @@ summary{cursor:pointer;color:var(--ink)}
 #intent label{display:flex;flex:1 1 220px;flex-direction:column;font-size:13px;color:#d9e4ee;gap:4px}
 #intent #observation{flex-grow:3}
 #boundaries button[aria-pressed=true]{color:var(--a)}
+#branch{padding:12px 16px;border-radius:12px;background:#132a30;border:1px solid #32515b;margin:12px 0}
+#branch strong{color:var(--a)}
+#command{display:block;font:13px/1.5 monospace;overflow-wrap:anywhere;user-select:all;margin:8px 0}
+body.picker #intent,body.picker #summary,body.picker #pin,body.picker #mark,
+body.picker #picks,body.picker #match,body.picker details,body.picker select:not(#metric){display:none}
+body.picker .chart{margin-bottom:6px}
+body.picker #timeline{height:78px}
+body.picker img{max-height:40vh}
 </style>
 </head>
 <body><main>
@@ -57,6 +65,11 @@ summary{cursor:pointer;color:var(--ink)}
 <canvas id="timeline" aria-label="Selected measurement by source frame. Drag or use the slider below."></canvas>
 <input id="scrub" type="range" min="0" value="0" aria-label="Source frame">
 <p id="hint"></p></div>
+<section id="branch" hidden>
+<div class="row"><strong id="cut"></strong><button id="copy">Copy preview command</button></div>
+<code id="command"></code>
+<p>Run in Bash from the project folder to verify the cut. This only previews the work.</p>
+</section>
 <section id="intent">
 <div class="row"><strong id="phase"></strong><button id="export">Export A annotations</button></div>
 <div class="tags" id="boundaries"></div>
@@ -102,7 +115,16 @@ function setup(){
    $('b').add(new Option('B  /  '+r.label,n))});
  const other=Array.from($('b').options).find(o=>runs[o.value]!==a);
  if(other)$('b').value=other.value;
- $('scrub').max=a.rows.length-1;compare();
+ if(a.branch){
+  document.body.classList.add('picker');
+  document.querySelector('h1').textContent=document.title='Choose the last frame to keep';
+  $('branch').hidden=false;
+  $('a').before(Object.assign(document.createElement('strong'),{textContent:'Keep through this frame'}));
+  $('b').before(Object.assign(document.createElement('strong'),{textContent:'Original ending starts here'}));
+  $('next').title='Step one source frame forward';
+  $('prev').title='Step one source frame back';
+ }
+ $('scrub').max=a.rows.length-(a.branch?2:1);compare();
 }
 function compare(){
  pin=null;b=runs[+$('b').value];
@@ -110,7 +132,7 @@ function compare(){
  $('match').textContent=diff<0?'All source PNGs match':diff+' matching opening frames · first difference at '+(diff/a.fps).toFixed(2)+' s';
  render();
 }
-function move(n){i=Math.min(a.rows.length-1,Math.max(0,Math.round(n)));render()}
+function move(n){i=Math.min(+$("scrub").max,Math.max(0,Math.round(n)));render()}
 function format(v){return v==null?'—':v.toFixed(3)}
 function pane(side,run,k){
  const row=run.rows[k], file=run.path+'/frame_'+String(k).padStart(6,'0')+'.png';
@@ -157,12 +179,30 @@ $('export').onclick=()=>{
  link.href=url;link.download='annotations-'+job+'.json';link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+$('copy').onclick=async()=>{
+ const text=$('command').textContent;
+ try{
+  await navigator.clipboard.writeText(text);
+  if(text===$('command').textContent)$('copy').textContent='Copied';
+ }catch{
+  const range=document.createRange();range.selectNodeContents($('command'));
+  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+  $('copy').textContent='Press Ctrl+C to copy';
+ }
+};
 function render(){
+ if(a.branch){
+  const first=i+1;
+  $('cut').textContent='Keep '+first+' frames · Replace '+(a.rows.length-first)+' from #'+first+' at '+(first/a.fps).toFixed(3)+' s';
+  $('command').textContent=a.branch+' '+i;
+  $('copy').textContent='Copy preview command';
+  $('prev').disabled=i===0;$('next').disabled=first===a.rows.length-1;
+ }
  $('phaseEdit').value=a.phases[i]||'';
  $('noteEdit').value=a.notes[i]||'';
  showAnnotations();
  $('scrub').value=i;$('time').textContent='#'+i+' / '+(a.rows.length-1)+'   '+(i/a.fps).toFixed(2)+' s';
- pane('A',a,i);pane('B',pin===null?b:a,pin??i);
+ pane('A',a,i);pane('B',pin===null?b:a,a.branch?i+1:(pin??i));
  $('pin').textContent=pin===null?'Pin frame on right':'Unpin #'+pin;
  $('b').hidden=pin!==null;
  $('pinnedLabel').hidden=pin===null;
@@ -188,7 +228,10 @@ function draw(){
   g.strokeStyle=color;g.lineWidth=2;g.beginPath();
   r.rows.forEach((v,n)=>{if(v[key]!=null)g.lineTo(x(n),y(v[key]))});g.stroke()
  }
- if(pin===null)line(b,'#ffb277');
+ if(a.branch){
+  g.fillStyle='#ffb27716';g.fillRect(x(i+.5),4,w-x(i+.5),h-21);
+  dot(i+1,4,'#ffb277',true);
+ }else if(pin===null)line(b,'#ffb277');
  else if(a.rows[pin][key]!=null){g.fillStyle='#ffb277';g.fillRect(0,y(a.rows[pin][key]),w,1)}
  line(a,'#62e1ce');
  function dot(k,r,color,fill){

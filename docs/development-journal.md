@@ -1,5 +1,11 @@
 # Development journal
 
+## Milestone 21.1 · Choose the last frame to keep (#130)
+
+The useful question in the wolf experiment was where to stop preserving the first take. The frame study already let us scrub the source images, so its picker now puts the last kept image beside the first one that would change. The copied command uses the source index directly. At 4 FPS, keeping #39 leaves 24 new source frames in the 16-second example.
+
+The preview reads checkpoint records without invoking recovery, which can publish pending files. Local jobs keep their inputs. For downloaded jobs, the original bundle supplies the storyboard and images and the receipt verifies their identity. A synthetic three-scene test exercised the command, both images, keyboard stepping and the final allowed cut without using private footage or a worker.
+
 ## Keeping examples usable across releases
 
 The sample library now gives each release one complete storyboard. The wolf and ceramic boards each fit in a small CLI bundle. Earlier productions can still be inspected directly with `chain_flux.py --dry-run`. A clean checkout needs to work without any of our private starters, so the sample tests assemble both bundles from repository files and check the planned frame counts.

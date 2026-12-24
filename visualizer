@@ -3,7 +3,7 @@ import argparse
 import sys
 
 parser = argparse.ArgumentParser(prog='visualizer')
-parser.add_argument('command', choices=['setup', 'check', 'render', 'jobs', 'status', 'watch', 'download', 'resume', 'storage', 'cleanup'])
+parser.add_argument('command', choices=['setup', 'check', 'render', 'jobs', 'status', 'watch', 'download', 'resume', 'branch', 'storage', 'cleanup'])
 command = parser.parse_args(sys.argv[1:2]).command
 sys.argv[:2] = ['visualizer ' + command]
 if command == 'setup':
@@ -15,6 +15,9 @@ elif command == 'check':
 elif command in ('storage', 'cleanup'):
     from tools import storage
     storage.main(command)
+elif command == 'branch':
+    from tools import branch
+    branch.main()
 elif command == 'render':
     from tools import cloud_render
     cloud_render.main()

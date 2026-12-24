@@ -2,6 +2,10 @@
 
 For engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
 
+## Branch previews (#130)
+
+[Choose a branch point](frame-analysis.md#choose-a-branch-point) with `visualizer branch`. A cut includes the selected zero-based source frame. The picker uses the frame analysis viewer and emits a Bash command for checking that specific cut. Local jobs use their saved inputs and generation checkpoint. Downloaded Modal jobs use the original input bundle and saved report. All previews are offline. New take creation and replay are separate increments.
+
 ## Scene engine packaging (#127)
 
 The [v1.4.0 image](../deploy/proof/releases.md#engine-file-inventories) includes four runtime modules from `tools/`. The updated registry reads both the original private renderer and the expanded inventory. The CLI accepts [cloud scene jobs](modal.md#automatic-scenes-on-modal) only on releases advertising `clip-b32-v1`. The worker checks model hashes before starting ComfyUI. The [candidate](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/127) passed CPU rehearsal. The GPU trial reproduced the wolf and spiral. The canyon stayed inside a small opening. The artist approved release after a local seed variation from frame 39. The version map pins v1.4.0 to the tested image and retains v1.3.0. Branching is tracked in [#130](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/130).

@@ -35,6 +35,15 @@ class ProgressTests(unittest.TestCase):
                                            dict(seconds=5, steps=30)])
         self.assertEqual(progress.sampling_steps(self.plan, board), 20*20 + 40*30 + 60*10)
 
+    def test_ending_inherits_step_count_and_excludes_camera_holds(self):
+        board = dict(duration=30, timeline=[
+            dict(seconds=5, steps=10),
+            dict(seconds=12, hold=dict(anchor='generated', seconds=1)),
+            dict(seconds=15, steps=30)])
+        # Frame 48 generates the anchor. Only 49–51 skip FLUX.
+        self.assertEqual(progress.sampling_steps(self.plan, board, start=40), 17*10 + 60*30)
+        self.assertEqual(progress.sampling_steps(self.plan, board, start=50), 8*10 + 60*30)
+
     def test_batched_logs_exclude_first_frame_and_wait_for_success(self):
         with redirect_stdout(StringIO()) as output, patch.object(progress.time, 'monotonic',
                                                                side_effect=[0, 75, 75, 75, 80]):
