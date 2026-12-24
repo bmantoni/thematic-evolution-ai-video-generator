@@ -32,8 +32,7 @@ ENGINE = ('chain_flux.py', 'checkpoint_store.py', 'storyboard_timing.py',
           'deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
 
 
-LOCAL_SCENE_FILES = ('tools/scene_lifecycle.py', 'tools/scene_readiness.py',
-                     'tools/adaptive_holds.py', 'tools/scene_selection.py')
+LOCAL_SCENE_FILES = registry.staging.SCENE_MODULES
 
 
 RUNNER = ('deploy/proof/render_job.py', 'deploy/proof/custom_job.py')
@@ -120,7 +119,7 @@ run({request!r}, engine)
 
 
 def local_engine(board):
-    """Pin the additional local-only modules used to recover scene decisions."""
+    """Pin the scene modules used to recover local decisions."""
     digest = hashlib.sha256(package())
     if uses_scenes(board):
         for name in LOCAL_SCENE_FILES:

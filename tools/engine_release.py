@@ -196,8 +196,8 @@ def publish(verified, target, head):
     release = verified["release"]
     if target in BUILD_TARGETS:
         registry.validate_private_release(release)
-        if release["engine"] != head:
-            raise ValueError("Candidate revision mismatch")
+        if release["version"] != registry.RELEASE_VERSION or release["engine"] != head:
+            raise ValueError("Candidate version or revision mismatch")
     elif release != (registry.BASELINE if target == "baseline" else registry.resolve(state, target)):
         raise ValueError("Rollback target changed")
     if target == "candidate":

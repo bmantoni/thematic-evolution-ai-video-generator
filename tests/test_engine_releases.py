@@ -27,10 +27,19 @@ def candidate():
     return dict(reg.BASELINE, redux=job.REDUX, engine=HEAD, image="im-candidate", files=files, context=reg.digest(files))
 
 
-def private_candidate():
+def private_v2():
+    """Original v1.3.0 contract, without any scene modules."""
     release = candidate()
-    files = dict(release["files"])
+    files = dict(release['files'])
     for name in reg.staging.PRIVATE_MODULES:
+        files[name] = hashlib.sha256(name.encode()).hexdigest()
+    return dict(release, version=2, capabilities=['private_jobs'], files=files,
+                context=reg.digest(files), image='im-original-private')
+
+
+def private_candidate():
+    files = dict(private_v2()["files"])
+    for name in reg.staging.SCENE_MODULES:
         files[name] = hashlib.sha256(name.encode()).hexdigest()
     return cli.candidate_manifest(HEAD, "im-private", files, reg.digest(files))
 
@@ -321,21 +330,61 @@ class Releases(unittest.TestCase):
             self.assertEqual(updated["pins"]["305"], state["pins"]["301"])
             self.assertEqual(reg.encode(state), saved)
 
+    def test_private_inventory_versions_do_not_mix(self):
+        old, new = private_v2(), private_candidate()
+        self.assertEqual(reg.validate_private_release(old), reg.digest(old))
+        self.assertEqual(set(new['files']) - set(old['files']), set(reg.staging.SCENE_MODULES))
+        with self.assertRaises(ValueError):
+            reg.validate(dict(old, version=new['version']))
+        with self.assertRaises(ValueError):
+            reg.validate(dict(new, version=2))
+        # A complete older release is still promotable, but cannot stand in for a new build.
+        state = reg.register(reg.promote(reg.initial(), new), old)
+        with (patch.object(reg, 'read', return_value=('tip', state)),
+              patch.object(reg, 'publish') as publish):
+            verified = dict(base='tip', release=old)
+            with self.assertRaises(ValueError):
+                cli.publish(verified, 'candidate', HEAD)
+            publish.assert_not_called()
+            self.assertEqual(cli.publish(verified, reg.digest(old), HEAD), reg.digest(old))
+            self.assertEqual(publish.call_args.args[1]['default'], reg.digest(old))
+
+    @requires_bundle_io
+    def test_private_jobs_remain_pinned_across_inventory_upgrade_and_rollback(self):
+        old, new = private_v2(), private_candidate()
+        state = reg.promote(reg.initial(), old)
+        with tempfile.TemporaryDirectory() as temporary:
+            bundle = private_bundle(Path(temporary).resolve())
+            state, _, _ = reg.bind_private(state, '801', 'default', *bundle)
+            state = reg.register(state, new)
+            self.assertEqual(reg.resolve_private(state, 'default'), old)
+            self.assertEqual(reg.resolve_private(state, reg.digest(new)), new)
+            state = reg.promote(state, new)
+            state, _, _ = reg.bind_private(state, '802', 'default', *bundle)
+            for run, previous, release, default in [
+                    ('803', '801', old, new), ('804', '802', new, old)]:
+                state = reg.promote(state, default)
+                state, config, _ = reg.bind_private(
+                    state, run, 'resume:' + previous, *bundle, expected_root=previous)
+                self.assertEqual(config['release'], release)
+                self.assertEqual(state['pins'][run], state['pins'][previous])
+                self.assertEqual(reg.resolve_private(state, 'default'), default)
+
     def test_versioned_release_requires_exact_capability_and_files(self):
         release = private_candidate()
-        self.assertEqual(release["version"], 2)
+        self.assertEqual(release["version"], 3)
         self.assertEqual(release["capabilities"], ["private_jobs"])
         self.assertEqual(reg.validate_private_release(release), reg.digest(release))
         self.assertEqual(set(release["files"]) - reg.FILES,
                          {"render_inputs.py", "render_settings.py", "render_validation.py",
-                          "interpolate_frames.py", "modulate_video.py"})
+                          "interpolate_frames.py", "modulate_video.py", *reg.staging.SCENE_MODULES})
         for legacy in (reg.BASELINE, candidate()):
             self.assertEqual(reg.validate(legacy), reg.digest(legacy))
             with self.assertRaises(ValueError):
                 reg.validate_private_release(legacy)
             with self.assertRaises(ValueError):
                 reg.validate(dict(legacy, version=2, capabilities=["private_jobs"]))
-        for version in (None, True, 1, 2.0, "2", 3):
+        for version in (None, True, 1, 2, 3.0, "3", 4):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 reg.validate(dict(release, version=version))
         for capabilities in (None, [], True, "private_jobs", ["unknown"],

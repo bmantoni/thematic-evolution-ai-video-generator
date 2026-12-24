@@ -13,6 +13,18 @@ python -m tools.package_release v1.3.0 --output ../releases --test-image visuali
 
 Run these PowerShell commands on Windows with Docker Desktop running. On Linux with all test dependencies installed, omit the image build and the `--test-image` option. The command archives committed files from HEAD (or `--ref <commit>`). It checks engine hashes against GitHub, extracts a temporary copy, runs unittest discovery and checks the sample plan. It prints the ZIP checksum for the release page. Tag the printed commit and attach the tested ZIP to the GitHub release. Publishing and promoting are separate owner actions.
 
+## Engine file inventories
+
+The manifest version describes which files the image contains. Use the release ID or application version to select an engine.
+
+| Manifest | Files | Selection |
+| --- | --- | --- |
+| Original packaged examples | Historical inventory for each image | Retained for their existing jobs |
+| 2 | 24 files, including private bundle support | v1.3.0 remains selectable with the updated CLI |
+| 3 | The same 24 paths plus scene timing, readiness, selection and adaptive holds | New builds only. Scene jobs remain local until worker support is enabled |
+
+The builder copies the four named Python modules from `tools/`. It excludes offline reports, experiment data and local model caches. Validate historical images with their original inventory. Publish a compatible client before promoting a new manifest format. Verify old and new release IDs, restore the original default in an offline copy, and confirm that existing pins still name their original images.
+
 ## Engine deployment
 
 A push to main makes a revision available to review. It starts no build or render. These workflows are for the four-frame render tests in `visualizer-dev`. The original rehearsal, GPU proof and benchmark keep their historical image. The release workflow packages the new Redux and precision modules. The optional Redux test exercises both references and measures luminance correction.

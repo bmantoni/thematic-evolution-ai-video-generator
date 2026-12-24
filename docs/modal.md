@@ -36,7 +36,7 @@ Run these examples from the current repository root. For the v1.3.0 ZIP, follow 
 | `--release <id>` | The registered image for that full 64-character ID, including a candidate |
 | `--dev` | Your current renderer files on the development runtime, including uncommitted changes |
 
-To keep a render on the same engine after the default changes, add `--release v1.3.0` to both commands. The older packaged-example releases cannot render private bundles. Use `--dev` only with trusted source files.
+**Keep using the v1.3.0 engine after the next upgrade.** Use the updated checkout or client and add `--release v1.3.0` to both commands. The original v1.3.0 ZIP checks the default engine before applying your selection and cannot read the new manifest format. The older packaged-example releases cannot render private bundles. Use `--dev` only with trusted source files.
 
 In the same PowerShell window, set these paths for your video. Use a bundle with or without a saved `manifest.json` and a **new** output folder outside the repository. Replace the RIFE path with the one on your computer. You can omit `--rife $rife` when RIFE is on PATH or interpolation is off.
 

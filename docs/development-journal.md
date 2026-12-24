@@ -1,5 +1,13 @@
 # Development journal
 
+## Milestone 20.1 · Packaging scenes without losing older engines (#127)
+
+The v1.3.0 engine has a 24-file manifest. Its identity would fail validation if we simply extended the list of required files for all releases. Keep that layout as format 2. Format 3 adds the four scene runtime modules. The candidate build and local engine fingerprint share their list. The Docker build checks that the modules import without a GPU. Cloud scene submission stays disabled until we package and verify the matcher and enable it in the worker.
+
+**Offline review.** A copy of the registry contained three releases and four pins. Registering a simulated 28-file candidate, switching defaults, selecting v1.3.0 explicitly and rolling back preserved every existing release and pin. No image was built or published. The v1.3.0 ZIP checks the default against format 2 before resolving a requested version. Publish the updated CLI before promotion so users can continue selecting the old engine.
+
+**Keep the matcher on CPU.** On the local Windows renderer the quantized CLIP model sessions took 0.68 seconds to initialize, including file verification. Four replays of the approved 1024 × 576 take averaged 25–34 ms per candidate image, including PNG loading and preprocessing. Two baselines, seven candidate checks and three prompt encodings took 0.26–0.32 seconds per replay after startup. All scores matched the saved decisions. Each run reused its text embeddings. These measurements cover the matcher only. Measure again on the Modal CPU during the candidate trial.
+
 ## Milestone 19 · Review and integration (#125)
 
 The live renderer and diagnostic reports now share one selector. Only the reports compute edge density, entropy and local contrast. Replaying 192 verified frames from the approved reference, the failed ending and the revised canyon reproduced every saved decision, score and evolution step. The Windows Docker validator needed the scene timing module in its build context. An isolated rebuild accepted the example locally and correctly declined it for the current Modal engine.

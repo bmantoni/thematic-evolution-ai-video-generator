@@ -26,7 +26,10 @@ LEGACY_RENDERER = ("precision_feedback.py", "redux_reference.py",
             "flux-fp16-image-to-image.json", "samples/seed1.png", *REDUX_ASSETS)
 PRIVATE_MODULES = ("render_inputs.py", "render_settings.py", "render_validation.py",
                    "interpolate_frames.py", "modulate_video.py")
-RENDERER = LEGACY_RENDERER + PRIVATE_MODULES
+# These modules are shared with local renders. Reports and captured frames stay local.
+SCENE_MODULES = ("tools/scene_lifecycle.py", "tools/scene_readiness.py",
+                 "tools/adaptive_holds.py", "tools/scene_selection.py")
+RENDERER = LEGACY_RENDERER + PRIVATE_MODULES + SCENE_MODULES
 STORYBOARD = "samples/storyboard_modal_proof.json"
 
 
