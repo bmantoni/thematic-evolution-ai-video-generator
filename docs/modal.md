@@ -27,16 +27,17 @@ If you haven't signed in or your token has expired, run this command and approve
 
 ### 2. Choose an engine and check the settings
 
-Run these examples from the current repository root. For the v1.3.0 ZIP, follow the instructions included in that release. The ZIP reads public release metadata from GitHub over HTTPS. A checkout reads the same registry from `origin` with Git. No private media goes to GitHub.
+Run these examples from the extracted v1.4.0 folder or the current repository root. The ZIP reads public release metadata from GitHub over HTTPS. A checkout reads the same registry from `origin` with Git. No private media goes to GitHub.
 
 | Mode | What runs on the GPU |
 | --- | --- |
-| No engine flag | The promoted release when you start the job |
-| `--release v1.3.0` | The exact engine tested for this application version |
+| `--modal` | The promoted release when you start the job |
+| `--release v1.4.0` | The tested scene engine with CPU CLIP, camera holds and Full HD support |
+| `--release v1.3.0` | The previous engine for older storyboards |
 | `--release <id>` | The registered image for that full 64-character ID, including a candidate |
 | `--dev` | Your current renderer files on the development runtime, including uncommitted changes |
 
-**Keep using the v1.3.0 engine after the next upgrade.** Use the updated checkout or client and add `--release v1.3.0` to both commands. The original v1.3.0 ZIP checks the default engine before applying your selection and cannot read the new manifest format. The older packaged-example releases cannot render private bundles. Use `--dev` only with trusted source files.
+**Updating from v1.3.0?** Use the v1.4.0 client. To keep the previous engine, replace `--modal` with `--release v1.3.0` in both commands below. The original v1.3.0 ZIP checks the default engine before applying your selection and cannot read the new manifest format. The older packaged-example releases cannot render private bundles. Use `--dev` only with trusted source files.
 
 In the same PowerShell window, set these paths for your video. Use a bundle with or without a saved `manifest.json` and a **new** output folder outside the repository. Replace the RIFE path with the one on your computer. You can omit `--rife $rife` when RIFE is on PATH or interpolation is off.
 
@@ -117,21 +118,20 @@ The prompt requires the exact phrase shown. Press Enter to cancel. Without an in
 
 ## Automatic scenes on Modal
 
-Use the [same storyboard](storyboards.md#describe-a-scene-and-let-it-evolve) as for local ComfyUI. **The current default, v1.3.0, and `--dev` cannot render scenes.** Once a candidate is registered, use the updated client and its full release ID. On Linux or WSL, replace the two example values in your terminal.
+Use the [same storyboard](storyboards.md#describe-a-scene-and-let-it-evolve) as for local ComfyUI. Use v1.4.0 for scenes. The previous engine and `--dev` do not support them. On Linux or WSL, replace the bundle path with your folder and run this check in a terminal.
 
 ```bash
 bundle="$HOME/Videos/wolf"
-release="paste-the-64-character-release-id-here"
-./visualizer render --release "$release" --bundle "$bundle" --check
+./visualizer render --release v1.4.0 --bundle "$bundle" --check
 ```
 
-Look for **CPU CLIP**. The check reads the engine's declared capabilities without starting a worker. You don't need CLIP on your laptop for a cloud render. If the check succeeds and you're ready to pay for the run, repeat the command with `--render` in place of `--check`. Keep the same release ID. In the PowerShell examples above, replace `--modal` with `--release $release` after assigning the ID to `$release`.
+Look for **CPU CLIP**. The check reads the engine's declared capabilities without starting a worker. You don't need CLIP on your laptop for a cloud render. If the check succeeds and you're ready to pay for the run, repeat the command with `--render` in place of `--check`. Keep the same release and set a maximum runtime first. In the PowerShell examples above, replace `--modal` with `--release v1.4.0`.
 
 The worker verifies its model files before starting ComfyUI. When the frames arrive, the terminal shows where the engine settled or skipped an anchor. Look under `scenes` in the output folder's `report.json` for source frame numbers and, when the matcher ran, separate startup, image and prompt times. [Resume](#continue-an-interrupted-render) uses the original engine and rebuilds scene decisions from the saved frames.
 
 ## Try a full minute at 1080p
 
-Use the development checkout for this trial. The promoted v1.3.0 engine supports up to 120 generated frames, 720 output frames and 1,327,104 pixels. The development engine accepts 240 generated frames, 1,440 output frames and 2,073,600 pixels. Use a native starter and set these fields in your storyboard.
+The v1.4.0 engine accepts up to 240 generated frames, 1,440 output frames and 2,073,600 pixels. Use a native starter and set these fields in your storyboard.
 
 ```json
 {
@@ -146,8 +146,8 @@ Enable interpolation and keep your existing timeline. From the repository in Ubu
 
 ```bash
 bundle=~/Videos/Visualizer/miles-1080p-60s
-./visualizer render --dev --bundle "$bundle" --modal-max-render-time 8400 --check
-./visualizer render --dev --bundle "$bundle" --modal-max-render-time 8400
+./visualizer render --release v1.4.0 --bundle "$bundle" --modal-max-render-time 8400 --check
+./visualizer render --release v1.4.0 --bundle "$bundle" --modal-max-render-time 8400
 ```
 
 ## Understand the estimate

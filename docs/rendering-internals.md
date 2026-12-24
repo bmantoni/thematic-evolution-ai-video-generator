@@ -33,7 +33,7 @@ Preflight and generation round the decimal product of FPS and duration up once. 
 
 Private preflight accepts fractional `generation_fps` values whose reduced decimal fraction has a numerator and denominator no larger than 1,001,000. For example, `2.4` becomes `12/5`. The renderer passes that exact rate to FFmpeg so preview timing matches preflight. Excess precision such as `4.000000001` is rejected for private inputs. Local boards outside this bound retain their previous FFmpeg parsing behavior. Preview frame counts round half frames upward, while interpolation uses nearest-even rounding.
 
-All limits apply simultaneously. At 4 generated FPS and 24 output FPS the development engine reaches both frame caps at 60 seconds. Modal v1.3.0 limits output to 1,327,104 pixels, 120 generated frames and 720 video frames (30 seconds at these rates). Storyboards cannot raise the policy. Unsupported settings, arbitrary workflow graphs, custom interpolation model names, external file references and executable bundle contents are outside this interface. Local renderer options are not automatically valid private storyboard fields.
+All limits apply simultaneously. At 4 generated FPS and 24 output FPS v1.4.0 reaches both frame caps at 60 seconds. Modal v1.3.0 limits output to 1,327,104 pixels, 120 generated frames and 720 video frames (30 seconds at these rates). Storyboards cannot raise the policy. Unsupported settings, arbitrary workflow graphs, custom interpolation model names, external file references and executable bundle contents are outside this interface. Local renderer options are not automatically valid private storyboard fields.
 
 ## Developer checks
 
