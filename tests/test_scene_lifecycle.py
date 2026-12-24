@@ -311,6 +311,7 @@ class Scenes(unittest.TestCase):
         # Synthetic cosine scores let us force a transient hit or a late
         # arrival without loading model weights or issuing generation calls.
         fake = Mock()
+        fake.timings.return_value = {'provider': 'cpu'}
         fake.text.side_effect = lambda s: np.array([1., 0.]) if s == 'wolf' else np.array([0., 1.])
 
         def image(path):

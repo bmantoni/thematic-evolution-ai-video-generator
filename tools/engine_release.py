@@ -167,7 +167,7 @@ def prepare(temp, head, target):
 
 
 def candidate_manifest(head, image, files, context):
-    release = dict(version=registry.RELEASE_VERSION, capabilities=[registry.PRIVATE_CAPABILITY],
+    release = dict(version=registry.RELEASE_VERSION, capabilities=[registry.PRIVATE_CAPABILITY, registry.SCENE_CAPABILITY],
                    engine=head, image=image, files=files, context=context,
                    inventory=job.RECEIPT, models=job.MODELS, redux=job.REDUX)
     registry.validate_private_release(release)
@@ -196,7 +196,8 @@ def publish(verified, target, head):
     release = verified["release"]
     if target in BUILD_TARGETS:
         registry.validate_private_release(release)
-        if release["version"] != registry.RELEASE_VERSION or release["engine"] != head:
+        if (release["version"] != registry.RELEASE_VERSION or release["engine"] != head
+                or registry.SCENE_CAPABILITY not in release["capabilities"]):
             raise ValueError("Candidate version or revision mismatch")
     elif release != (registry.BASELINE if target == "baseline" else registry.resolve(state, target)):
         raise ValueError("Rollback target changed")

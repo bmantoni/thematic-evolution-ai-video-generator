@@ -21,9 +21,11 @@ The manifest version describes which files the image contains. Use the release I
 | --- | --- | --- |
 | Original packaged examples | Historical inventory for each image | Retained for their existing jobs |
 | 2 | 24 files, including private bundle support | v1.3.0 remains selectable with the updated CLI |
-| 3 | The same 24 paths plus scene timing, readiness, selection and adaptive holds | New builds only. Scene jobs remain local until worker support is enabled |
+| 3 | The same 24 paths plus scene timing, readiness, selection and adaptive holds | Scene jobs require both `private_jobs` and `clip-b32-v1` |
 
 The builder copies the four named Python modules from `tools/`. It excludes offline reports, experiment data and local model caches. Validate historical images with their original inventory. Publish a compatible client before promoting a new manifest format. Verify old and new release IDs, restore the original default in an offline copy, and confirm that existing pins still name their original images.
+
+The CLI pins the matcher and worker together. Releases without the matcher keep the previous worker archive so their saved jobs still pass the runner hash check. Scene-capable releases use the extended archive for all jobs and delegate ordinary boards to the original worker.
 
 ## Engine deployment
 

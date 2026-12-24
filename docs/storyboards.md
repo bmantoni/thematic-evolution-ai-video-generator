@@ -6,7 +6,7 @@ The JSON storyboard carries the requested image size. Keep the original starter 
 
 ## Describe a scene and let it evolve
 
-**Local ComfyUI** · [Download the three-scene example](examples/crystal-scenes.json). Save it as `board.json` alongside a 16:9 `starter.png` at least 1024 × 576. It asks for a wolf, a silver spiral and a crystal cavern. Preview each transition. [Enable local destination checks](#check-whether-the-destination-arrived) to help avoid settling on the wolf before the spiral appears.
+[Download the three-scene example](examples/crystal-scenes.json). Save it as `board.json` alongside a 16:9 `starter.png` at least 1024 × 576. It asks for a wolf, a silver spiral and a crystal cavern. Preview each transition. [Enable local destination checks](#check-whether-the-destination-arrived) to help avoid settling on the wolf before the spiral appears.
 
 ```json
 {
@@ -70,7 +70,7 @@ Shorter cues compress the sequence. With fewer than three source frames, the des
 
 ### Check whether the destination arrived
 
-For a big change like wolf to spiral, use the optional **local CLIP matcher**. It compares new source images with the outgoing and destination descriptions. It runs on the CPU alongside local ComfyUI. No storyboard changes are needed.
+For a big change like wolf to spiral, use **CPU CLIP**. A [compatible Modal release](modal.md#automatic-scenes-on-modal) includes it. For local ComfyUI you can install it separately. It compares new source images with the outgoing and destination descriptions. No storyboard changes are needed.
 
 **One-time setup on Linux or WSL.** From the checkout, use a separate Python 3.12 environment. The last command downloads about 156 MB of model files from [the pinned CLIP export](https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523) and verifies them.
 
@@ -101,7 +101,7 @@ The matcher estimates subject similarity. It cannot verify the exact number of s
 
 ### Palette and brightness
 
-New local `scene` cues gently pull each frame toward the colors and brightness of the starter image. The opening uses stronger correction. Later scenes allow the palette to shift. No extra prompts, reference files or generation steps are needed.
+New `scene` cues gently pull each frame toward the colors and brightness of the starter image. The opening uses stronger correction. Later scenes allow the palette to shift. No extra prompts, reference files or generation steps are needed.
 
 | Cue | Color coherence | Luminance coherence |
 | --- | ---: | ---: |
@@ -119,7 +119,7 @@ Plain `prompt` timelines keep their existing settings. Adding only `elaboration_
 - To try detection across a conventional board, add `"scene_stabilization": true` at the top. After the opening it watches for prompt changes outside active Redux guidance, a new reference or a sharp denoise increase. Named scenes always use automatic stabilization. A very short gap may leave room only for the transition.
 - For precise search and hold lengths use the [manual controls](#let-the-renderer-choose-when-to-hold) in `chain_flux.py`. Only the nested `adaptive_hold` form switches to camera-only motion when its elaboration prompt is omitted.
 
-Scene support is local to this checkout. For a separate manifest check, pass `--local` to `./visualizer check`. On native Windows, run `./tools/check-bundle.ps1 -Build` in PowerShell from the checkout root to refresh the Docker validator before checking a scene board. Modal releases and `--dev` do not accept scene fields yet.
+Use local ComfyUI or [check the selected Modal release](modal.md#automatic-scenes-on-modal). For a separate manifest check, pass `--local` to `./visualizer check`. On native Windows, run `./tools/check-bundle.ps1 -Build` in PowerShell from the checkout root to refresh the Docker validator before checking a scene board. The v1.3.0 engine and `--dev` do not accept scene fields.
 
 ## Choose a size
 

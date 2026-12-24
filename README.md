@@ -12,7 +12,7 @@ The commands below use **Bash on Linux or Ubuntu under WSL 2**. Run them from th
 
 [See the scene plan](docs/storyboard-authoring.md#eight-bars-from-a-wolf-to-a-forest) · [Open the editable JSON](docs/examples/wolf-valley-forest.json)
 
-**For local ComfyUI, [start with three scenes](docs/examples/crystal-scenes.json).** Give each one a time and a `scene` describing where you want to arrive. Optionally describe how to get there with `transition_prompt` and what moves afterward with `elaboration_prompt`. [Guide the change with an image](docs/storyboards.md#guide-a-transformation) for more control. [See how to run it](docs/storyboards.md#describe-a-scene-and-let-it-evolve). The engine helps carry the starter's colors and brightness through the shot, chooses when to settle and eases toward the next transformation. [Enable local CLIP checks](docs/storyboards.md#check-whether-the-destination-arrived) to help the renderer wait for the new subject before settling. Review a short preview to judge the result.
+**[Start with three scenes](docs/examples/crystal-scenes.json).** Use local ComfyUI or [check whether your Modal engine supports scenes](docs/modal.md#automatic-scenes-on-modal). Give each one a time and a `scene` describing where you want to arrive. Optionally describe how to get there with `transition_prompt` and what moves afterward with `elaboration_prompt`. [Guide the change with an image](docs/storyboards.md#guide-a-transformation) for more control. [See how to run it](docs/storyboards.md#describe-a-scene-and-let-it-evolve). The engine helps carry the starter's colors and brightness through the shot, chooses when to settle and eases toward the next transformation. [Enable local CLIP checks](docs/storyboards.md#check-whether-the-destination-arrived) to help the renderer wait for the new subject before settling. Review a short preview to judge the result.
 
 ## Run a checked bundle locally or on Modal
 
@@ -380,11 +380,11 @@ Timeline events take effect at the first generated frame at or after their times
 | `rotation` | Per-frame rotation in degrees (default 0) |
 | `denoise` | Img2img transformation strength, 0–1; higher allows more radical reinterpretation |
 | `feedback_blend` | Weight of the new FLUX image, 0–1 (default 1). Partial blends protect fine texture automatically. |
-| `scene`, `transition_prompt`, `elaboration_prompt` | [Describe the destination, the change into it and motion within it](docs/storyboards.md#guide-a-transformation). Only the destination is required alongside timing. Local ComfyUI, via `visualizer render --local` or `chain_flux.py`. |
+| `scene`, `transition_prompt`, `elaboration_prompt` | [Describe the destination, the change into it and motion within it](docs/storyboards.md#guide-a-transformation). Only the destination is required alongside timing. Use local ComfyUI or a [scene-capable Modal release](docs/modal.md#automatic-scenes-on-modal). |
 | `hold` | [Keep a chosen frame while the camera moves](docs/storyboards.md#hold-a-scene-while-the-camera-moves) for a duration in seconds. |
 | `adaptive_hold` | [Let the renderer choose when to hold](docs/storyboards.md#let-the-renderer-choose-when-to-hold) within a transition. Optionally [keep the scene evolving](docs/storyboards.md#let-the-scene-keep-changing) with an elaboration prompt. Experimental, local `chain_flux.py` only. |
-| `color_coherence` | Palette matching strength from 0 to 1. Starts at 0 on ordinary timelines. [Local scenes](docs/storyboards.md#palette-and-brightness) use 0.58 at time zero and 0.32 for later scenes. |
-| `luminance_coherence` | Brightness matching strength from 0 to 1. Starts at 0 on ordinary timelines. Local scenes use 0.16 at time zero and 0.12 for later scenes. Positive values enable floating-point feedback. |
+| `color_coherence` | Palette matching strength from 0 to 1. Starts at 0 on ordinary timelines. [Scenes](docs/storyboards.md#palette-and-brightness) use 0.58 at time zero and 0.32 for later scenes. |
+| `luminance_coherence` | Brightness matching strength from 0 to 1. Starts at 0 on ordinary timelines. Scenes use 0.16 at time zero and 0.12 for later scenes. Positive values enable floating-point feedback. |
 | `color_reference` | `current` captures latest completed frame; `original` restores starter |
 | `seed` | Unsigned 64-bit base seed |
 | `seed_mode` | `fixed` (default), `increment`, or deterministic per-frame `random` |

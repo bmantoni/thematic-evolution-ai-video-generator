@@ -1,10 +1,11 @@
-"""Local-only scene recognition. Only the explicit install command uses the network."""
+"""CPU scene recognition. Only the explicit installation step uses the network."""
 import hashlib
 import math
 from pathlib import Path
 import shutil
 import sys
 import tempfile
+import time
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -37,11 +38,11 @@ def verify(folder):
                 raise ValueError(f'Local scene model checksum mismatch: {path}')
 
 
-def install(source=None):
+def install(source=None, *, image=False):
     if MODEL.exists():
         verify(MODEL)
         return
-    if sys.prefix == sys.base_prefix:
+    if sys.prefix == sys.base_prefix and not image:
         raise ValueError('Activate a virtual environment before installing the scene model')
     MODEL.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=MODEL.parent) as tmp:
@@ -70,6 +71,7 @@ class Clip:
     """One CPU session pair per render. No prompt or image leaves the machine."""
 
     def __init__(self):
+        started = time.perf_counter()
         verify(MODEL)
         try:
             import onnxruntime as ort
@@ -88,21 +90,37 @@ class Clip:
         self.tokenizer = Tokenizer.from_file(str(MODEL / 'tokenizer.json'))
         self.tokenizer.enable_truncation(max_length=77)
         self.prompts = {}
+        self.startup = time.perf_counter() - started
+        self.image_seconds = self.text_seconds = 0.
+        self.images = 0
+
+    def timings(self):
+        """Report counts and CPU time spent waiting for matching, without prompt text."""
+        return dict(model=CLIP, provider='cpu', images=self.images, prompts=len(self.prompts),
+                    startup_seconds=round(self.startup, 4),
+                    image_seconds=round(self.image_seconds, 4),
+                    text_seconds=round(self.text_seconds, 4))
 
     def text(self, prompt):
         if prompt not in self.prompts:
+            started = time.perf_counter()
             tokens = np.array([self.tokenizer.encode(prompt).ids], dtype=np.int64)
             result = self.language.run(['text_embeds'], {'input_ids': tokens})
             self.prompts[prompt] = unit(result[0][0])
+            self.text_seconds += time.perf_counter() - started
         return self.prompts[prompt]
 
     def image(self, path):
+        started = time.perf_counter()
         with Image.open(path) as im:
             crop = ImageOps.fit(im.convert('RGB'), (224, 224), method=Image.Resampling.BICUBIC)
         x = np.asarray(crop) / 255.
         x = (x - [.48145466, .4578275, .40821073]) / [.26862954, .26130258, .27577711]
         pixels = x.astype(np.float32).transpose(2, 0, 1)[None]
-        return unit(self.vision.run(['image_embeds'], {'pixel_values': pixels})[0][0])
+        vector = unit(self.vision.run(['image_embeds'], {'pixel_values': pixels})[0][0])
+        self.images += 1
+        self.image_seconds += time.perf_counter() - started
+        return vector
 
 
 class Readiness:
@@ -148,7 +166,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Install the optional local CPU scene matcher')
     parser.add_argument('action', choices=['install'])
     parser.add_argument('--from-dir', type=Path, help='Use the three downloaded files from this directory')
+    parser.add_argument('--image', action='store_true', help='Install in the dedicated container interpreter')
     args = parser.parse_args()
-    install(args.from_dir)
+    install(args.from_dir, image=args.image)
     Clip()
     print('Local scene matcher verified:', MODEL)

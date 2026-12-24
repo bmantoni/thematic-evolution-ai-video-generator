@@ -538,6 +538,8 @@ def main(argv=None, *, probe=None):
             if capture:
                 stages.update(camera=transformed, generated=generated, corrected=im, reference=reference)
                 probe.save(i, dict(v, feedback_algorithm='guarded-v1' if guarded else 'linear'), stages)
+        if clip is not None:
+            write_json(out / 'scene-timing.json', clip.timings())
         preview = out / 'preview.mp4'
         if shutil.which('ffmpeg') and not preview.exists():
             staged = out / f'.preview-{uuid.uuid4().hex}.mp4'
