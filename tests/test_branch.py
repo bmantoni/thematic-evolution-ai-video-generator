@@ -56,10 +56,11 @@ class BranchTests(unittest.TestCase):
         before = {f: digest(f) for f in self.root.glob('*/*') if f.is_file()}
         out = self.root / 'study'
         self.cli('ab123', '--root', self.root, '--bundle', self.bundle, '--seed', '204039',
-                 '--view', out)
+                 '--view', out, '--after-frame', '39')
         page = (out / 'index.html').read_text()
         runs, _ = json.JSONDecoder().raw_decode(page.split('const runs=', 1)[1])
         self.assertEqual(len(runs[0]['rows']), 64)
+        self.assertEqual(runs[0]['cut'], 39)
         command = shlex.split(runs[0]['branch'])
         self.assertEqual(command[:2], ['./visualizer', 'branch'])
         preview = self.cli(*command[2:], '39')
@@ -120,6 +121,15 @@ class BranchTests(unittest.TestCase):
         report['request']['id'] = 'other'
         path.write_text(json.dumps(report))
         self.assertIn('different job', self.cli(*args, error=True))
+
+    def test_render_requires_explicit_local_cut(self):
+        for flags in (['--after-frame', '39'], ['--after-frame', '39', '--modal'],
+                      ['--local', '--view', self.root / 'study']):
+            self.assertIn('requires --local and --after-frame',
+                          self.cli(self.folder, '--render', *flags, error=True))
+        self.assertIn('new output folder', self.cli(
+            self.folder, '--bundle', self.bundle, '--after-frame', '39', '--local', '--render',
+            '--output', self.folder, error=True))
 
     def test_bounds_and_existing_folders(self):
         for n in (-1, 63, 64):

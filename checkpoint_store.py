@@ -158,6 +158,27 @@ class Checkpoint:
         write_json(self.record(index), entry)
         publish(staged, target)
 
+    def import_prefix(self, source, hashes):
+        """Preserve encoded PNG bytes. Never call the sampler for an imported frame."""
+        import shutil
+        for i, expected in enumerate(hashes):
+            target = self.frame(i)
+            staged = self.directory / f'{i:06d}-{uuid4().hex}.png'
+            shutil.copyfile(source / target.name, staged)
+            if digest(staged) != expected:
+                raise IncompatibleFrame(f'Changed source PNG at frame {i}')
+            read_png(staged, self.size)
+            write_json(self.record(i), dict(sha256=expected, staged=staged.name, identity=self.identity))
+            publish(staged, target)
+
+    def check_prefix(self, hashes):
+        # Tail recovery may replace a damaged generated frame, never a kept one.
+        for i, expected in enumerate(hashes):
+            entry = json.loads(self.record(i).read_bytes())
+            if (entry.get('identity') != self.identity or entry.get('sha256') != expected
+                    or digest(self.frame(i)) != expected):
+                raise IncompatibleFrame(f'Changed preserved frame {i}')
+
     def validate(self, count, *, recover=False):
         """Return the length of the verified prefix, optionally recovering a pending frame."""
         slots = {i for i in range(count) if self.frame(i).exists() or self.record(i).exists()}

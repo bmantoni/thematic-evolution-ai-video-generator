@@ -2,9 +2,11 @@
 
 For engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
 
-## Branch previews (#130)
+## Branching from a source frame (#130)
 
-[Choose a branch point](frame-analysis.md#choose-a-branch-point) with `visualizer branch`. A cut includes the selected zero-based source frame. The picker uses the frame analysis viewer and emits a Bash command for checking that specific cut. Local jobs use their saved inputs and generation checkpoint. Downloaded Modal jobs use the original input bundle and saved report. All previews are offline. New take creation and replay are separate increments.
+[Choose a branch point](frame-analysis.md#choose-a-branch-point) with `visualizer branch`. A cut includes the selected zero-based source frame. The picker uses the frame analysis viewer and emits a Bash or PowerShell command for checking that specific cut. Local jobs use their saved inputs and generation checkpoint. Downloaded Modal jobs use the original input bundle and saved report. All previews are offline.
+
+[Local takes](frame-analysis.md#render-the-new-ending-locally) require `--local --render`. A separate request records the parent, engine, cut, kept PNG hashes, optional base seed and every effective seed. Keep the original bundle intact. Applying the seed sequence to the resolved plan preserves the timing of holds, transitions, references and effects. The renderer checks the resulting plan digest before initializing the new checkpoint. Imported PNGs enter the normal recovery path for color references, feedback, camera motion and scene selection. Local resume uses the child's saved inputs and checks its preserved frames before tail recovery. Branch creation on Modal remains a later increment.
 
 ## Scene engine packaging (#127)
 

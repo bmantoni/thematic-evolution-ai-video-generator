@@ -1,12 +1,31 @@
-"""Choose the last source frame to keep. Preview only, without running a worker."""
+"""Choose the last source frame to keep. Preview a cut or generate a separate local take."""
 import argparse
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
 import shlex
 import subprocess
+import sys
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from render_validation import RenderPlan
+    from tools.private_inputs import Snapshot
 
 from tools import jobs, preferences
+
+
+@dataclass(frozen=True)
+class Parent:
+    folder: Path
+    bundle: Path
+    plan: 'RenderPlan'
+    board: dict
+    report: dict
+    cues: list
+    data: 'Snapshot'
+    post: bytes | None
 
 
 def load_parent(folder, request, bundle):
@@ -18,7 +37,7 @@ def load_parent(folder, request, bundle):
     try:
         data, plan, crf, post, board = cloud.prepare(bundle, local_scenes=True)
     except ValueError as exc:
-        raise ValueError('Check the original --bundle, including its starter, references and manifest.') from exc
+        raise ValueError(f'Check the original --bundle, starter, references and manifest. {exc}') from exc
     if (data.manifest_sha256 != request['manifest'] or vars(plan) != request['plan']
             or crf != request['crf'] or request.get('effects_sha256') != (
                 hashlib.sha256(post).hexdigest() if post else None)):
@@ -47,7 +66,72 @@ def load_parent(folder, request, bundle):
         if report['request'] != request:
             raise ValueError('The downloaded report belongs to different job settings.')
         cues = study.dry_run(bundle / 'board.json', request)
-    return plan, board, report, cues
+    return Parent(folder, bundle, plan, board, report, cues, data, post)
+
+
+def take_settings(request, report, cues, keep, seed):
+    """Keep the original frame clock, including seeds inherited from earlier takes."""
+    import random
+    from checkpoint_store import signature
+
+    seeds = [cue['seed'] if i < keep or seed is None else
+             random.Random(f'{seed}:{i}').getrandbits(64) for i, cue in enumerate(cues)]
+    expected = [dict(cue, seed=value) for cue, value in zip(cues, seeds, strict=True)]
+    return dict(parent=request['id'], parent_engine=request.get('engine'),
+                after_frame=keep-1, seed=seed, seeds=seeds, plan=signature(expected),
+                hashes=[report['frames'][f'frame_{i:06d}.png'] for i in range(keep)])
+
+
+def create_take(args, settings, parent):
+    from uuid import uuid4
+    from checkpoint_store import signature
+    from tools import cloud_render as cloud, frame_analysis as study
+
+    key = uuid4().hex
+    destination = (args.output or preferences.output_root(settings) / key).expanduser().resolve()
+    if destination.exists() or destination.is_relative_to(parent.folder) or destination.is_relative_to(parent.bundle):
+        raise ValueError('Choose a new output folder outside the original job and bundle.')
+
+    request = parent.report['request']
+    rife = args.rife or preferences.rife_path(settings)
+    cloud.check_tools(parent.plan, rife)
+    matcher = parent.report.get('scenes', {}).get('matcher', {}).get('model')
+    if matcher:
+        from tools.scene_readiness import mode
+        if mode() != matcher:
+            raise ValueError(f'Install the original CPU scene model ({matcher}) before branching.')
+    branch = take_settings(request, parent.report, parent.cues, args.after_frame+1, args.seed)
+    if request.get('mode') == 'local':
+        # Resolve today's settings before creating any files. A parent may itself
+        # be a take with different seeds from those in the original storyboard.
+        current = study.dry_run(parent.bundle / 'board.json', request)
+        for cue, seed in zip(current, branch['seeds'], strict=True):
+            cue['seed'] = seed
+        if signature(current) != branch['plan']:
+            raise ValueError('Use the original scene model and engine. The local frame settings have changed.')
+    child = dict(id=key, mode='local', engine=cloud.local_engine(parent.board),
+                 manifest=parent.data.manifest_sha256, plan=vars(parent.plan),
+                 crf=request['crf'], timeout=None, branch=branch)
+    destination.mkdir(parents=True)
+    # Independent copies, even on filesystems with hard links. Recheck at copy time.
+    for i, digest in enumerate(branch['hashes']):
+        name = f'frame_{i:06d}.png'
+        cloud.job.write_new(destination, name, study.checked(parent.folder / name, digest))
+    if parent.post:
+        child['effects_sha256'] = hashlib.sha256(parent.post).hexdigest()
+        cloud.job.write_new(destination, 'effects.json', parent.post)
+    cloud.job.write_new(destination, 'request.json', json.dumps(child, indent=2).encode())
+    jobs.remember(destination, key, f"Branch of {request['id'][:12]} after #{args.after_frame}")
+    print(f'Local take {key} · {destination}', flush=True)
+    try:
+        cloud.local_generation(parent.data, destination, dry_run=False,
+                               total=parent.plan.generated_frames, branch=True)
+        cloud.finish_job(destination, child, rife)
+    except (subprocess.CalledProcessError, KeyboardInterrupt) as exc:
+        if not (destination / 'generation/checkpoint.json').exists():
+            raise ValueError('Setup stopped before generation. Check the error and choose a new output folder.') from exc
+        raise ValueError(f'Take interrupted. After fixing the error use ./visualizer resume {key[:12]} '
+                         'with the same RIFE settings.') from exc
 
 
 def preview(plan, board, cues, keep, seed, modal, limit):
@@ -64,7 +148,6 @@ def preview(plan, board, cues, keep, seed, modal, limit):
         render_progress.preview(plan, limit, board, start=keep)
     else:
         print('Target: local ComfyUI. No Modal cost.')
-    print('Preview only. No render, upload or changes to the original.')
 
 
 def main():
@@ -72,15 +155,24 @@ def main():
     parser.add_argument('job', help='Job ID prefix or output folder')
     parser.add_argument('--root', type=Path, help='Search this output root for the job ID')
     parser.add_argument('--bundle', type=Path, help='Original input folder for a downloaded Modal job')
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--after-frame', type=int, help='Last zero-based source frame to keep')
-    mode.add_argument('--view', type=Path, help='Create a frame picker in a new folder')
-    parser.add_argument('--check', action='store_true', help='Check only (currently the only mode)')
-    parser.add_argument('--seed', type=int, help='Preview an alternate seed. Omit to keep the original seeds.')
+    parser.add_argument('--after-frame', type=int, help='Last source frame to keep, or initial frame in the picker')
+    parser.add_argument('--view', type=Path, help='Create a frame picker in a new folder')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--check', action='store_true', help='Preview only (default)')
+    action.add_argument('--render', action='store_true', help='Generate the ending locally with --local')
+    parser.add_argument('--output', type=Path, help='New local take folder')
+    parser.add_argument('--rife', type=Path, help='RIFE executable for interpolation')
+    parser.add_argument('--seed', type=int, help='Use an alternate seed. Omit to keep the original seeds.')
     target = parser.add_mutually_exclusive_group()
-    target.add_argument('--local', action='store_true', help='Preview local work (default)')
+    target.add_argument('--local', action='store_true', help='Target local ComfyUI (default for previews)')
     target.add_argument('--modal', action='store_true', help='Estimate a Modal ending offline')
     args = parser.parse_args()
+    if args.after_frame is None and not args.view:
+        parser.error('Select --after-frame or use --view to choose a frame.')
+    if args.render and (not args.local or args.view):
+        parser.error('Rendering a branch requires --local and --after-frame. Modal is preview only.')
+    if not args.render and (args.output or args.rife):
+        parser.error('Use --output and --rife only with --local --render.')
     if args.seed is not None and not 0 <= args.seed < 2**64:
         parser.error('Use an unsigned 64-bit seed.')
     try:
@@ -93,28 +185,39 @@ def main():
         if args.after_frame is not None and not 0 <= args.after_frame < count - 1:
             parser.error(f'Keep through a source frame from 0 to {count-2}. Leave at least one new frame.')
         print(f"Parent {request['id']} · {folder}", flush=True)
-        plan, board, report, cues = load_parent(folder, request, bundle)
+        parent = load_parent(folder, request, bundle)
         from tools import frame_analysis as study
         if args.view:
             target = args.view.expanduser().resolve()
             if target.exists() or target.is_relative_to(folder) or target.is_relative_to(bundle):
                 parser.error('Choose a new viewer folder outside the input bundle and original job.')
-            run = study.analyze_frames(folder.name, folder, report, cues, [], target)
+            run = study.analyze_frames(folder.name, folder, parent.report, parent.cues, [], target)
+            run['cut'] = args.after_frame or 0
             command = ['./visualizer', 'branch', str(folder)]
             if args.bundle:
                 command += ['--bundle', str(bundle)]
             if args.seed is not None:
                 command += ['--seed', str(args.seed)]
             command += ['--modal' if args.modal else '--local', '--check', '--after-frame']
-            run['branch'] = shlex.join(command)
+            if sys.platform == 'win32':
+                run['shell'] = 'PowerShell'
+                run['branch'] = r'.\visualizer.cmd ' + ' '.join(
+                    arg if arg.startswith('--') else "'" + arg.replace("'", "''") + "'"
+                    for arg in command[1:])
+            else:
+                run['branch'] = shlex.join(command)
             study.save([run], target)
             print('Open in a browser:', target / 'index.html')
             print('The viewer links to your original frames. Keep it private and leave the files in place.')
             return
         for i in range(count):
-            study.verified_frame(folder, report, i)
+            study.verified_frame(folder, parent.report, i)
         print(f'Verified {count} source PNGs and the original bundle.')
-        preview(plan, board, cues, args.after_frame+1, args.seed, args.modal, settings.get('seconds'))
+        preview(parent.plan, parent.board, parent.cues, args.after_frame+1,
+                args.seed, args.modal, settings.get('seconds'))
+        if args.render:
+            return create_take(args, settings, parent)
+        print('Preview only. No render, upload or changes to the original.')
     except FileNotFoundError as exc:
         parser.error(f'Missing saved file {exc.filename}. Finish or download the original job first.')
     except subprocess.CalledProcessError as exc:

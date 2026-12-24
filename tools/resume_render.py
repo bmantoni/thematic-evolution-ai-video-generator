@@ -162,6 +162,13 @@ def resume(parser, folder, request, rife):
             raise ValueError('A local continuation needs the original checkpoint-enabled checkout.')
         if data.manifest_sha256 != request['manifest'] or vars(saved_plan) != vars(plan):
             raise ValueError('Saved local inputs changed')
-        cloud.local_generation(data, folder, dry_run=False, total=plan.generated_frames, resume=True)
+        if 'branch' in request:
+            from checkpoint_store import digest
+            for i, expected in enumerate(request['branch']['hashes']):
+                frame = folder / f'frame_{i:06d}.png'
+                if frame.exists() and digest(frame) != expected:
+                    raise ValueError(f'Kept frame {i} changed. Restore the original PNG before resuming.')
+        cloud.local_generation(data, folder, dry_run=False, total=plan.generated_frames, resume=True,
+                               branch='branch' in request)
         return cloud.finish_job(folder, request, rife)
     return continue_cloud(cloud.modal_client(parser), folder, request, rife)
