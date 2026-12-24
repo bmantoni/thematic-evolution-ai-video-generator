@@ -91,7 +91,15 @@ Retain the branch history, images, read-only model Volume, pinned inputs and out
 3. Use **Provision model weights** on reviewed main after approval for both inventories. The Redux stage has a ten-minute CPU limit and mounts only `visualizer-redux-c45861b95a200afa` in `visualizer-dev`.
 4. Check for a stopped sandbox and compare the Actions summary with the expected receipt SHA-256 `c45861b95a200afafbaf3201c802e86c11e7e3ffbead4ee1be1288921fe0c600`. The Volume name uses the first 16 characters. The worker verifies the complete digest, streams from the pinned revisions, verifies both files again from disk and writes verified.json last. A complete Volume can be verified without another download. If interrupted, inspect the Volume before requesting a retry. Never overwrite partial data.
 
-V2 includes the inventory metadata, ceramic starter, two specific JPEGs and [one-second storyboard](fixtures/storyboard_redux_proof.json). Their file digests enter the image context. The weights remain outside the image. Run `python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run` from the repository root. Expect four frames with luminance coherence 0.15, fixed seed 12345 and the sequence off, fractal colors at 1.5, iridescent bubbles at 1.4, off. The short fixture compresses reference transitions and omits the full sample's music effects and interpolation.
+V2 includes the inventory metadata, ceramic starter, two specific JPEGs and [one-second storyboard](fixtures/storyboard_redux_proof.json). Their file digests enter the image context. The weights remain outside the image. The fixture refers to files by their paths inside the worker. From the repository root, use Bash to stage the committed files in a temporary directory and inspect the plan offline.
+
+```bash
+scratch=$(mktemp -d)
+python tools/stage_proof_image.py "$scratch/worker"
+(cd "$scratch/worker" && python -B chain_flux.py --storyboard samples/storyboard_redux_proof.json --dry-run)
+```
+
+Expect four frames with luminance coherence 0.15, fixed seed 12345 and the sequence off, fractal colors at 1.5, iridescent bubbles at 1.4, off. The short fixture compresses reference transitions and omits the full sample's music effects and interpolation.
 
 ## Test Redux and luminance coherence
 

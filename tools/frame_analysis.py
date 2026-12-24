@@ -32,6 +32,10 @@ def resolve_plan(bundle, request):
     manifest = json.loads(checked(bundle / 'manifest.json', request['manifest']))
     board = bundle / 'board.json'
     checked(board, manifest['sha256']['board.json'])
+    return dry_run(board, request)
+
+
+def dry_run(board, request):
     result = subprocess.run(
         [sys.executable, '-B', 'chain_flux.py', '--storyboard', str(board.resolve()),
          '--dry-run', '--skip-interpolation'], cwd=ROOT, check=True,
@@ -92,18 +96,26 @@ def load_run(bundle, folder):
     return request, report, cues
 
 
+def verified_frame(folder, report, i):
+    name = f'frame_{i:06d}.png'
+    digest = report['frames'][name]
+    data = checked(folder / name, digest)
+    plan = report['request']['plan']
+    if not data.startswith(b'\x89PNG\r\n\x1a\n'):
+        raise ValueError(f'Invalid PNG {folder / name}')
+    gray = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
+    if gray is None or gray.shape != (plan['height'], plan['width']):
+        raise ValueError(f'Invalid frame {folder / name}')
+    return digest, gray
+
+
 def source_frames(folder, report, cues):
     """Yield each verified source and its measurements in render order."""
     plan = report['request']['plan']
     fps = plan['generation_fps']
     previous = None
     for i, cue in enumerate(cues):
-        name = f'frame_{i:06d}.png'
-        digest = report['frames'][name]
-        data = checked(folder / name, digest)
-        gray = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
-        if gray is None or gray.shape != (plan['height'], plan['width']):
-            raise ValueError(f'Invalid frame {folder / name}')
+        digest, gray = verified_frame(folder, report, i)
         image = gray.astype(np.float32)
         yield dict(frame=i, seconds=i/fps, sha256=digest,
                          **{k: cue[k] for k in ('denoise', 'feedback_blend', 'zoom', 'rotation',
@@ -115,6 +127,11 @@ def source_frames(folder, report, cues):
 
 def analyze(label, bundle, folder, picks, target):
     request, report, cues = load_run(bundle, folder)
+    return analyze_frames(label, folder, report, cues, picks, target)
+
+
+def analyze_frames(label, folder, report, cues, picks, target):
+    request = report['request']
     plan = request['plan']
     fps = plan['generation_fps']
     if not cues or any(i < 0 or i >= len(cues) for i in picks):

@@ -2,6 +2,41 @@
 
 Use this developer tool to find a moment worth holding, then check what changed just before and after it. It reads the source PNGs saved before RIFE, encoding and post effects. It runs on CPU with the project's Python dependencies. No Modal sign-in is needed.
 
+## Choose a branch point
+
+Open Bash in the project folder with the [Linux environment](linux.md#install-once) active. Run `./visualizer jobs` to find the ID or path of a finished job. Use the original source PNGs from before interpolation. An exported MP4 alone cannot reconstruct the original frames.
+
+**Pick a frame visually.** Choose one command below. Replace the job ID and paths with yours. Give the viewer a new folder outside the job and bundle. Keeping it beside your render makes the relative image links easy to use under WSL.
+
+For a local render, the job already has a copy of its inputs.
+
+```bash
+./visualizer branch abc123def456 --view "$HOME/frame-picker"
+```
+
+For a Modal render, [download the job](../README.md#reconnect-after-closing-the-terminal) first. Point `--bundle` to the original folder with the unchanged `board.json`, starter and references. If you rendered without a manifest the CLI reconstructs one in memory.
+
+```bash
+./visualizer branch abc123def456 --bundle "$HOME/wolf" --view "$HOME/frame-picker"
+```
+
+Open the printed `index.html` in your browser. Drag the slider or chart, or step one source frame at a time with the arrow keys. The left image is the **last frame you keep**. The right image is the **first frame you would replace** in the original video. The peaks are suggestions for finding detail. Choose the composition you like.
+
+**Check the cut.** Click **Copy preview command** and paste it in Bash from the project folder. You can also skip the viewer if you already know the frame number. For example, to preview a local ending for a downloaded Modal job, run the following command.
+
+```bash
+./visualizer branch abc123def456 --bundle "$HOME/wolf" --after-frame 39 --seed 204039 --local --check
+```
+
+In a 16-second video generated at 4 FPS, frame 39 appears at 9.75 seconds. You keep frames 0–39. Frame 40 starts the new ending at 10 seconds. That leaves 24 source frames to replace. The complete take would still play for 384 frames at 24 FPS.
+
+- Omit `--seed` to preview keeping the same seeds. A different GPU can still change the result.
+- Replace `--local` with `--modal` for a rough L40S estimate including startup and the remaining sampling steps. Camera-only frames do not use FLUX. Storage, transfer and replay overhead can affect the final cost.
+- The preview checks the whole source sequence against the saved frame hashes and dimensions. If a file is missing, restore the original job or complete the download. Use [resume](../README.md#resume-an-interrupted-render) for unfinished work.
+- The viewer stores paths and links to the original PNGs. Keep the viewer private and leave the files in place.
+
+Both modes are offline previews. They never submit work, upload files or create a new take.
+
 ## Build a report
 
 From the repository root in Linux or WSL, activate your project environment. Replace each path below with your own. Use the original checked bundle with `manifest.json` and `board.json` and the matching downloaded output with `request.json`, `report.json` and all the `frame_*.png` files. Legacy folders without those records are outside this first version.
