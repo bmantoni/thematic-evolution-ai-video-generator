@@ -122,6 +122,36 @@ class BranchTests(unittest.TestCase):
         path.write_text(json.dumps(report))
         self.assertIn('different job', self.cli(*args, error=True))
 
+    def test_edit_manual_cue_and_require_an_earlier_cut(self):
+        original = self.bundle / 'board.json'
+        old = original.read_bytes()
+        edited = json.loads(old)
+        edited['timeline'][1].update(prompt='trees', zoom=1.02, steps=16)
+        path = self.root / 'revised board.json'
+        path.write_text(json.dumps(edited))
+        args = [self.folder, '--bundle', self.bundle, '--storyboard', path, '--after-frame']
+        preview = self.cli(*args, '39', '--check')
+        self.assertIn('Change at #40 (10.000s): prompt, steps, zoom', preview)
+        self.assertIn('--after-frame 39', self.cli(*args, '40', error=True))
+        edited['timeline'][0].update(prompt='revised opening')
+        path.write_text(json.dumps(edited))
+        self.assertIn('fresh render', self.cli(*args, '39', error=True))
+        self.assertEqual(original.read_bytes(), old)
+
+    def test_reject_conflicting_edits(self):
+        args = [self.folder, '--bundle', self.bundle, '--after-frame', '39']
+        self.assertIn('No future scene', self.cli(*args, '--scene', 'night', error=True))
+        self.assertIn('nonempty', self.cli(*args, '--scene', ' ', error=True))
+        self.assertIn('either', self.cli(*args, '--scene', 'night', '--storyboard', 'other', error=True))
+        board = json.loads((self.bundle / 'board.json').read_bytes())
+        path = self.root / 'board.json'
+        for change, message in [({'seconds': 9}, 'timing'), ({'seed': 33}, '--seed'),
+                                ({'steps': -1}, 'steps'), ({'reference_image': 'new.png'}, 'reference')]:
+            with self.subTest(change=change):
+                updated = dict(board['timeline'][1], **change)
+                path.write_text(json.dumps(dict(board, timeline=[board['timeline'][0], updated])))
+                self.assertIn(message, self.cli(*args, '--storyboard', path, error=True))
+
     def test_render_requires_explicit_local_cut(self):
         for flags in (['--after-frame', '39'], ['--after-frame', '39', '--modal'],
                       ['--local', '--view', self.root / 'study']):

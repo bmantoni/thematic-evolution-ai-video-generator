@@ -280,6 +280,89 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(result, expected)
 
     @unittest.skipUnless(sys.platform == 'linux', 'native Linux bundle checks')
+    def test_revise_scene_then_branch_again_with_edited_settings(self):
+        from checkpoint_store import digest
+        from tools import branch
+
+        server = self.local_server()
+        self.enterContext(patch.object(cloud, 'finish_job'))
+        bundle = self.root / 'musical'
+        bundle.mkdir()
+        Image.new('RGB', (64, 32), 'purple').save(bundle / 'start.png')
+        board = dict(storyboard_version=2, start_image='start.png', duration_bars=8,
+                     generation_fps=4, output_fps=24, interpolation=dict(enabled=True),
+                     music=dict(enabled=True, bpm=120, beats_per_bar=4),
+                     timeline=[dict(bar=1, scene='waves', elaboration_prompt='ripples'),
+                               dict(bar=6, beat=2, scene='forest', transition_prompt='a path',
+                                    elaboration_prompt='trees sway',
+                                    effects=[dict(effect='brightness_pulse', strength=.1)])])
+        (bundle / 'board.json').write_text(json.dumps(board))
+        original = self.root / 'local'
+        with patch.object(sys, 'argv', ['render', '--local', '--render', '--bundle', str(bundle),
+                                       '--output', str(original)]):
+            cloud.main()
+
+        def take(parent, child, *options):
+            with patch.object(sys, 'argv', ['branch', str(parent), '--local', '--render',
+                                           '--output', str(child), '--after-frame', '41', *options]):
+                branch.main()
+
+        original_files = {p: digest(p) for p in original.rglob('*') if p.is_file()}
+        first = self.root / 'first-edit'
+        server.seeds.clear()
+        take(original, first, '--scene', 'a city', '--transition-prompt', 'a bridge',
+             '--elaboration-prompt', 'a train passes', '--seed', '204039')
+        self.assertEqual(len(server.seeds), 22)
+        seeds = server.seeds.copy()
+        proposal = json.loads((first / 'inputs/board.json').read_bytes())
+        self.assertEqual(proposal['timeline'][0], board['timeline'][0])
+        cue = proposal['timeline'][1]
+        self.assertEqual((cue['bar'], cue['beat'], cue['scene']), (6, 2, 'a city'))
+        self.assertEqual(cue['effects'], board['timeline'][1]['effects'])
+        self.assertEqual(json.loads((first / 'effects.json').read_bytes()), proposal)
+        receipt = jobs.receipt(first)
+        self.assertEqual(receipt['branch']['parent_manifest'], jobs.receipt(original)['manifest'])
+        self.assertNotEqual(receipt['manifest'], jobs.receipt(original)['manifest'])
+        self.assertEqual(receipt['branch']['changes'][0]['frame'], 42)
+        plan = json.loads((first / 'generation/plan.json').read_bytes())
+        self.assertEqual(plan[42]['prompt'], 'a bridge')
+        self.assertEqual(plan[42]['adaptive_hold']['elaboration_prompt'], 'a train passes')
+        self.assertEqual(plan[48]['prompt'], 'a city')
+        for i in range(42):
+            name = f'frame_{i:06d}.png'
+            self.assertEqual(digest(first / name), digest(original / name))
+        self.assertEqual(original_files, {p: digest(p) for p in original.rglob('*') if p.is_file()})
+
+        edited = self.root / 'variation.json'
+        second = self.root / 'second-edit'
+        server.seeds.clear()
+        # Easing anticipates a change of denoise in the last two frames of the opening.
+        cue['denoise'] = .7
+        edited.write_text(json.dumps(proposal))
+        with patch.object(sys, 'stderr', io.StringIO()) as error, self.assertRaises(SystemExit):
+            take(first, second, '--storyboard', str(edited))
+        self.assertIn('--after-frame 39', error.getvalue())
+        self.assertFalse(second.exists())
+        self.assertFalse(server.seeds)
+        del cue['denoise']
+        cue.update(zoom=1.02, steps=18)
+        edited.write_text(json.dumps(proposal))
+        server.stop = 2
+        with self.assertRaises(SystemExit):
+            take(first, second, '--storyboard', str(edited))
+        server.stop = None
+        edited.unlink()
+        first.rename(self.root / 'moved')
+        with patch.object(sys, 'argv', ['resume', str(second)]):
+            jobs.main('resume')
+        self.assertEqual(server.seeds, seeds)
+        self.assertEqual(json.loads((second / 'inputs/board.json').read_bytes()), proposal)
+        self.assertEqual(json.loads((second / 'effects.json').read_bytes()), proposal)
+        revised = json.loads((second / 'generation/plan.json').read_bytes())
+        self.assertEqual(plan[:42], revised[:42])
+        self.assertEqual((revised[42]['steps'], revised[42]['zoom']), (18, 1.02))
+
+    @unittest.skipUnless(sys.platform == 'linux', 'native Linux bundle checks')
     def test_local_cli_recovers_with_original_inputs_after_restart(self):
         bundle = self.root / 'local-source'
         bundle.mkdir()

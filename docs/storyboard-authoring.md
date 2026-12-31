@@ -127,6 +127,7 @@ For the example, copy [the JSON](examples/wolf-valley-forest.json) as `board.jso
 
 Ask **“Which frame would you keep, what should still move, and on which beat should it change again?”** Inspect the source PNGs either side of the cue. A high detail score can come from a new pattern or noise. Judge the specific structure the artist named, such as round stones around an arch.
 
-- For a favorite source frame, divide its zero-based index by the source FPS. Frame 50 at 4 FPS is 12.5 seconds. To preserve that exact PNG across a new take, use it as a starter. A generated hold captures whatever the new run produces at that time.
+- For a favorite source frame, divide its zero-based index by the source FPS. Frame 50 at 4 FPS is 12.5 seconds. For a completed CLI job, [branch after that frame](frame-analysis.md#choose-a-branch-point) to preserve the opening and its timing. Use the PNG as a starter when you want a new timeline.
+- When changing the destination, check that the transition leads into it and the elaboration still makes sense. [Preview the revised prompts](frame-analysis.md#revise-the-next-scene) with the original seeds first. For manual controls, edit a separate storyboard copy. If easing would change a kept frame, show the artist the suggested earlier cut.
 - If the scene drifts, simplify the elaboration prompt or shorten the strong transition. If nothing changes, shorten the hold, release a persistent reference, or raise one generation control at a time.
 - If only a musical accent is wrong, revise the post layer using the original unmodulated video. For a prompt, hold, camera or pre-FLUX change, recheck the board and render a short revision before scaling up.

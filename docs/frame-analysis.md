@@ -37,6 +37,42 @@ In a 16-second video generated at 4 FPS, frame 39 appears at 9.75 seconds. You k
 
 The viewer and `--check` are offline previews. They never submit work, upload files or create a new take.
 
+## Revise the next scene
+
+Use the preview command from the picker. Add any of these options to direct the **first scene that starts after the selected frame**. The CLI keeps the other prompts and prints any transition or elaboration prompt carried over to a new destination.
+
+| Option | What to describe |
+| --- | --- |
+| `--transition-prompt` | How the current image becomes the next one |
+| `--scene` | The destination and its composition |
+| `--elaboration-prompt` | What should keep moving once that scene settles |
+
+For a local job, try this in Bash from the project folder. Replace the ID with yours. For a downloaded job, add the original `--bundle` argument.
+
+```bash
+./visualizer branch abc123def456 --after-frame 39 --local --check \
+  --transition-prompt "The spiral unwinds into silver roots." \
+  --scene "A moonlit forest opens around a winding river." \
+  --elaboration-prompt "Keep the river in view as mist moves between the trees."
+```
+
+### Change settings or several cues
+
+Use `--storyboard` instead of the prompt options. Copy the complete `board.json` **outside** the input bundle and job folder. Use the job's `inputs/board.json` for a local take, or the original bundle's `board.json` for a downloaded take.
+
+1. Edit future timeline entries in the copy. For example, change a manual `prompt`, adjust `zoom`, or tune `denoise` and `feedback_blend`.
+2. Keep the cue times, order, effects, reference files and top-level settings as they are. Leave seeds in the file alone. Add `--seed` to the command if you want a new sequence.
+3. Save the copy as `$HOME/ending.json`. Check the revised plan with the same job ID and cut.
+
+```bash
+./visualizer branch abc123def456 --after-frame 39 --local --check \
+  --storyboard "$HOME/ending.json"
+```
+
+The preview lists the changed fields and source frames. If the previous scene eases into a new setting, the change can start before the cue. For example, a denoise change at frame 40 may affect frame 38. In that case, use `--after-frame 37` to include the easing, or keep the original denoise to preserve the later cut.
+
+When ready, replace `--check` with `--render`. The new job saves the revised storyboard, timing, effects and assets. You can keep editing your working copy independently.
+
 ## Render the new ending locally
 
 Start [ComfyUI](../README.md#running-locally) and check your [RIFE setup](linux.md#finish-video-on-the-gpu) if the storyboard uses interpolation. For a Modal scene render that used CPU CLIP, [install the same scene model locally](storyboards.md#check-whether-the-destination-arrived).
@@ -50,7 +86,7 @@ Once you like the cut, keep the same job and bundle arguments as your preview. U
 
 For a local job, omit `--bundle "$HOME/wolf"`. On Windows, run the command printed by the picker in PowerShell from the project folder. Replace `--check` with `--render` and add `--seed 204039` if you want a different ending.
 
-- **Choose a variation.** A seed gives the whole ending a new, repeatable sequence. It starts at the first replaced frame and uses the original frame numbers. Omit the option to keep all the parent seeds, even when branching an earlier variation. The storyboard, scene cues, frame rate and effects stay the same.
+- **Choose a variation.** A seed gives the whole ending a new, repeatable sequence. It starts at the first replaced frame and uses the original frame numbers. Omit the option to keep all the parent seeds, even when branching an earlier variation. A seed by itself leaves the storyboard, scene cues, frame rate and effects unchanged.
 - **Find your video.** The CLI prints the new ID and folder. Use `./visualizer jobs` to find them again. Open `finished.mp4`, or `modulated.mp4` when there are post effects. Use `--output` to choose a new folder yourself.
 - **Recover a stopped take.** Restart ComfyUI and run `./visualizer resume NEW_JOB_ID` with the new take's ID and the same checkout. Pass the same `--rife` path if you supplied one. The new job has its own inputs, kept frames and checkpoints. Once generation has started it can resume without the parent folder.
 

@@ -1,5 +1,11 @@
 # Development journal
 
+## Milestone 21.3 · When does an edit really start? (#130)
+
+An artist choosing frame 39 expects everything through that frame to stay intact. In an offline Windows test of the wolf storyboard with synthetic frames and recorded anchor positions, replacing all three prompts at frame 40 worked at that cut. Raising the destination denoise to 0.7 changed the previous scene's release at frame 38. The CLI suggested keeping through 37 and that preview passed. We use the renderer's own easing calculation because the first affected frame depends on the actual anchor and scene length.
+
+The Linux integration test used a simulated ComfyUI server. A scene at bar 6, beat 2 stayed at frame 42 at 120 BPM and 4 source FPS. A second branch changed zoom and sampling steps, inherited the first take's seed variation and kept the post effect. It resumed after the edited copy and parent were taken away. These tests check timing and recovery. The artist still judges the imagery.
+
 ## Milestone 21.2 · Replay the opening, generate the ending (#130)
 
 A branch keeps the original clock. Starting a six-second storyboard with frame 39 as a new starter would lose the camera path, color reference, scene selection history and seed indices. Instead, copy the encoded PNGs into an independent job, verify them against the parent's hashes and replay the same state reconstruction used for resume. The new take records its parent, cut, engine, seeds and expected frame settings. The original storyboard and reference files travel with it.
