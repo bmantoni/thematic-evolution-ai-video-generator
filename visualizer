@@ -2,11 +2,17 @@
 import argparse
 import sys
 
-parser = argparse.ArgumentParser(prog='visualizer')
-parser.add_argument('command', choices=['setup', 'check', 'render', 'jobs', 'status', 'watch', 'download', 'resume', 'branch', 'storage', 'cleanup'])
+parser = argparse.ArgumentParser(prog='visualizer', epilog=(
+    'Hybrid: plan, discover, review or replay a cached STORY.json. '
+    'Existing renderer: render --bundle PATH.'))
+parser.add_argument('command', choices=['setup', 'check', 'plan', 'discover', 'review', 'render', 'jobs', 'status', 'watch', 'download', 'resume', 'branch', 'storage', 'cleanup'])
 command = parser.parse_args(sys.argv[1:2]).command
 sys.argv[:2] = ['visualizer ' + command]
-if command == 'setup':
+if command in ('plan', 'discover', 'review') or (
+        command == 'render' and len(sys.argv) > 1 and not sys.argv[1].startswith('-')):
+    from tools import hybrid_production
+    hybrid_production.main(command)
+elif command == 'setup':
     from tools import preferences
     preferences.main()
 elif command == 'check':

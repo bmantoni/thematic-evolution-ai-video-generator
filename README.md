@@ -755,6 +755,8 @@ The release package contains source, setup documentation, the ComfyUI API workfl
 
 ## Hybrid engine research
 
+Start with `./visualizer plan docs/examples/hybrid.json`. The [hybrid CLI](docs/hybrid-cli.md) turns a storyboard into shots, suggests keyframes and lets you review or replace them in a local browser.
+
 Try the offline tools to [select keyframes](docs/keyframe-planning.md), [plan four-second shots](docs/hybrid-sequence.md) or [verify a cached production](docs/reference-production.md). These experiments use your own files and run without a cloud account.
 
 ## Roadmap

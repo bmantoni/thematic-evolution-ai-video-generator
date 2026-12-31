@@ -1,0 +1,28 @@
+{
+  "name": "Wolf and porcelain",
+  "starter": "../../samples/starters/wolf1.png",
+  "duration": 12,
+  "resolution": [
+    1792,
+    1008
+  ],
+  "style": "Luminous blues and amber reflected in polished stone",
+  "music": {
+    "bpm": 120,
+    "beats_per_bar": 4
+  },
+  "scenes": [
+    {
+      "seconds": 0,
+      "prompt": "A wolf with amber eyes in three-quarter view",
+      "elaboration": "The wolf blinks once."
+    },
+    {
+      "bar": 5,
+      "prompt": "Blue porcelain spirals follow the curves of the muzzle.",
+      "transition": "morph",
+      "camera": "Keep the near eye in the same place.",
+      "elaboration": "Glazed ridges unfurl like petals."
+    }
+  ]
+}
