@@ -2,6 +2,8 @@
 
 Use this developer tool to find a moment worth holding, then check what changed just before and after it. It reads the source PNGs saved before RIFE, encoding and post effects. It runs on CPU with the project's Python dependencies. No Modal sign-in is needed.
 
+For an offline shortlist and proposed guide timing, see [Preview a transition from saved images](keyframe-planning.md).
+
 ## Choose a branch point
 
 Open Bash in the project folder with the [Linux environment](linux.md#install-once) active. Run `./visualizer jobs` to find the ID or path of a finished job. Use the original source PNGs from before interpolation. An exported MP4 alone cannot reconstruct the original frames.
