@@ -2,13 +2,16 @@
 
 [![Watch the full-length project demo on YouTube](https://i.ytimg.com/vi/X2T_MiwQwBw/hqdefault.jpg)](https://www.youtube.com/watch?v=X2T_MiwQwBw)
 
-An experimental, storyboard-driven renderer for psychedelic visuals, recursive fractal worlds and generative infinite zoom. It combines deterministic camera transforms with FLUX image-to-image generation through ComfyUI. Each processed frame becomes the input to the next iteration.
+Create psychedelic films from a starter image and a JSON storyboard. Choose a renderer before writing the story.
+
+- **Hybrid engine (experimental)** uses Z-Image to discover keyframes and LTX to animate four-second shots. [Plan a scene](#hybrid-engine-research) without a GPU, then review keyframes before rendering.
+- **Released FLUX engine** transforms the previous image one frame at a time through ComfyUI. [Choose scenes or timeline events](#choose-how-to-write-your-storyboard), then render a bundle locally or on Modal.
 
 The commands below use **Bash on Linux or Ubuntu under WSL 2**. Run them from the repository root. The reorganized [samples](samples/) are in this checkout. If you downloaded the [v1.4.0 ZIP](https://github.com/bmantoni/thematic-evolution-ai-video-generator/releases/tag/v1.4.0), use the README included in that download. If you use Modal, upgrade the old v1.3.0 client even if you plan to keep using the previous engine.
 
 ## Choose how to write your storyboard
 
-**Choose one starting point.** Both use one JSON file and the same timeline. You can mix the two approaches later.
+**For the FLUX engine**, choose one starting point. Both use one JSON file and the same timeline. You can mix the two approaches later.
 
 - **Describe scenes.** Open the [16-second wolf → spiral → cavern storyboard](samples/storyboard_wolf.json). Give each scene a time and a destination. The engine guides the transition, decides when to settle and keeps the scene evolving. Add `transition_prompt` and `elaboration_prompt` for more direction. [Try the wolf with the CLI](samples/README.md#try-the-wolf).
 - **Set events yourself.** Open the [eight-bar wolf → valley → forest storyboard](docs/examples/wolf-valley-forest.json). You set prompts, camera movement, denoise and effects at specific bars or seconds. The [written walkthrough](docs/storyboard-authoring.md#eight-bars-from-a-wolf-to-a-forest) explains that same JSON. Only the JSON goes to the renderer.
@@ -755,9 +758,19 @@ The release package contains source, setup documentation, the ComfyUI API workfl
 
 ## Hybrid engine research
 
-Start with `./visualizer plan docs/examples/hybrid.json`. The [hybrid CLI](docs/hybrid-cli.md) turns a storyboard into shots, suggests keyframes and lets you review or replace them in a local browser.
+Open the [hybrid storyboard](docs/examples/hybrid.json) and try these commands in Bash from the checkout with the [Linux environment](docs/linux.md#install-once) active. They preview the three shots and the estimated cost of animating the opening. Neither command starts a job.
 
-Preview [shot costs and reuse](docs/hybrid-cli.md#render-and-resume-a-chapter) with `./visualizer render docs/examples/hybrid.json --modal --through 4`. This preview makes no provider requests. Use [motion finishing](docs/hybrid-cli.md#finish-camera-motion-locally) to check a silent film before adding audio. [Glide](docs/hybrid-cli.md#carry-a-forward-glide-into-the-next-scene) carries motion through a pause. [Continuity](docs/hybrid-cli.md#smooth-transformations) softens sudden jumps in a changing shape.
+```bash
+./visualizer plan docs/examples/hybrid.json
+./visualizer render docs/examples/hybrid.json --modal --through 4
+```
+
+1. [Describe the journey](docs/authoring/creative-principles.md) with scene arrivals, transformations and actions that unfold after each arrival.
+2. [Discover images and review the proposed keyframes](docs/hybrid-cli.md#find-and-review-the-next-destination) in a local browser. Keep the automatic choices or save your own.
+3. [Preview cost, render and recover a chapter](docs/hybrid-cli.md#render-and-resume-a-chapter). Live Modal generation requires the separate research environment. The v1.4.0 deployment runs the FLUX engine.
+4. [Finish camera motion](docs/hybrid-cli.md#finish-camera-motion-locally), [carry a glide through a pause](docs/hybrid-cli.md#carry-a-forward-glide-into-the-next-scene) or [smooth uneven transformations](docs/hybrid-cli.md#smooth-transformations).
+
+See [how the two-minute film was made](docs/hybrid-engine.md) for the creative choices and current limits. The example uses the hybrid storyboard format. Keep using `render --bundle` for existing FLUX projects.
 
 Try the offline tools to [select keyframes](docs/keyframe-planning.md), [plan four-second shots](docs/hybrid-sequence.md) or [verify a cached production](docs/reference-production.md). These experiments use your own files and run without a cloud account.
 

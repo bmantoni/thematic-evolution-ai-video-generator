@@ -2,6 +2,10 @@
 
 Plan the story, discover stills locally and review them in your browser. Then [preview cost and render a chapter](#render-and-resume-a-chapter) or [replay a saved production](#bind-and-replay-a-241-production). The city trial ran on Modal and recovered the last shot after a login expired. Local LTX generation through this CLI is still experimental.
 
+For creative decisions, see [Direct a hybrid film with an artist](authoring/creative-principles.md).
+
+**Current format.** Plan around four-second shots. For LTX production and transformation smoothing, use 1792 x 1008 at 24 fps. Use silent footage for finishing and add audio afterward.
+
 ## Try the planner
 
 Run from the checkout with Python 3.11+ and Pillow installed. No models, tokens or cloud services are required.
