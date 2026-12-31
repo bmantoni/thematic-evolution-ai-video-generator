@@ -768,7 +768,7 @@ Open the [hybrid storyboard](docs/examples/hybrid.json) and try these commands i
 1. [Describe the journey](docs/authoring/creative-principles.md) with scene arrivals, transformations and actions that unfold after each arrival.
 2. [Discover images and review the proposed keyframes](docs/hybrid-cli.md#find-and-review-the-next-destination) in a local browser. Keep the automatic choices or save your own.
 3. [Produce the whole storyboard](docs/hybrid-cli.md#produce-a-complete-storyboard) automatically or pause to review each transition. You can also [preview cost, render and recover a chapter](docs/hybrid-cli.md#render-and-resume-a-chapter). Live Modal generation requires the separate research environment. The v1.4.0 deployment runs the FLUX engine.
-4. [Finish camera motion](docs/hybrid-cli.md#finish-camera-motion-locally), [carry a glide through a pause](docs/hybrid-cli.md#carry-a-forward-glide-into-the-next-scene) or [smooth uneven transformations](docs/hybrid-cli.md#smooth-transformations).
+4. [Finish the film automatically](docs/hybrid-cli.md#finish-a-whole-film-automatically). Preview camera easing, forward movement and transformation smoothing together. Add `--loop` to check and soften the return to the opening.
 
 See [how the two-minute film was made](docs/hybrid-engine.md) for the creative choices and current limits. The example uses the hybrid storyboard format. Keep using `render --bundle` for existing FLUX projects.
 

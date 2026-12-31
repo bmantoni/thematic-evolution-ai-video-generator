@@ -32,7 +32,7 @@ def check_times(timestamps, fps, frames):
         raise ValueError('Expected a complete constant-rate film')
 
 
-def constraints(fps, frames, pins, protect, story=None):
+def constraints(fps, frames, pins, protect, story=None, *, loop=False):
     def frame(seconds):
         value = seconds*fps
         if (not math.isfinite(value) or value < 0 or value > frames+.0001
@@ -52,7 +52,9 @@ def constraints(fps, frames, pins, protect, story=None):
         for scene in story['scenes']:
             if 'bar' in scene and music is None:
                 raise ValueError('Bar cues require music.bpm')
-            locks.append(frame(clock.seconds_at(scene)))
+            seconds = clock.seconds_at(scene)
+            # On a loop a scene arriving at the exact end lands on frame zero.
+            locks.append(0 if loop and abs(seconds*fps-frames) < .0001 else frame(seconds))
     return sorted(set(locks)), ranges
 
 
@@ -111,6 +113,11 @@ def main():
     parser.add_argument('--story', type=Path, help='Pin scene arrivals from a matching hybrid storyboard')
     parser.add_argument('--rife', type=Path, help='Write the finished film with this local RIFE executable')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--auto', action='store_true',
+                      help='Plan whole-film timing, cadence and forward glides together')
+    parser.add_argument('--loop', action='store_true', help='Allow a gentle return to frame zero with --auto')
+    parser.add_argument('--no-glide', action='store_true', help='Keep the original framing with --auto')
+    parser.add_argument('--no-continuity', action='store_true', help='Skip cadence repair with --auto')
     mode.add_argument('--continuity', action='store_true',
                       help='Smooth uneven transformations on a hybrid film after camera finishing')
     mode.add_argument('--glide', action='store_true',
@@ -118,12 +125,18 @@ def main():
     args = parser.parse_args()
     cv2.setNumThreads(4)
     try:
+        if (args.loop or args.no_glide or args.no_continuity) and not args.auto:
+            raise ValueError('Use --auto for loop, glide and continuity controls')
         if args.glide:
             if args.pin or args.protect or args.story or args.rife:
                 raise ValueError('Use --glide separately from changes to timing')
             from tools.hybrid_glide import finish_chapter
             return finish_chapter(args.video.resolve(), args.output.resolve())
         story = json.loads(args.story.read_text(encoding='utf-8')) if args.story else None
+        if args.auto:
+            from tools.whole_film import finish as whole
+            return whole(args.video.resolve(), args.output, args.pin, args.protect, story, args.rife,
+                         loop=args.loop, glide=not args.no_glide, continuity=not args.no_continuity)
         process = finish
         if args.continuity:
             from tools.transformation_continuity import finish as process
