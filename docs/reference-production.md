@@ -32,3 +32,26 @@ The finishing record maps each output frame to a source position. Integer positi
 For the reference opening, the authoritative shot list uses the guided wolf transition, the approved bloom, the geode, the **five-guide** cavern, two river shots, valley arrival and closing drift. The older single-tunnel take and alternative easing trial are excluded. The manifest includes provenance for the upstream image work. The tool demonstrates reconstruction from cached outputs. It does not yet generate new stories or guarantee identical fresh model inference. The lab importer remains private because it knows the locations and naming of historical experiments.
 
 Keep all personal assets and the manifest outside source control. See [Milestone 24](hybrid-engine.md) for how this fits into the planned production workflow.
+
+## Compare a complete film
+
+If you have an approved movie and want to check a later export, use the film verifier. It works independently of the opening bundle format. It reads two videos in separate steps and needs no access to the original project. Use a silent, constant-rate MP4 starting at zero with one video stream and a recorded duration. Add sound after the check.
+
+In a Bash terminal at the checkout, activate the [Linux environment](linux.md#install-once) with NumPy, OpenCV, FFmpeg and ffprobe. Set `films` to your private folder and substitute your filenames. Run the first command once on the approved export. The JSON file must be new. Keep it with your project backup.
+
+```bash
+films="$HOME/Videos"
+python -m tools.film_reference "$films/approved.mp4" --record "$films/approved.json"
+```
+
+After rebuilding the movie, run this in the same terminal.
+
+```bash
+python -m tools.film_reference "$films/rebuilt.mp4" --compare "$films/approved.json"
+```
+
+The comparison checks dimensions, frame count, frame timestamps, total duration and the SHA-256 of every decoded frame, including color. A frame mismatch stops at the first differing index, counted from zero. If the frames and timing pass but `File bytes match: False` appears, the encoded files differ. Check the encoder and container metadata if exact recovery matters.
+
+For chapter measurements, append `--boundaries` and the frame indices to the **record** command. Include zero, each chapter start and the total frame count. Each chapter must have at least two frames. The nine chapters of the two-minute loop used `--boundaries 0 192 384 768 1344 1536 1920 2304 2688 2880`. The report measures brightness, central fine texture and tracked motion within each chapter. It reports the incoming change separately, including the last-to-first change at zero. Use these as clues when reviewing the film.
+
+The full *Porcelain Passage* replay uses a private edit recipe with the historical encoders and cached interpolation samples. That kit reproduced all 30 shots and the seven-frame loop adjustment byte for byte. The repository contains the comparison tool and synthetic tests. The kit and artwork stay private.
