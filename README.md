@@ -110,7 +110,18 @@ Run the copied command to [check the cut](docs/frame-analysis.md#choose-a-branch
 ./visualizer branch abc123def456 --after-frame 39 --seed 204039 --local --render
 ```
 
-You get a separate job and a complete video. Only the ending needs new generation. Omit `--seed` to retry with the original seeds. [See the full example and recovery steps](docs/frame-analysis.md#render-the-new-ending-locally). Branches currently render on your GPU. `--modal` only estimates the work.
+You get a separate job and a complete video. Only the ending needs new generation. Omit `--seed` to retry with the original seeds.
+
+To change **what happens next**, preview new directions for the next scene. For example, take the wolf's spiral into a forest.
+
+```bash
+./visualizer branch abc123def456 --after-frame 39 --local --check \
+  --transition-prompt "The spiral unwinds into silver roots." \
+  --scene "A moonlit forest opens around a winding river." \
+  --elaboration-prompt "Keep the river in view as mist moves between the trees."
+```
+
+Replace `--check` with `--render` when ready. You can also [edit future settings in a storyboard copy](docs/frame-analysis.md#revise-the-next-scene). Branches render on your GPU. `--modal` only estimates the work. [See the recovery steps](docs/frame-analysis.md#render-the-new-ending-locally).
 
 ## Running on cloud GPUs with Modal
 

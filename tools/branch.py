@@ -26,6 +26,7 @@ class Parent:
     cues: list
     data: 'Snapshot'
     post: bytes | None
+    changes: list | None = None
 
 
 def load_parent(folder, request, bundle):
@@ -82,9 +83,24 @@ def take_settings(request, report, cues, keep, seed):
                 hashes=[report['frames'][f'frame_{i:06d}.png'] for i in range(keep)])
 
 
+def verify_local_plan(parent):
+    """Check the unedited plan independently of any proposed variation."""
+    from checkpoint_store import signature
+    from tools import frame_analysis
+
+    request = parent.report['request']
+    if request.get('mode') != 'local':
+        return
+    current = frame_analysis.dry_run(parent.bundle / 'board.json', request)
+    # A local parent may already have inherited another take's seeds.
+    for cue, saved in zip(current, parent.cues, strict=True):
+        cue['seed'] = saved['seed']
+    if signature(current) != signature(parent.cues):
+        raise ValueError('Use the original scene model and engine. The local frame settings have changed.')
+
+
 def create_take(args, settings, parent):
     from uuid import uuid4
-    from checkpoint_store import signature
     from tools import cloud_render as cloud, frame_analysis as study
 
     key = uuid4().hex
@@ -101,14 +117,8 @@ def create_take(args, settings, parent):
         if mode() != matcher:
             raise ValueError(f'Install the original CPU scene model ({matcher}) before branching.')
     branch = take_settings(request, parent.report, parent.cues, args.after_frame+1, args.seed)
-    if request.get('mode') == 'local':
-        # Resolve today's settings before creating any files. A parent may itself
-        # be a take with different seeds from those in the original storyboard.
-        current = study.dry_run(parent.bundle / 'board.json', request)
-        for cue, seed in zip(current, branch['seeds'], strict=True):
-            cue['seed'] = seed
-        if signature(current) != branch['plan']:
-            raise ValueError('Use the original scene model and engine. The local frame settings have changed.')
+    if parent.changes:
+        branch.update(changes=parent.changes, parent_manifest=request['manifest'])
     child = dict(id=key, mode='local', engine=cloud.local_engine(parent.board),
                  manifest=parent.data.manifest_sha256, plan=vars(parent.plan),
                  crf=request['crf'], timeout=None, branch=branch)
@@ -163,6 +173,8 @@ def main():
     parser.add_argument('--output', type=Path, help='New local take folder')
     parser.add_argument('--rife', type=Path, help='RIFE executable for interpolation')
     parser.add_argument('--seed', type=int, help='Use an alternate seed. Omit to keep the original seeds.')
+    from tools import branch_edits
+    branch_edits.add_arguments(parser)
     target = parser.add_mutually_exclusive_group()
     target.add_argument('--local', action='store_true', help='Target local ComfyUI (default for previews)')
     target.add_argument('--modal', action='store_true', help='Estimate a Modal ending offline')
@@ -176,6 +188,9 @@ def main():
     if args.seed is not None and not 0 <= args.seed < 2**64:
         parser.error('Use an unsigned 64-bit seed.')
     try:
+        prompts = branch_edits.edits_requested(args)
+        if args.view and (prompts or args.storyboard):
+            parser.error('Pick a frame first. Add edits to the copied preview command.')
         settings = preferences.load()
         folder, request = jobs.resolve(args.job, args.root or preferences.output_root(settings))
         bundle = args.bundle.expanduser().resolve() if args.bundle else folder / 'inputs'
@@ -213,6 +228,10 @@ def main():
         for i in range(count):
             study.verified_frame(folder, parent.report, i)
         print(f'Verified {count} source PNGs and the original bundle.')
+        if args.render or prompts or args.storyboard:
+            verify_local_plan(parent)
+        if prompts or args.storyboard:
+            parent = branch_edits.revise(parent, args.after_frame+1, args.storyboard, prompts)
         preview(parent.plan, parent.board, parent.cues, args.after_frame+1,
                 args.seed, args.modal, settings.get('seconds'))
         if args.render:
