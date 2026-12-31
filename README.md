@@ -46,6 +46,8 @@ my-bundle/
 
 **Choose a 16:9 starter image.** Generate at **Low** (1024 × 576), **Medium** (1536 × 864) or **High** (1792 × 1008). All three fit the engine without padding. For a quick preview and a detailed final render, generate one High starter and [set the storyboard resolution](docs/storyboards.md#choose-a-size) to Low first. Modal v1.4.0 supports all three sizes and explicit 1920 × 1080 output.
 
+For automatic scenes, the local renderer checks for a good frame to settle on at a consistent scale across all three sizes. The saved frames keep your chosen resolution. You can [compare scene choices on a finished render](docs/frame-analysis.md#compare-scene-detection-at-two-scales) without generating new images.
+
 **Set video length in the storyboard.** Use `"duration": 30` for 30 seconds of playback, or `duration_bars` for a musical length. At 4 generated FPS and 24 output FPS, a 30-second video uses 120 generated frames and plays back 720 frames.
 
 **Limit cloud costs with a maximum runtime.** A 30-second video can take many minutes to generate. Use `--modal-max-render-time 3600` to allow up to 3,600 seconds (one hour) on Modal, including startup. The worker stops when it finishes or reaches the limit. If it reaches the limit first, the video may be incomplete. This limit excludes local rendering, downloads and finishing.

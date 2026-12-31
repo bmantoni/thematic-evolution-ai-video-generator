@@ -127,6 +127,20 @@ A suggested peak is a local maximum of the geometric mean of fine and medium det
 
 These PNGs only show the final feedback result. Separating generation, blending and correction is the purpose of 19.2.
 
+## Compare scene detection at two scales
+
+Use this offline check for a completed automatic scene render. It compares the original measurements at full size with measurements on a grayscale copy capped at 1024 pixels on its longest edge. Both passes read the same verified source PNGs and use the same transition timing, motion and destination checks. For a take that used CPU CLIP, use an environment with the [scene model installed](storyboards.md#check-whether-the-destination-arrived).
+
+From the checkout, activate your Python environment and replace the example paths with yours. For a downloaded Modal take, run this in Bash with the original input folder.
+
+```bash
+python -m tools.scene_replay "$HOME/Videos/render/take" --bundle "$HOME/Videos/render/bundle"
+```
+
+For a local take with its inputs saved in the job folder, run `python -m tools.scene_replay "$HOME/Videos/local-take"`. Windows uses the same local bundle checker as the branch command.
+
+Read each line as the cue's source frame followed by the first qualifying frame for each measurement scale. For example, `Cue 36  native none  normalized 45` means the normalized detector would stabilize on frame 45. The tool never changes a source frame, starts generation or uploads a bundle. After the first different choice, later scenes still use the original history. A new render is needed to see how that choice affects later images.
+
 ## Find a frame to hold
 
 Use this offline study to test when the renderer could give a new scene time to register. Choose the start and length of each transition window **in seconds** from the storyboard. The example opens two four-second windows, one at 8 seconds and another at 12 seconds. The optional annotations file is an export from the viewer above. Omit its entire line to try an unmarked render.
@@ -204,6 +218,22 @@ Open each selected frame directory alongside its `metrics.csv` and `settings.jso
 | `reference.png` | Active color and luminance reference, separate from Redux conditioning |
 
 The floating-point path also saves exact `camera.npy` and `blend.npy` arrays for offline replay. PNGs and their metrics use rounded 8-bit pixels. Compare like sizes and inspect the same region, especially when a background dominates the image. Camera and generated images are two inputs to a blend, so either can contribute detail. Use the measured changes to design a controlled replay before drawing causal conclusions. Captures can be large and contain private imagery. Keep them outside Git.
+
+### Diagnose contrast and color drift
+
+Compare the same source frame across the stages in `metrics.csv`. Start with `upload` and `generated` to see the change through ComfyUI. Then follow `blend`, `chroma` and `corrected` in order. Use visible image dimensions for the comparison. On a padded canvas the upload and raw files have extra rows.
+
+| Column | What it measures |
+| --- | --- |
+| `mean_luma`, `near_white_pct`, `near_black_pct` | Mean 8-bit brightness and shares of pixels at or above 245 or at or below 10 |
+| `hard_edges_pct` | Share of pixels where the brightest and darkest values in a 5 × 5 neighborhood differ by at least 100 |
+| `zero_channel_pct`, `full_channel_pct` | Share of pixels with any RGB channel at 0 or 255, counting each pixel once per endpoint |
+| `zero_red_pct`, `zero_green_pct`, `zero_blue_pct` | Share at zero in each channel. These can overlap. |
+| `color_span` | Mean difference between the strongest and weakest RGB channels, in 8-bit levels |
+
+These measurements use the entire rounded stage image. The existing texture measurements use the central region. Compare like resolutions. A saturated teal can have zero red while remaining quite bright. A hard outline can increase fine contrast while the small details in a surface disappear.
+
+For a recursive comparison, keep the same starting PNG, reference, camera, seeds, denoise and prompts, including the same stabilization decisions. Check that the first uploads and predictions match. A difference between stages on one frame shows the immediate effect. The next prediction sees the processed image, so compare the entire continuation before attributing a cumulative change to a stage. An offline blend replay alone cannot establish that.
 
 ## Replay blending offline
 

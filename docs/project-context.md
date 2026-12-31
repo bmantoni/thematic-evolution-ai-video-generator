@@ -2,6 +2,16 @@
 
 For engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
 
+## Automatic scene measurements (#136)
+
+New scene searches in the development engine use a grayscale copy capped at 1024 pixels on the long edge. The detector measures both the pre-transition image and the candidates at that scale. CLIP and the feedback loop still receive their original inputs. Direct checkpoints record the first cue eligible for normalized analysis. An absent marker on resume preserves native measurement. Local CLI resumes still require the original engine. A branch inherits the parent boundary when available, otherwise new searches use the new detector starting at the cut. Modal v1.4.0 still uses native measurements. Carry the boundary in hosted reports before deploying a normalized engine so future branches can replay its choices.
+
+[Compare detector choices offline](frame-analysis.md#compare-scene-detection-at-two-scales) · [Evidence and limitations](development-journal.md#milestone-221--measure-scenes-at-a-common-scale-136)
+
+## Contrast and color diagnostics (#136)
+
+The optional [feedback probe](frame-analysis.md#diagnose-contrast-and-color-drift) measures strong local edges, endpoint counts for individual colors and brightness across the feedback stages. Check matched recursive sequences before changing processing defaults. A single prediction can gain contrast even as subsequent images lose recognizable texture.
+
 ## Branching from a source frame (#130)
 
 [Choose a branch point](frame-analysis.md#choose-a-branch-point) with `visualizer branch`. A cut includes the selected zero-based source frame. The picker uses the frame analysis viewer and emits a Bash or PowerShell command for checking that specific cut. Local jobs use their saved inputs and generation checkpoint. Downloaded Modal jobs use the original input bundle and saved report. All previews are offline.

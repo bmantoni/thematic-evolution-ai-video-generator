@@ -5,6 +5,17 @@ import cv2
 import numpy as np
 
 
+def analysis_image(gray):
+    """Measure large scenes at the scale used to tune the pixel-based filters."""
+    height, width = gray.shape
+    longest = max(height, width)
+    if longest <= 1024:
+        return gray
+    scale = 1024 / longest
+    size = max(1, round(width * scale)), max(1, round(height * scale))
+    return cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
+
+
 def align(previous, cue):
     """Apply the planned inverse camera map to the previous luma at pixel centers."""
     h, w = previous.shape

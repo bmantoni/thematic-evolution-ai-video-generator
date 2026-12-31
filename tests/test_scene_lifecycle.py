@@ -380,6 +380,22 @@ class Scenes(unittest.TestCase):
         self.assertEqual([c.args[0].stem for c in fake.image.call_args_list],
                          ['frame_000011', 'frame_000017', 'frame_000018'])
 
+    def test_scene_scale_pinned_across_resume(self):
+        initialize = Checkpoint.initialize
+
+        def legacy_init(cp, compatibility, *args):
+            compatibility.pop('scene_grid_1024_from')
+            initialize(cp, compatibility, *args)
+
+        for legacy in [False, True]:
+            name = 'native' if legacy else 'scaled'
+            with patch.object(Checkpoint, 'initialize', legacy_init if legacy else initialize):
+                with self.assertRaises(KeyboardInterrupt):
+                    self.run_scene(name, stop=14)
+            with patch('tools.adaptive_holds.analysis_image', side_effect=lambda img: img) as grid:
+                self.run_scene(name, resume=True)
+                self.assertEqual(grid.called, not legacy)
+
     def test_old_choreography_checkpoint_keeps_its_original_choice(self):
         with patch('chain_flux.SCENE_DEFAULTS', 'choreography-v1'):
             self.run_scene('prior')
