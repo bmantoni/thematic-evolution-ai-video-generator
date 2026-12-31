@@ -753,6 +753,10 @@ The renderer also saves `storyboard.json`, `workflow.json`, `run_config.json` an
 
 The release package contains source, setup documentation, the ComfyUI API workflow, and example configurations. Choose a sample starter or supply your own image and audio. Download the required models and tools separately and review their terms before use. The FLUX.1-dev model is distributed under the [FLUX.1-dev Non-Commercial License](https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/LICENSE.md). RIFE NCNN Vulkan's source license is [MIT](https://github.com/nihui/rife-ncnn-vulkan/blob/master/LICENSE).
 
+## Hybrid engine research
+
+Try the offline tools to [select keyframes](docs/keyframe-planning.md), [plan four-second shots](docs/hybrid-sequence.md) or [verify a cached production](docs/reference-production.md). These experiments use your own files and run without a cloud account.
+
 ## Roadmap
 
 See the [GitHub issue backlog](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues) for guided setup, starter/palette validation, long-duration validation, expanded storyboard documentation and a visual preset gallery with a conceptual stability map.
