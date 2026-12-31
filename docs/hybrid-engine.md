@@ -2,7 +2,7 @@
 
 [Track the seven increments in #139](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/139) · [Replay the reference](reference-production.md) · [Experimental shot planner](hybrid-sequence.md) · [Decision history](development-journal.md)
 
-**Current result.** The artist approved the return to the wolf in the 120-second *Porcelain Passage* loop. The film used a saved opening, directed experiments and chapter-by-chapter production. It has 2,880 frames at 24 fps. A single unattended production from the full storyboard and transfer to unrelated artwork remain to be demonstrated.
+**Current result.** The artist approved the return to the wolf in the 120-second *Porcelain Passage* loop. The film used a saved opening, directed experiments and chapter-by-chapter production. It has 2,880 frames at 24 fps. A private rebuild from the selected shots matched the approved loop byte for byte. You can [check your own exports offline](reference-production.md#compare-a-complete-film). A single unattended production from the full storyboard and transfer to unrelated artwork remain to be demonstrated.
 
 Start with [creative principles](authoring/creative-principles.md) to plan a scene. The [hybrid CLI](hybrid-cli.md) supports discovery, review, [shot direction](hybrid-cli.md#direct-a-transition), [production and recovery](hybrid-cli.md#render-and-resume-a-chapter) and [motion finishing](hybrid-cli.md#finish-camera-motion-locally). The artist and agent still coordinate chapters, choose when to apply a forward glide and check the loop boundary. See [#146](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/146) for the remaining work.
 

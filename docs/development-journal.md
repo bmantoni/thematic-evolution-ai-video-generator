@@ -1,5 +1,27 @@
 # Development journal
 
+## Milestone 24.7.1 | Preserve the approved edit (#146)
+
+We rebuilt the 120-second *Porcelain Passage* loop from 30 selected shots without using a finished movie as input. The private kit contains 1,688 inventoried assets. Each four-second shot supplies 96 displayed frames and an extra endpoint for handoff. A fresh restore matched the approved file byte for byte. A [separate check](reference-production.md#compare-a-complete-film) confirmed all 2,880 decoded frames and their timing at 24 fps and 1792 × 1008.
+
+**The encoder order mattered.** An all-Windows replay matched the first 56 seconds and diverged at the city. The city, organism and cosmic shots had first been encoded with Ubuntu FFmpeg 6.1.1, then processed on Windows with OpenCV 5.1.0 and FFmpeg 9.1. Restoring that order matched every saved intermediate digest. We recovered 465 temporary interpolation samples once with local RIFE 4.6 and cached them alongside the surviving samples. Replay now needs no model. The separate last-seven-frame interpolation toward the actual opening frame reduced the grayscale jump into the blink from 7.31 to 5.05 at 672 × 378. Keep that decision distinct from smoothing within a shot.
+
+| Seconds | Artist and engine decisions | Selected worker seconds |
+| --- | --- | ---: |
+| 0–8 | Keep the blink, clustered wolf guides and detailed bloom. | 223 |
+| 8–16 | Use five cavern guides so the crystals emerge during the approach. | 218 |
+| 16–32 | Follow the river and ease the arrival at the twin suns. | 402 |
+| 32–56 | Continue from the moving arrival and preserve the crystal growth. | 716 |
+| 56–64 | Keep automatic city selections, forward glide and both cadence repairs. | 222 |
+| 64–80 | Use the artist’s 1 → 2 → 3 → 5 route into the organism. | 434 |
+| 80–96 | Keep automatic cosmic selections and repair the first transformation. | 409 |
+| 96–112 | Accept the unexpected portal on the automatic route to the planet. | 484 |
+| 112–120 | Choose 1 → 2 → 5, target the opening portrait and adjust the wrap. | 258 |
+
+The chapter records pair visual review and manual interventions with motion, brightness and fine texture. This silent cut had time cues in seconds. No musical beat alignment was recorded. Selected workers ran for about 56 minutes 7 seconds in total, an estimated $2.07–$2.28 using the historical L40S, CPU and memory assumptions. This excludes discarded takes, retries, local work, storage and transfer. The logged intervals add up to about 69 minutes 45 seconds but switch from runner time to client time after shot 14. Total production time, artist hours and actual charges are unknown.
+
+The next test is whether one editable board can coordinate a new production, honor saved choices and resume after an edit. An exact replay establishes the reference for that test.
+
 ## Milestone 25 | Carry creative decisions across sessions (#148)
 
 The artist approved the return to the wolf. We agreed to keep creative interpretation with the artist and optional authoring agent. The engine owns reproducible execution and spending enforcement. The [creative guide](authoring/creative-principles.md) records the process, including when the artist preferred the unexpected portal and when a deliberate reflection made an automatic recommendation uncertain.

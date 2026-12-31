@@ -772,7 +772,7 @@ Open the [hybrid storyboard](docs/examples/hybrid.json) and try these commands i
 
 See [how the two-minute film was made](docs/hybrid-engine.md) for the creative choices and current limits. The example uses the hybrid storyboard format. Keep using `render --bundle` for existing FLUX projects.
 
-Try the offline tools to [select keyframes](docs/keyframe-planning.md), [plan four-second shots](docs/hybrid-sequence.md) or [verify a cached production](docs/reference-production.md). These experiments use your own files and run without a cloud account.
+Try the offline tools to [select keyframes](docs/keyframe-planning.md), [plan four-second shots](docs/hybrid-sequence.md) or [verify a cached production](docs/reference-production.md). You can also [compare a rebuilt film with an approved export](docs/reference-production.md#compare-a-complete-film) frame by frame. These checks use your own files and run without a cloud account.
 
 ## Roadmap
 
