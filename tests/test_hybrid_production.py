@@ -143,6 +143,10 @@ class HybridStories(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.cli('review')
 
+    def test_fresh_plan_needs_no_render_backend(self):
+        with patch.dict(sys.modules, {"tools.hybrid_run": None}):
+            self.cli("plan")
+
     def test_entry_point_has_no_cloud_dependency(self):
         cli = Path(__file__).resolve().parents[1] / 'visualizer'
         result = subprocess.run([sys.executable, str(cli), 'plan', str(self.story), '--json'],
