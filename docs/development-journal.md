@@ -1,5 +1,13 @@
 # Development journal
 
+## Milestone 24.7.3 | Keep the arrival on time while easing the approach (#146)
+
+We rebuilt the two-minute film from the 30 archived takes and used the approved edit as a comparison. The [finishing command](hybrid-cli.md) reads scene directions and measures movement across the assembled film. A forward push that briefly stalls can borrow a small zoom if subsequent motion can absorb it. Three joins at 64, 80 and 96 seconds needed a different treatment. The next take already started closer because discovery had used a cropped frame. Matching that framing gradually removed the jump. An artist can protect a deliberate pause or disable the zoom.
+
+The first automatic pass preserved the cavern arrival at 12 seconds but left a sharp change in speed, from 1.7 to 9.9 pixels per frame. Keeping a cue fixed still allows the frames on each side to move in time. Easing both sides toward a speed they could share brought those medians to 5.1 and 6.4 over the adjacent eight frames. The approved edit measured 5.4 and 6.9. We regenerated the 105-frame section locally with RIFE and verified that the other 2,775 decoded frames were identical to the first pass.
+
+The plan preserved all 12 scene cues and picked the same three shots for transformation smoothing that we had treated by hand, starting at 56, 60 and 80 seconds. The loop adjustment affected the final seven frames. The mean absolute grayscale change into frame zero at 672 × 378 fell from 7.33 to 4.13, compared with 5.05 in the approved film. That measures a smaller jump. The artist approved the automatic edit after watching the comparison. During review we also checked that a sideways glide would leave the framing alone. This test reused one production. Transfer to unrelated footage remains open.
+
 ## Milestone 24.7.2 | Let each shot establish the next scene (#146)
 
 The storyboard fixes when we want to arrive. Only the completed shot tells us where the camera actually is. The [production command](hybrid-cli.md#produce-a-complete-storyboard) now waits for that image before generating the next set of candidates. It also handles the case where the artist chooses an intermediate stop and wants to continue toward the original destination after elaboration. The same saved choices work in automatic production and browser review.

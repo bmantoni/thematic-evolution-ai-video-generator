@@ -61,7 +61,7 @@ At a pause, use one of the two commands printed by the engine. For example, if t
 - **Reached the shot limit or saved your picks?** Preview again and repeat the production command with the allowance you want to grant now. Each invocation has its own limit across all scenes. Reuse is free. Each new search uses up to six local stills. Choose three to six with `--candidates`. Use `--through 12` to stop at twelve seconds.
 - **Lost a connection during animation?** Run `./visualizer produce story.json --resume`. This retrieves submitted work only. It never starts a search or submits another animation. Then preview before authorizing more work.
 - **Changing one scene?** Edit the JSON and preview again. Changing only a `transformation` sentence keeps the proposed images. A changed handoff can affect later shots. Reverting an edit can recover the original choices and takes. Keep the production record, discovery folder and hidden `.visualizer/` folder together.
-- **Ready to export?** Run `./visualizer produce story.json --assemble --output another-cut` for an offline assembly of verified takes. To rebuild an older revision, use its saved cut with `render --assemble` as described below. [Motion finishing](#finish-camera-motion-locally) is a separate step.
+- **Ready to export?** Run `./visualizer produce story.json --assemble --output another-cut` for an offline assembly of verified takes. To rebuild an older revision, use its saved cut with `render --assemble` as described below. [Whole-film finishing](#finish-a-whole-film-automatically) is a separate step.
 
 ## Save a choice
 
@@ -210,7 +210,7 @@ Modal keeps the job's input images, workflow and frame archive in a private `ltx
 
 ### Assemble or compare a different take
 
-With FFmpeg and FFprobe on your path, assemble verified shots into a **new** folder. Open `cut-a/film.mp4`. The adjacent `cut.json` records the selected takes. You can run [motion finishing](#finish-camera-motion-locally) separately.
+With FFmpeg and FFprobe on your path, assemble verified shots into a **new** folder. Open `cut-a/film.mp4`. The adjacent `cut.json` records the selected takes. You can [finish the assembled film](#finish-a-whole-film-automatically) separately.
 
 ```bash
 ./visualizer render story.json --assemble --through 8 --output cut-a
@@ -226,6 +226,37 @@ The second command previews another seed for seconds 4–8 with the same destina
 Each completed shot also saves a snapshot. Copy the path printed after `Saved cut` and use it in place of the storyboard, for example `./visualizer render .visualizer/cut-HASH.json --assemble --output restored`. This rebuilds that revision using the saved takes and any attached opening even if you edited your story or changed your picks. Keep the original files in place.
 
 Continue using `--vary 4=27` to follow that take. Omit it to return to the original. Later shots can be reused when their actual input images, workflow and model settings match. A shared destination guide alone cannot guarantee the same final frame.
+
+## Finish a whole film automatically
+
+Start with the silent `film.mp4` from [production](#produce-a-complete-storyboard). Use this pass once on the assembled film, before adding sound. It expects 1792 × 1008, 24 fps and complete four-second shots. Keep the matching `cut.json` beside the movie so the engine can preserve the chosen guide times.
+
+Run this in Bash from the checkout with your Linux environment active. Replace the paths with your film and the storyboard that matches its full duration. This first command measures the film and prints a proposed edit. It writes a plan only.
+
+```bash
+./visualizer finish cut/film.mp4 --auto --story story.json --output preview
+```
+
+Read the suggested times in the terminal. If they look right, supply your local RIFE executable and choose a fresh output folder. This example also asks the engine to smooth the return to the opening. **Omit `--loop` for a film that ends normally.** Use the same flag in the preview to inspect the proposed loop adjustment.
+
+```bash
+./visualizer finish cut/film.mp4 --auto --story story.json --loop \
+  --rife /path/to/rife-ncnn-vulkan --output final
+```
+
+Open `final/finished.mp4`. Play through the joins, including the end back into the opening. The original stays intact. Processing runs locally with OpenCV, FFmpeg, FFprobe and RIFE 4.6. Use RIFE for the same operating system as Python and keep its `rife-v4.6` model folder beside the executable. Leave space for temporary PNGs during interpolation.
+
+| What the engine sees | What it does |
+| --- | --- |
+| A sudden change in speed | Eases the speed on both sides of a cue while keeping the arrival on its scheduled frame or bar. |
+| A forward push stalls and then resumes | Adds a small centered zoom and lets real forward travel absorb the return to normal framing. It can also ease into a closer view already present at the next join. |
+| Repeated weak steps followed by abrupt transformations | Smooths those steps between fixed images. That section gets one timing adjustment, even when the camera is also moving. |
+| A quiet ending close to the opening, with a visible jump on repeat | With `--loop`, eases the final seven frames toward the actual first frame. A large visual mismatch is left for review. |
+| Stable motion or no clear correction | Keeps the existing movement. |
+
+Use `--protect 12 16` to leave an intentional stop or cut alone, or `--pin 46` to keep a specific moment fixed. Repeat either option as needed. Add `--no-glide` to keep the original framing or `--no-continuity` to disable transformation repairs. Without `--story`, the engine has no scene directions and skips forward glides. Plain exports without a matching cut have no saved guide times. Pin important frames yourself.
+
+The plan and result files give the mean change in grayscale levels at each join and across the loop. Smaller numbers mean less visible change, which may or may not suit the scene. Check the video before accepting a correction. The separate tools below remain available for individual passes.
 
 ## Finish camera motion locally
 
