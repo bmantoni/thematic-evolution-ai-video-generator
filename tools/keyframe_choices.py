@@ -9,10 +9,18 @@ def proposal(record):
     return record.parent/(record.stem+'.discovery')/'proposal.json'
 
 
+def proposal_for(record, ctx):
+    # Preserve the original proposal and overrides when the first scene changes.
+    path = proposal(record)
+    if path.exists() and read(path)['key'] != ctx['key']:
+        return ctx['directory']/'proposal.json'
+    return path
+
+
 def discover(ctx, record, client, count, clip=None):
     from tools.keyframe_rank import rank
     from tools.scene_readiness import Clip
-    path = proposal(record)
+    path = proposal_for(record, ctx)
     if path.exists():
         raise ValueError('Proposal already exists. Review it or use a new production record.')
     encoder = clip or Clip()
@@ -50,7 +58,10 @@ class Review:
         ctx = context(plan, state, story, record)
         self.root = ctx['directory']
         self.override = self.root/'choices.json'
-        data = read(proposal(record))
+        path = proposal_for(record, ctx)
+        if not path.exists():
+            raise ValueError('Stale discovery. Story or source changed.')
+        data = read(path)
         self.id = signature(data)
         if data['key'] != ctx['key'] or data['version'] != 1:
             raise ValueError('Stale discovery. Story or source changed. Use a separate --production record.')
@@ -94,6 +105,7 @@ class Review:
         return dict(title=self.title, start=self.start, end=self.end, fps=FPS, stride=STRIDE,
                     prefix_frames=self.prefix_frames,
                     automatic=self.auto, selected=self.selected, scores=self.scores,
+                    reviewed=self.override.exists(),
                     timing=times, direct_timing=schedule(self.end), suggested_stop=suggestion, stop=stop,
                     revision=signature([self.id, self.selected, self.stop]))
 
@@ -106,6 +118,10 @@ class Review:
             state = self.section
             plan['cached'] = self.start//SPAN
             cue = plan['shots'][plan['cached']]['cue']
+            if state['_local_intent']:
+                shot = plan['shots'][plan['cached']]
+                # Recheck the original cue, including its scheduled start.
+                shot['discovery_intent'] = continuation_intent(plan, shot)
             plan['scenes'][cue]['begin'] = self.start
         current = Review(plan, state, self.story, self.record)
         if self.id != current.id or revision != current.info()['revision']:
@@ -155,7 +171,6 @@ def apply(plan, state, story, record, args):
     from argparse import Namespace
     from tools.hybrid_storyboard import boundary, SPAN
     from tools.hybrid_director import direct
-    from tools.hybrid_handoff import bind
     from copy import deepcopy
     import tempfile
     from pathlib import Path
@@ -195,43 +210,79 @@ def apply(plan, state, story, record, args):
                 raise ValueError(f'Complete the earlier shots through {start/FPS:g}s before discovery.')
             break
         run = record.parent/'.visualizer'/rows[-1]['key']/'run'
-        # A changed upstream shot requires new stills only if the endpoint changes.
-        label = signature([read(run/'receipt.json')['frames']['frame_096.png'],
-                           digest(run/'receipt.json'), shot.get('discovery_intent', shot['intent'])])
-        section = root / f'continuation-{start}-{label}'
-        section_record = section/'choices.json'
-        if requested != start and not proposal(section_record).exists():
-            continue
+        continuation(plan, state, story, record, shot, run, args if requested == start else quiet)
         if requested == start:
             found = True
-        subset = deepcopy(plan)
-        subset['cached'] = start//SPAN
-        subset['scenes'][shot['cue']]['begin'] = start
-        binding = bind(run, section)
-        section_state = dict(version=state['version'], guides={}, handoff=binding)
-        if any(start < int(f) <= cue['arrival'] for f in state['guides']):
-            raise ValueError('Transition already has explicit guides')
-        if 'prefix' in state:
-            section_state['prefix'] = state['prefix']
-        section_state['_section'] = start
-        apply_one(subset, section_state, story, section_record, args if requested == start else quiet)
-        if 'collected' in subset:
-            plan['collected'] = subset['collected']
-        info = subset.get('discovery')
-        if info and info['start'] == start:
-            for sub in subset['shots'][start//SPAN:cue['arrival']//SPAN]:
-                for guide in sub['guides'].values():
-                    if guide['origin'] in ('automatic','chosen','source'):
-                        guide['path'] = (section/guide['path']).relative_to(record.parent).as_posix()
-                plan['shots'][sub['start']//SPAN] = sub
-            plan['discovery'] = info
-            plan.setdefault('discoveries', []).append(info)
     if not found:
         raise ValueError('Choose a transition start or the resume time of an intermediate stop')
 
 
+def continuation_intent(plan, shot):
+    cue = plan['scenes'][shot['cue']]
+    target = {k: v for k, v in cue.items() if k != 'transformation'}
+    return signature([shot['start'], target, plan['scenes'][shot['cue']-1]['prompt'],
+                      plan['style'], plan['resolution']])
+
+
+def continuation(plan, state, story, record, shot, run, args):
+    """Apply the same endpoint-bound proposal in review, planning and production."""
+    from copy import deepcopy
+    from tools.hybrid_handoff import bind
+    from tools.hybrid_storyboard import SPAN
+
+    root = proposal(record).parent
+    start = shot['start']
+    cue = plan['scenes'][shot['cue']]
+    # Keep old proposals addressable. New discoveries depend on this scene and
+    # the three images used for handoff, not the complete earlier shot history.
+    receipt = read(run/'receipt.json')['frames']
+    label = signature([receipt['frame_096.png'], digest(run/'receipt.json'),
+                       shot.get('discovery_intent', shot['intent'])])
+    section = root / f'continuation-{start}-{label}'
+    subset = deepcopy(plan)
+    current = subset['shots'][start//SPAN]
+    local_intent = not section.exists()
+    if local_intent:
+        intent = continuation_intent(plan, shot)
+        current['discovery_intent'] = intent
+        label = signature([intent, *[receipt[f'frame_{i:03d}.png'] for i in (84, 94, 96)]])
+        section = root / f'continuation-{start}-{label}'
+    section_record = section/'choices.json'
+    if not proposal(section_record).exists() and not vars(args):
+        return
+    subset['cached'] = start//SPAN
+    subset['scenes'][shot['cue']]['begin'] = start
+    binding = bind(run, section)
+    section_state = dict(version=state['version'], guides={}, handoff=binding)
+    if any(start < int(f) <= cue['arrival'] for f in state['guides']):
+        raise ValueError('Transition already has explicit guides')
+    if 'prefix' in state:
+        section_state['prefix'] = state['prefix']
+    section_state['_section'] = start
+    section_state['_local_intent'] = local_intent
+    apply_one(subset, section_state, story, section_record, args)
+    if 'collected' in subset:
+        plan['collected'] = subset['collected']
+    info = subset.get('discovery')
+    if info and info['start'] == start:
+        for sub in subset['shots'][start//SPAN:cue['arrival']//SPAN]:
+            for guide in sub['guides'].values():
+                if guide['origin'] in ('automatic','chosen','source'):
+                    guide['path'] = (section/guide['path']).relative_to(record.parent).as_posix()
+            plan['shots'][sub['start']//SPAN] = sub
+        plan['discovery'] = info
+        plan.setdefault('discoveries', []).append(info)
+
+
 def apply_one(plan, state, story, record, args):
     path = proposal(record)
+    if path.exists():
+        index = plan['cached']
+        if index == len(plan['shots']) or plan['shots'][index]['action'] != 'transform':
+            if not any(getattr(args, flag, False) for flag in
+                       ('generate', 'rank', 'collect', 'select', 'stop_at', 'restore', 'serve', 'browser')):
+                return
+        path = proposal_for(record, context(plan, state, story, record))
     if getattr(args, 'collect', False):
         from tools.z_image import LocalComfy
         if args.browser or args.serve:
@@ -254,7 +305,9 @@ def apply_one(plan, state, story, record, args):
     if getattr(args, 'stop_at', None) is not None:
         review.save(None, review.info()['revision'], args.stop_at)
     elif getattr(args, 'select', None) is not None or getattr(args, 'restore', False):
-        selection = [int(i) for i in args.select.split(',')] if args.select is not None else None
+        selection = None
+        if args.select is not None:
+            selection = review.auto if args.select == 'auto' else [int(i) for i in args.select.split(',')]
         review.save(selection, review.info()['revision'])
     review.attach(plan)
     if getattr(args, 'browser', False) or getattr(args, 'serve', False):

@@ -179,9 +179,14 @@ def main(command):
     parser = argparse.ArgumentParser(prog=f'visualizer {command}', description=__doc__)
     parser.add_argument('story', type=Path, help='Storyboard JSON or saved .visualizer/cut-…json with --assemble')
     parser.add_argument('--production', type=Path, help='Saved choices, default STORY.production.json')
-    if command == 'render':
+    if command in ('render', 'produce'):
         from tools.hybrid_run import options
         options(parser)
+        if command == 'produce':
+            parser.add_argument('--review', action='store_true',
+                                help='Pause for a saved selection before animating each new transition')
+            parser.add_argument('--candidates', type=int, choices=range(3, 7), default=6,
+                                help='Local stills per new discovery, default 6')
         parser.add_argument('--output', type=Path, help='New directory for the verified cut')
         parser.add_argument('--ffmpeg', default='ffmpeg', help='FFmpeg executable matching the reference')
         parser.add_argument('--through', type=float, help='Stop at this storyboard second, excluding an attached prefix')
@@ -196,7 +201,7 @@ def main(command):
         view.add_argument('--serve', action='store_true', help='Print a local review URL without opening it')
     if command == 'review':
         choice = parser.add_mutually_exclusive_group()
-        choice.add_argument('--select', help='Save ordered candidate numbers, e.g. 2,4,6 (destination last)')
+        choice.add_argument('--select', help='Save ordered candidate numbers, e.g. 2,4,6 (destination last), or auto to accept')
         choice.add_argument('--stop-at', type=int, metavar='N',
                             help='Visit candidate N, elaborate one shot, then resume toward the original cue')
         choice.add_argument('--restore', action='store_true', help='Restore automatic guides')
@@ -254,6 +259,9 @@ def main(command):
             if not record.exists() and (args.generate or args.collect or args.rank):
                 save = True
         resolve(plan, state, record.parent)
+        if command == 'produce':
+            from tools.hybrid_run import run
+            return run(plan, state, story, record, args, coordinate=True)
         if save:
             with record.open('x', encoding='utf-8') as fp:
                 json.dump(state, fp, indent=2)

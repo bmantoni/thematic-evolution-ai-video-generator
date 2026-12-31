@@ -1,6 +1,6 @@
 # Plan and render a hybrid film
 
-Plan the story, discover stills locally and review them in your browser. Then [preview cost and render a chapter](#render-and-resume-a-chapter) or [replay a saved production](#bind-and-replay-a-241-production). The city trial ran on Modal and recovered the last shot after a login expired. Local LTX generation through this CLI is still experimental.
+Start with one storyboard and [produce a complete film](#produce-a-complete-storyboard). To work one chapter at a time, [preview cost and render a chapter](#render-and-resume-a-chapter) or [replay a saved production](#bind-and-replay-a-241-production). The city trial ran on Modal and recovered the last shot after a login expired. Local LTX generation through this CLI is still experimental.
 
 For creative decisions, see [Direct a hybrid film with an artist](authoring/creative-principles.md).
 
@@ -27,6 +27,41 @@ Start with [the editable example](examples/hybrid.json). Keep image paths relati
 - Use `transition` on incoming scenes. The choices are `morph` (default), `journey_inward`, `journey_outward` and `evolution`. Add `camera`, `reference` and `elaboration` to describe the movement, visual influence and activity once the scene arrives.
 - The planner uses 24 fps and four-second shots. The last four seconds before a cue carry the transformation by default. Increase `transition_seconds` to span more shots. With a cue at 44 seconds and a 12-second transition, the forest starts emerging at 32 seconds. Remaining time before the next transformation is elaboration. Off-grid cues and overlapping transitions are rejected.
 - Reference images describe an influence. A guide pins a specific frame. The planner lists each shot's dependency, behavior and cue index. Frame ranges include the start and exclude the end.
+
+## Produce a complete storyboard
+
+Use `produce` when you want the engine to work through every scene in order. Keep one editable storyboard in your project folder. The engine waits for the actual end of a shot before looking for the next scene. At a transition it can discover stills, reuse saved choices or follow a pinned destination. Elaboration shots animate the current scene directly.
+
+Run the examples in Bash from the checkout with your [Linux environment](linux.md#install-once) active. Replace `story.json` with the path to your board. Start with this free preview. It reads local files and shows a conservative estimate for animating the remaining shots on Modal.
+
+```bash
+./visualizer produce story.json --modal
+```
+
+For execution you need [local discovery and ranking](#find-and-review-the-next-destination) and the [animation provider](#start-only-the-shots-you-chose) you chose. Discovery always runs locally, including when you choose Modal for animation. Run the coordinator where it can reach both ComfyUI and CPU CLIP. For a split setup use the separate collection and ranking commands below.
+
+### Choose automatic or directed production
+
+**Automatic.** This example allows up to three new four-second animations on local ComfyUI. Use a new output directory. The command writes `cut/film.mp4` once the requested duration is complete.
+
+```bash
+./visualizer produce story.json --local --execute --max-new-shots 3 --output cut
+```
+
+**Directed.** Add `--review` to pause before animating an unreviewed transition. The command below can spend money on Modal. It may animate earlier shots before the first pause. Use `--local` instead to keep animation local.
+
+```bash
+./visualizer produce story.json --modal --review --execute --max-new-shots 3 --output cut
+```
+
+At a pause, use one of the two commands printed by the engine. For example, if the transition starts at eight seconds, run `./visualizer review story.json --after 8 --browser`, save your choices and close the server with Ctrl+C. To accept the suggestion directly, run `./visualizer review story.json --after 8 --select auto`. An [intermediate stop](#visit-a-promising-image-along-the-way) adds a fresh search after the stop has had time to develop. The original arrival time stays fixed.
+
+### Continue or revise
+
+- **Reached the shot limit or saved your picks?** Preview again and repeat the production command with the allowance you want to grant now. Each invocation has its own limit across all scenes. Reuse is free. Each new search uses up to six local stills. Choose three to six with `--candidates`. Use `--through 12` to stop at twelve seconds.
+- **Lost a connection during animation?** Run `./visualizer produce story.json --resume`. This retrieves submitted work only. It never starts a search or submits another animation. Then preview before authorizing more work.
+- **Changing one scene?** Edit the JSON and preview again. Changing only a `transformation` sentence keeps the proposed images. A changed handoff can affect later shots. Reverting an edit can recover the original choices and takes. Keep the production record, discovery folder and hidden `.visualizer/` folder together.
+- **Ready to export?** Run `./visualizer produce story.json --assemble --output another-cut` for an offline assembly of verified takes. To rebuild an older revision, use its saved cut with `render --assemble` as described below. [Motion finishing](#finish-camera-motion-locally) is a separate step.
 
 ## Save a choice
 
@@ -60,7 +95,7 @@ Run these commands from the checkout. Replace `journey.json` with your file. The
 
 The matcher checks whether a candidate fits the incoming subject better than the old one and improves on the source. It also considers detail, exposure and how broadly structure fills the picture. Scores compare candidates within this run. If none pass the two subject checks, the tool flags its best suggestion for review. The director adapts guide count and spacing to the shot. A boundary frame is shared between adjacent shots.
 
-Stills, generation records, the automatic proposal and any saved choices stay beside the production record in `NAME.production.discovery/`. Reopening an existing proposal uses no models. Changing the source, cue or images can invalidate a proposal. Preserve the original files and work on a new story copy with a separate production record to try another direction. The `plan` and `render` commands read the saved choices. Discovery and review never start animation or submit paid work.
+Stills, generation records, the automatic proposal and any saved choices stay beside the production record in `NAME.production.discovery/`. Reopening an existing proposal uses no models. Changing the source, cue or images can invalidate a proposal. The coordinator keeps earlier proposals when you edit a scene. To compare two independent sets of choices for identical prompts, use a separate production record. The `plan` and `render` commands read the saved choices. Discovery and review never start animation or submit paid work.
 
 ## Direct a transition
 
