@@ -1,0 +1,37 @@
+name: Offline tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    name: Linux CPU tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install CPU dependencies and the release test codec
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/client"
+          source "$RUNNER_TEMP/client/bin/activate"
+          python -m pip install --only-binary=:all: -r requirements-linux.txt ffmpeg-binaries==1.1.0
+          python -m pip check
+
+      - name: Run offline suite
+        run: |
+          source "$RUNNER_TEMP/client/bin/activate"
+          codec="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/ffmpeg/binaries"
+          test -x "$codec/ffmpeg"
+          test -x "$codec/ffprobe"
+          export PATH="$codec:$PATH"
+          python -B -m unittest discover -s tests -q
