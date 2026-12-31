@@ -217,6 +217,58 @@ Choose any of these controls for **both** commands.
 
 The finisher compares visible movement around each frame. It groups nearby speed changes, leaves likely cuts and sustained rests alone, and estimates brief gaps in tracking from neighboring frames. Subject movement can influence the estimate. Check for unintended changes around reveals and protect any creative timing you want to keep. This pass adjusts existing footage. Generating new motion between shots remains separate work.
 
+### Smooth transformations
+
+Use `--continuity` when a changing object seems to hold for a frame and then jump ahead. For a sudden change in camera speed, use the timing pass above. If you use a forward glide, run it first. The continuity pass keeps that camera path.
+
+Use a silent 24 fps hybrid film at 1792 × 1008 with complete four-second shots. Run these commands from the checkout, using your film and your RIFE executable. The first command lists the affected shots without generating frames. The second saves a new movie.
+
+```bash
+./visualizer finish moving/finished.mp4 --continuity --output inspect-changes
+./visualizer finish moving/finished.mp4 --continuity --rife /path/to/rife-ncnn-vulkan --output smooth
+```
+
+Watch `smooth/finished.mp4` alongside your original. The engine looks for repeated alternating small and large changes. It rebuilds uneven steps with local RIFE and spreads sudden bursts of change over nearby frames between fixed guides. Shot boundaries, duration and guide times stay fixed. Sections sharing a video keyframe with a repair may be re-encoded. Check fine edges for softening or doubling. This pass cannot turn a dissolve into physical growth.
+
+- Keep the original cut folders, production store and attached openings together. The finisher follows the saved chapters, uses verified source frames and reapplies each saved glide. For a matching glided film, use `smooth/handoff` and `smooth/finished.mp4` together when starting the next scene.
+- A standalone movie has no guide metadata. The engine uses the displayed frames and locks shot boundaries. Add `--pin 12.5` for a precise cue, `--protect 8 12` for intentional stepped motion, or `--story journey.json` to lock arrivals from a matching full-length storyboard. Use the same options for preview and render.
+- Each new output folder contains `plan.json`. For each shot it records whether raw frames were available, the fixed frames, detected weak steps and local source frames used for interpolation. If no shots need work the film is copied unchanged. No cloud jobs are submitted.
+
+### Carry a forward glide into the next scene
+
+If the camera is moving forward before a transformation and stalls as the scenery changes, try `--glide`. Use it once on the **whole new chapter** so the push continues across its shot boundaries. Skip it for a deliberate stop, pullback or change of direction.
+
+From the checkout, run the following commands with your storyboard paths. The first assembles already rendered shots for a chapter that started with `--prefix`. Keep the output folder beside the storyboard's production record and `.visualizer/`. If you already have that cut, start at the second command.
+
+```bash
+./visualizer render chapter.json --assemble --output cut
+./visualizer finish cut/film.mp4 --glide --output moving
+```
+
+Watch `moving/finished.mp4`. The previous film stays intact. The engine measures how quickly the view was advancing as the new chapter began. It allows a gradual slowdown and fills gaps with a centered zoom, capped at 1.18× across the chapter. Existing forward motion reduces the correction. No frames change time. Check the edges of the picture for lost detail. A zoom cannot see around objects or reveal new scenery.
+
+To continue, set the next storyboard’s starter to `moving/handoff/frame_096.png` relative to that storyboard. Run this once with a fresh production record.
+
+```bash
+./visualizer discover next.json --from-shot moving/handoff --prefix moving/finished.mp4
+```
+
+The handoff uses the real next frame with the same framing as the finished chapter. Keeping the film and handoff together prevents a visible jump back to the wider view. Continue with [local keyframe discovery](#find-and-review-the-next-destination). These commands make no provider requests.
+
+This mode needs a verified hybrid cut, its original opening and the last take. It checks the approach and declines sustained backward travel or unreliable tracking. For one weak measurement between two confidently tracked, nearly still views, it estimates the camera speed from those neighbors. The source frames stay on their original timing. If a fast object briefly blocks the view, the glide holds its current crop for up to one second when clear forward travel brackets the gap. Use the original cut in those cases. Keep timing edits such as `--rife` separate, ideally on the final assembled film.
+
+### Preview a forward glide
+
+If the camera stops while the scene is changing, try a local comparison. Use a short, silent excerpt of one continuous forward move. Include at least half a second of clear forward movement before the transition. End the excerpt where you want to judge the new framing.
+
+From the checkout, run this example for a transition starting four seconds into the excerpt.
+
+```bash
+python -m tools.glide_study approach.mp4 --start 4 --output glide-preview
+```
+
+Compare `glide-preview/glide.mp4` with the input. The preview gradually slows the incoming push and uses a centered crop to fill gaps in forward movement. Every image stays on the same beat. The zoom can reach 1.18×, so check the edges. This study cannot reveal a new perspective. Avoid using it across cuts, pullbacks or intentional pauses. The framing can jump if you append an uncropped shot. The regular finish command is unchanged.
+
 ## Bind and replay a 24.1 production
 
 Use the [private bundle](reference-production.md) and its separately recorded manifest digest. Binding is a one-time, explicit association between the intended story and the approved historical takes. The archive's original generation prompts and exact guides remain authoritative for those takes. Binding validates the source images, archived arrival prompts, shot roles, resolution and timeline. It records the new creative directions as the approved baseline. It cannot infer creative equivalence between arbitrary prompts.

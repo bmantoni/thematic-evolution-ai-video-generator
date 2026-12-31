@@ -757,7 +757,7 @@ The release package contains source, setup documentation, the ComfyUI API workfl
 
 Start with `./visualizer plan docs/examples/hybrid.json`. The [hybrid CLI](docs/hybrid-cli.md) turns a storyboard into shots, suggests keyframes and lets you review or replace them in a local browser.
 
-Preview [shot costs and reuse](docs/hybrid-cli.md#render-and-resume-a-chapter) with `./visualizer render docs/examples/hybrid.json --modal --through 4`. This preview makes no provider requests. Use [motion finishing](docs/hybrid-cli.md#finish-camera-motion-locally) to check a silent film before adding audio.
+Preview [shot costs and reuse](docs/hybrid-cli.md#render-and-resume-a-chapter) with `./visualizer render docs/examples/hybrid.json --modal --through 4`. This preview makes no provider requests. Use [motion finishing](docs/hybrid-cli.md#finish-camera-motion-locally) to check a silent film before adding audio. [Glide](docs/hybrid-cli.md#carry-a-forward-glide-into-the-next-scene) carries motion through a pause. [Continuity](docs/hybrid-cli.md#smooth-transformations) softens sudden jumps in a changing shape.
 
 Try the offline tools to [select keyframes](docs/keyframe-planning.md), [plan four-second shots](docs/hybrid-sequence.md) or [verify a cached production](docs/reference-production.md). These experiments use your own files and run without a cloud account.
 

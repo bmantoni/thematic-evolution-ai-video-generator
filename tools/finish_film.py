@@ -110,10 +110,23 @@ def main():
                         metavar=('START','END'), help='Keep timing throughout an interval in seconds')
     parser.add_argument('--story', type=Path, help='Pin scene arrivals from a matching hybrid storyboard')
     parser.add_argument('--rife', type=Path, help='Write the finished film with this local RIFE executable')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--continuity', action='store_true',
+                      help='Smooth uneven transformations on a hybrid film after camera finishing')
+    mode.add_argument('--glide', action='store_true',
+                        help='Carry the forward approach through an assembled hybrid chapter')
     args = parser.parse_args()
     cv2.setNumThreads(4)
     try:
+        if args.glide:
+            if args.pin or args.protect or args.story or args.rife:
+                raise ValueError('Use --glide separately from changes to timing')
+            from tools.hybrid_glide import finish_chapter
+            return finish_chapter(args.video.resolve(), args.output.resolve())
         story = json.loads(args.story.read_text(encoding='utf-8')) if args.story else None
-        finish(args.video.resolve(), args.output, args.pin, args.protect, story, args.rife)
+        process = finish
+        if args.continuity:
+            from tools.transformation_continuity import finish as process
+        process(args.video.resolve(), args.output, args.pin, args.protect, story, args.rife)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
