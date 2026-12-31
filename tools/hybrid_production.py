@@ -177,15 +177,20 @@ def show(plan, detailed):
 
 def main(command):
     parser = argparse.ArgumentParser(prog=f'visualizer {command}', description=__doc__)
-    parser.add_argument('story', type=Path, help='Storyboard JSON')
+    parser.add_argument('story', type=Path, help='Storyboard JSON or saved .visualizer/cut-…json with --assemble')
     parser.add_argument('--production', type=Path, help='Saved choices, default STORY.production.json')
     if command == 'render':
+        from tools.hybrid_run import options
+        options(parser)
         parser.add_argument('--output', type=Path, help='New directory for the verified cut')
         parser.add_argument('--ffmpeg', default='ffmpeg', help='FFmpeg executable matching the reference')
         parser.add_argument('--through', type=float, help='Stop at this storyboard second, excluding an attached prefix')
     else:
         parser.add_argument('--json', action='store_true', help='Print the resolved shot plan')
     if command in ('discover', 'review'):
+        parser.add_argument('--vary', action='append', default=[], metavar='SECOND=SEED',
+                            help='Follow a rendered variation for later discovery or review')
+        parser.add_argument('--after', type=float, help='Discover or review from a completed shot at this second')
         view = parser.add_mutually_exclusive_group()
         view.add_argument('--browser', action='store_true', help='Open local keyframe review')
         view.add_argument('--serve', action='store_true', help='Print a local review URL without opening it')
@@ -204,6 +209,7 @@ def main(command):
         parser.add_argument('--candidates', type=int, choices=range(3, 7), default=6)
         parser.add_argument('--bind-cache', type=Path, help='Explicitly adopt a verified 24.1 production')
         parser.add_argument('--sha256', help='Expected manifest digest for --bind-cache')
+        parser.add_argument('--prefix', type=Path, help='Approved silent film ending at --from-shot')
         parser.add_argument('--from-shot', type=Path, help='Start a fresh chapter from a local LTX run directory')
         parser.add_argument('--no-projection', action='store_true', help='Use the exact endpoint for discovery')
         parser.add_argument('--guide', action='append', default=[], metavar='FRAME=IMAGE',
@@ -211,6 +217,9 @@ def main(command):
     args = parser.parse_args()
     try:
         story = args.story.resolve()
+        if command == 'render' and story.parent.name == '.visualizer' and story.name.startswith('cut-'):
+            from tools.hybrid_assembly import replay_cut
+            return replay_cut(story, args)
         record = (args.production or story.with_suffix('.production.json')).resolve()
         state = dict(version=2, guides={})
         if record.exists():
@@ -222,6 +231,8 @@ def main(command):
         if command == 'discover':
             if (args.sha256 is None) != (args.bind_cache is None) or args.sha256 == '':
                 raise ValueError('Supply --bind-cache and --sha256 together')
+            if args.prefix and not args.from_shot:
+                raise ValueError('--prefix requires --from-shot')
             if args.no_projection and not args.from_shot:
                 raise ValueError('--no-projection requires --from-shot')
             save = bool(args.bind_cache or args.guide or args.from_shot)
@@ -230,6 +241,10 @@ def main(command):
             if args.from_shot:
                 from tools.hybrid_handoff import bind as bind_shot
                 state['handoff'] = bind_shot(args.from_shot, record.parent, not args.no_projection)
+            if args.prefix:
+                from tools.hybrid_run import prefix_metadata
+                state['prefix'] = dict(prefix_metadata(args.prefix),
+                                       path=Path(os.path.relpath(args.prefix, record.parent)).as_posix())
             if args.bind_cache:
                 state['cache'] = bind(plan, args.bind_cache.resolve(), args.sha256, record.parent)
             state['guides'] = manual_choices(args.guide, story, plan) if save else state['guides']
@@ -251,6 +266,12 @@ def main(command):
         if command != 'render' and args.json:
             print(json.dumps(plan, indent=2))
             return
+        if command == 'render':
+            if args.local or args.modal or args.resume or args.assemble:
+                from tools.hybrid_run import run
+                return run(plan, state, story, record, args)
+            if args.execute or args.vary or args.max_new_shots is not None:
+                raise ValueError('Choose --local or --modal to preview new work first')
         show(plan, command == 'review')
         if command != 'render':
             return

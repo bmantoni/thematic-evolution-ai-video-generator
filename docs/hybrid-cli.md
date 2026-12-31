@@ -1,6 +1,6 @@
 # Plan and render a hybrid film
 
-Plan your story, discover stills locally and review them in your browser. You can also [replay a saved production](#bind-and-replay-a-241-production).
+Plan the story, discover stills locally and review them in your browser. Then [preview cost and render a chapter](#render-and-resume-a-chapter) or [replay a saved production](#bind-and-replay-a-241-production). The city trial ran on Modal and recovered the last shot after a login expired. Local LTX generation through this CLI is still experimental.
 
 ## Try the planner
 
@@ -77,12 +77,13 @@ For more control, add one optional `transformation` sentence to the incoming sce
 }
 ```
 
-Run `./visualizer review story.json` to inspect the resulting directions. Editing this sentence keeps your discovery images and choices. It can change which animation takes you need. Earlier production records keep the previous behavior for unchanged scenes. Adding a transformation sentence to an old cue opts that cue into the new timing and direction.
+Run `./visualizer review story.json` to inspect the resulting directions and `./visualizer render story.json --modal` for a free preview. Editing this sentence keeps your discovery images and choices. It can change which animation takes you need. Earlier production records keep the previous behavior for unchanged scenes. Adding a transformation sentence to an old cue opts that cue into the new timing and direction.
 
 To compare an alternate motion note while keeping the original story, copy the story beside the original and edit only that sentence. In this example the new file is `alternate.json`. Both versions read the same saved selection, so leave those choices unchanged while comparing.
 
 ```bash
 ./visualizer review alternate.json --production story.production.json
+./visualizer render alternate.json --production story.production.json --modal
 ```
 
 Watch the generated shots before easing. Follow one recognizable edge across each join. An object that fades in, pops into place, or freezes while the camera resets needs a closer look even when the frames are individually detailed.
@@ -111,7 +112,110 @@ For a separate chapter, prepare a fresh storyboard with an opening scene, a vali
 
 The verified final frame replaces the storyboard starter for discovery. OpenCV measures movement before the endpoint and, when reliable, projects the view slightly forward **only for the first generated still**. The source frame remains exact. Use `--no-projection` with the first command to keep a static view or change camera direction. Keep the original run available.
 
-When you want new candidates, start local ComfyUI and run `./visualizer discover next.json --generate`.
+When you want new candidates, start local ComfyUI and run `./visualizer discover next.json --generate`. To include the approved silent film in the next export, add `--prefix ./approved.mp4` to the initial `--from-shot` command. Use its matching final shot directory. The CLI checks the film’s format, timing and hash. You choose the matching take.
+
+## Render and resume a chapter
+
+Run these commands in a Linux or WSL terminal from the checkout with your Python environment active. Replace `story.json` with your storyboard. This experimental path uses four-second shots at 1792 × 1008 and 24 fps. Review the choices first. Keep the production record, discovery folder and hidden `.visualizer/` directory together on a disk with space for the PNG frames.
+
+### Preview without spending
+
+```bash
+./visualizer render story.json --modal --through 8
+```
+
+Use `--local` for a local preview. Neither preview contacts a provider. Times in `--through`, `--after` and `--vary` are storyboard seconds. When you attach an earlier film with `--prefix`, the printed timeline includes its duration.
+
+| Preview | Meaning |
+| --- | --- |
+| reuse | The verified take is available locally. |
+| new | The shot needs generation. |
+| dependent | The previous shot must finish before the CLI knows if this one can be reused. The estimate includes it. |
+| blocked | A decision or discovery is missing. Resolve it or shorten the request with `--through`. |
+| submitting or running | Reconnect with `--resume`. |
+
+Modal estimates use 135 seconds per shot as a planning assumption. The CLI also estimates compute at the 900-second sandbox cutoff per shot. Storage and transfer cost extra. These estimates are separate from your account spending limits.
+
+### Start only the shots you chose
+
+For **local generation**, run ComfyUI on this host with the [three LTX weights](../tools/ltx/models.json) in the corresponding model directories. The research workflows use ComfyUI 0.46.0. Run the following after previewing locally. Use `--port` if the server uses a port other than 8188.
+
+```bash
+./visualizer render story.json --local --through 8 --execute --max-new-shots 2
+```
+
+For **paid Modal generation**, use the configured research workspace. It needs the Modal Python client and login, the existing `visualizer-custom` app, verified LTX model volume and tested ComfyUI image. Set `VISUALIZER_LTX_IMAGE` to that image's `im-…` ID in your shell. The default environment is `visualizer-dev`. Use `MODAL_ENVIRONMENT` to select another provisioned environment. This command uploads the needed images and workflow privately and runs at most two sequential L40S jobs.
+
+```bash
+./visualizer render story.json --modal --through 8 --execute --max-new-shots 2
+```
+
+If the maximum possible new work exceeds your allowance, the command stops before submitting anything. Each take saves its inputs, job record and verified frames locally. The previous shot’s last frame starts the next one. When a transition begins at eight seconds, you can generate and review the next set of stills from that exact point.
+
+```bash
+./visualizer discover story.json --after 8 --generate
+./visualizer review story.json --after 8 --browser
+./visualizer render story.json --modal --through 12
+```
+
+### Recover after a disconnect
+
+```bash
+./visualizer render story.json --resume --through 8
+./visualizer render story.json --modal --through 8
+```
+
+Resume only collects existing work. It uses the saved provider and job ID, or the unique Modal name if the connection dropped during submission. If local submission was never confirmed, inspect ComfyUI history. An unresolved or failed take stops production. Check provider status before deliberately starting another take. Keep the same `--production` and `--vary` options when reconnecting.
+
+Modal keeps the job's input images, workflow and frame archive in a private `ltx-shot-…` volume for recovery. Its name is in the take's `job.json`. After checking your local copy, you can remove that specific volume in the Modal dashboard to stop storage charges. Keep the shared model volume.
+
+### Assemble or compare a different take
+
+With FFmpeg and FFprobe on your path, assemble verified shots into a **new** folder. Open `cut-a/film.mp4`. The adjacent `cut.json` records the selected takes. You can run [motion finishing](#finish-camera-motion-locally) separately.
+
+```bash
+./visualizer render story.json --assemble --through 8 --output cut-a
+./visualizer render story.json --modal --through 8 --vary 4=27
+```
+
+The second command previews another seed for seconds 4–8 with the same destination guide. To produce just that variation after checking the estimate, run the following paid command.
+
+```bash
+./visualizer render story.json --modal --through 8 --vary 4=27 --execute --max-new-shots 1 --output cut-b
+```
+
+Each completed shot also saves a snapshot. Copy the path printed after `Saved cut` and use it in place of the storyboard, for example `./visualizer render .visualizer/cut-HASH.json --assemble --output restored`. This rebuilds that revision using the saved takes and any attached opening even if you edited your story or changed your picks. Keep the original files in place.
+
+Continue using `--vary 4=27` to follow that take. Omit it to return to the original. Later shots can be reused when their actual input images, workflow and model settings match. A shared destination guide alone cannot guarantee the same final frame.
+
+## Finish camera motion locally
+
+Use `./visualizer finish` on an assembled **silent, constant-frame-rate video** before adding audio. You need the local Python environment with NumPy and OpenCV, plus FFmpeg and FFprobe on your path. Run the commands below from the checkout in a terminal. Replace the sample paths with your own.
+
+First inspect the suggested changes. This example protects the first 40 seconds of a longer film.
+
+```bash
+./visualizer finish film.mp4 --protect 0 40 --output timing-preview
+```
+
+The terminal lists each proposed interval and the speed changes that triggered it. Open `timing-preview/plan.json` to inspect the measurements, four-second joins and mapping from output frames to source frames. No interpolation or cloud calls take place.
+
+To make a new video, supply the local RIFE executable with its sibling `rife-v4.6` folder and a **new** output directory.
+
+```bash
+./visualizer finish film.mp4 --protect 0 40 --output timing-final \
+  --rife /path/to/rife-ncnn-vulkan
+```
+
+Watch `timing-final/finished.mp4`. The command checks the duration, frame count and timestamps. It records the measured result in `result.json`. The source stays untouched. Protected timing survives re-encoding, which can change individual pixels. If nothing needs easing the film is copied.
+
+Choose any of these controls for **both** commands.
+
+- `--protect 12 16` keeps an entire interval on its original timing. Use it for an intentional pause, sudden move or cut. Repeat for multiple intervals.
+- `--pin 46` keeps a particular image at the same second. Adjacent intervals may still change speed.
+- `--story journey.json` pins all scene arrivals from a matching hybrid storyboard, including bars and beats. The duration must match and cues must fall on whole frames. Use this only if the board reflects the current edit.
+
+The finisher compares visible movement around each frame. It groups nearby speed changes, leaves likely cuts and sustained rests alone, and estimates brief gaps in tracking from neighboring frames. Subject movement can influence the estimate. Check for unintended changes around reveals and protect any creative timing you want to keep. This pass adjusts existing footage. Generating new motion between shots remains separate work.
 
 ## Bind and replay a 24.1 production
 

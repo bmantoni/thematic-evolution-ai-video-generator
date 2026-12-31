@@ -152,9 +152,82 @@ class Review:
 
 def apply(plan, state, story, record, args):
     """Bind each later discovery to the exact completed endpoint that produced it."""
-    apply_one(plan, state, story, record, args)
+    from argparse import Namespace
+    from tools.hybrid_storyboard import boundary, SPAN
+    from tools.hybrid_director import direct
+    from tools.hybrid_handoff import bind
+    from copy import deepcopy
+    import tempfile
+    from pathlib import Path
+
+    after = getattr(args, 'after', None)
+    requested = boundary(after) if after is not None else None
+    early = requested is None or requested == plan['cached']*SPAN
+    quiet = Namespace()
+    apply_one(plan, state, story, record, args if early else quiet)
     if 'discovery' in plan:
         plan['discoveries'] = [plan['discovery']]
+    root = record.parent / (record.stem+'.discovery')
+    if early and not any(root.glob('continuation-*')):
+        return
+    # A fresh plan needs only Pillow. Load the render backend for continuations.
+    from tools.hybrid_run import preview, opening, variations
+    end = plan['frames'] if getattr(args, 'through', None) is None else boundary(args.through)
+    seeds = variations(getattr(args,'vary',[]), plan['cached']*SPAN, end)
+    found = early
+    for shot in plan['shots'][plan['cached']+1:]:
+        start = shot['start']
+        if start >= end or shot['action'] != 'transform':
+            continue
+        cue = plan['scenes'][shot['cue']]
+        previous = plan.get('discovery', {})
+        resume = (previous.get('stop') or {}).get('resume')
+        if start != cue['begin'] and start != resume:
+            continue
+        if requested != start and not any(root.glob(f'continuation-{start}-*')):
+            continue
+        prior = direct(deepcopy(plan))
+        with tempfile.TemporaryDirectory() as tmp:
+            first = opening(prior, state, story, record, Path(tmp))
+            rows = preview(prior, state, record, first, start, seeds)
+        if not rows or rows[-1]['action'] != 'reuse':
+            if requested == start:
+                raise ValueError(f'Complete the earlier shots through {start/FPS:g}s before discovery.')
+            break
+        run = record.parent/'.visualizer'/rows[-1]['key']/'run'
+        # A changed upstream shot requires new stills only if the endpoint changes.
+        label = signature([read(run/'receipt.json')['frames']['frame_096.png'],
+                           digest(run/'receipt.json'), shot.get('discovery_intent', shot['intent'])])
+        section = root / f'continuation-{start}-{label}'
+        section_record = section/'choices.json'
+        if requested != start and not proposal(section_record).exists():
+            continue
+        if requested == start:
+            found = True
+        subset = deepcopy(plan)
+        subset['cached'] = start//SPAN
+        subset['scenes'][shot['cue']]['begin'] = start
+        binding = bind(run, section)
+        section_state = dict(version=state['version'], guides={}, handoff=binding)
+        if any(start < int(f) <= cue['arrival'] for f in state['guides']):
+            raise ValueError('Transition already has explicit guides')
+        if 'prefix' in state:
+            section_state['prefix'] = state['prefix']
+        section_state['_section'] = start
+        apply_one(subset, section_state, story, section_record, args if requested == start else quiet)
+        if 'collected' in subset:
+            plan['collected'] = subset['collected']
+        info = subset.get('discovery')
+        if info and info['start'] == start:
+            for sub in subset['shots'][start//SPAN:cue['arrival']//SPAN]:
+                for guide in sub['guides'].values():
+                    if guide['origin'] in ('automatic','chosen','source'):
+                        guide['path'] = (section/guide['path']).relative_to(record.parent).as_posix()
+                plan['shots'][sub['start']//SPAN] = sub
+            plan['discovery'] = info
+            plan.setdefault('discoveries', []).append(info)
+    if not found:
+        raise ValueError('Choose a transition start or the resume time of an intermediate stop')
 
 
 def apply_one(plan, state, story, record, args):
