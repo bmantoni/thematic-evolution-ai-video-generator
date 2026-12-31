@@ -4,6 +4,8 @@ Start with what the viewer should notice. The artist describes the scenes, what 
 
 [Plan the scenes](#plan-the-scenes) · [Compose the destination](#compose-the-destination) · [Work through an example](#eight-bars-from-a-wolf-to-a-forest) · [Choose controls](#choose-controls-by-intent) · [Time the music](#put-the-music-on-the-timeline) · [Check the draft](#check-and-hand-off-the-draft) · [Revise a take](#revise-a-take)
 
+For a hybrid film, use the [creative guide](authoring/creative-principles.md) to plan the arc, judge the proposed images and revise a transition. See the [hybrid CLI](hybrid-cli.md) for its storyboard format and commands.
+
 ## Plan the scenes
 
 Use the artist's existing notes, starter and track information. Ask only for missing choices that would change the draft. A useful opening question is **“What should the first scene become, and what do you want to recognize on the other side?”**
@@ -28,6 +30,14 @@ Show a short scene plan in the artist's language before listing any settings. In
 For a major change, check whether [local destination matching](storyboards.md#check-whether-the-destination-arrived) is available. Keep the destination description short and distinct from the outgoing scene. CLIP sees up to 77 tokens including its start and end markers. It compares images against the destination, not the wording of the connecting action. If the artist wants to stay on one subject, consider an elaboration instead of a new scene.
 
 Use an explicit hold when the artist wants the camera alone to move. Use the [manual adaptive window](storyboards.md#let-the-renderer-choose-when-to-hold) for precise experimental controls. Keep existing prompt boards intact unless the artist wants to try a different treatment. The example below shows the more detailed approach with exact holds.
+
+## Direct a hybrid transformation
+
+Decide what carries the eye through the change. For a forward journey, name an opening, the surface that passes close to the camera and what is visible beyond it. The camera can slow down, but a sudden halt makes small jumps easier to see. If the generated chapter loses forward travel, [try a continuous glide](hybrid-cli.md#carry-a-forward-glide-into-the-next-scene) before discovering the following scene. For a deliberate pause or pullback, keep the original framing.
+
+For a [hybrid production](hybrid-cli.md#direct-a-transition), review the opening, middle and arrival images together. Look for a shared contour or material. If the physical connection needs clarification, write one short `transformation` sentence on the incoming scene. For example, “The thin edges of the open book split into veins that branch into leaves.” Keep it grounded in the actual images. When the path already reads clearly, leave the field out.
+
+Leave time spacing, guide strengths and shot boundaries to the director. Use `camera` for the intended path and `elaboration` for action after arrival. Review the raw result for continuous edges, movement through the join and gradual changes of pace. Flag fades, sudden appearances or stops before finishing. No runtime captioning or extra model call is required.
 
 ## Compose the destination
 

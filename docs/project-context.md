@@ -2,6 +2,12 @@
 
 For engineering and publishing agents. Consult the README and current source for authoritative implementation details and the [development journal](development-journal.md) for research history.
 
+For agent-assisted creative work, start with the [hybrid creative guide](authoring/creative-principles.md). The [authoring roadmap](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/148) separates optional agent guidance from engine execution.
+
+## Hybrid engine research (#139)
+
+See the [two-minute production and design](hybrid-engine.md) for target behavior. The [hybrid CLI](hybrid-cli.md) compiles high-level cues and can replay the verified cached opening. For the next transition it can generate recursive Z-Image stills on local ComfyUI, suggest keyframes with CPU CLIP and save artist selections from the browser or CLI. The [director](hybrid-cli.md#direct-a-transition) plans guide timing and conditioning, offers intermediate stops and accepts verified shot handoffs. The [transformation continuity pass](hybrid-cli.md#smooth-transformations) detects repeated uneven changes, interpolates locally between retained frames, and redistributes timing inside guide intervals while preserving the saved glide. The optional [finish command](hybrid-cli.md#finish-camera-motion-locally) detects speed changes and can use local RIFE while protecting intervals and musical cues. The [production CLI](hybrid-cli.md#render-and-resume-a-chapter) previews reuse and cost, limits new local or Modal LTX jobs, reconnects, and assembles verified shots offline. The city trial recovered a completed Modal shot after client authentication expired. [Transition choreography](hybrid-cli.md#direct-a-transition) uses selected stills, fixed arrival times and an optional animation note. The engine sets timing and guide influence locally. Keep captioning and creative interpretation in authoring. See #147 for the moving comparison. Prefer the single-frame handoff for structural growth and ease camera speed separately. The [forward glide](hybrid-cli.md#carry-a-forward-glide-into-the-next-scene) can extend a forward approach across a chapter with a bounded crop. It preserves the opening and timing, then exports a matching handoff for discovery and production. Use the [study](hybrid-cli.md#preview-a-forward-glide) for standalone excerpts. The released renderer remains unchanged.
+
 ## Automatic scene measurements (#136)
 
 New scene searches in the development engine use a grayscale copy capped at 1024 pixels on the long edge. The detector measures both the pre-transition image and the candidates at that scale. CLIP and the feedback loop still receive their original inputs. Direct checkpoints record the first cue eligible for normalized analysis. An absent marker on resume preserves native measurement. Local CLI resumes still require the original engine. A branch inherits the parent boundary when available, otherwise new searches use the new detector starting at the cut. Modal v1.4.0 still uses native measurements. Carry the boundary in hosted reports before deploying a normalized engine so future branches can replay its choices.
@@ -109,7 +115,7 @@ Create a local, storyboard-driven generative renderer for continuous psychedelic
 
 ## Current architecture
 
-The current repository renderer is chain_flux.py, with adaptive denoise, pan and integrated RIFE interpolation. Python orchestrates a local ComfyUI FLUX.1-dev img2img API workflow (flux-fp16-image-to-image.json, FP8 runtime diffusion weights). Pillow, NumPy and OpenCV handle camera movement, guarded texture blending and color correction. FFmpeg creates optional MP4 previews.
+The released FLUX renderer uses `chain_flux.py`, with adaptive denoise, pan and integrated RIFE interpolation. Python orchestrates a local ComfyUI FLUX.1-dev img2img API workflow (flux-fp16-image-to-image.json, FP8 runtime diffusion weights). Pillow, NumPy and OpenCV handle camera movement, guarded texture blending and color correction. FFmpeg creates optional MP4 previews.
 
 Per generated frame:
 1. Apply affine zoom/rotation/pan to the previous processed frame.

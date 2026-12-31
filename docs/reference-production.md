@@ -31,4 +31,4 @@ The finishing record maps each output frame to a source position. Integer positi
 
 For the reference opening, the authoritative shot list uses the guided wolf transition, the approved bloom, the geode, the **five-guide** cavern, two river shots, valley arrival and closing drift. The older single-tunnel take and alternative easing trial are excluded. The manifest includes provenance for the upstream image work. The tool demonstrates reconstruction from cached outputs. It does not yet generate new stories or guarantee identical fresh model inference. The lab importer remains private because it knows the locations and naming of historical experiments.
 
-Keep all personal assets and the manifest outside source control. See [Milestone 24](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/139) for how this fits into the planned production workflow.
+Keep all personal assets and the manifest outside source control. See [Milestone 24](hybrid-engine.md) for how this fits into the planned production workflow.
