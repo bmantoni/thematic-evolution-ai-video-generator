@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keyframe review · Visualizer</title>
+<style>
+:root{color-scheme:dark;--mint:#a1ecce;--ink:#111619;--line:#30383d;--muted:#acb6bb}
+*{box-sizing:border-box}body{margin:auto;padding:0 3vw 2em;max-width:1700px;color:#edf1f2;background:#101417;font:15px/1.45 system-ui,sans-serif}
+header,nav,.row,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:18px 0;border-bottom:1px solid var(--line);justify-content:space-between}
+.brand,small,.tag{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}
+.brand{font-size:13px;color:var(--mint)}small,.hint{color:var(--muted)}h1,h2,p{margin:0}
+h1{font-size:clamp(18px,2vw,30px);font-weight:520;letter-spacing:-.03em}h2{font-size:20px;letter-spacing:-.02em;font-weight:550}
+main{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:2.2vw;margin-top:20px}aside{padding:0 0 0 22px;border-left:1px solid var(--line)}
+nav{justify-content:space-between;margin-bottom:12px}.row{justify-content:space-between;margin:10px 0}.hint{font-size:13px}
+button,select,a{font:inherit;font-size:13px;color:inherit;border:1px solid #404c51;border-radius:7px;background:#1d2428;padding:8px 11px;cursor:pointer;text-decoration:none}
+button:hover:not(:disabled),a:hover{border-color:var(--mint);color:white}button:disabled{opacity:.43;cursor:default}button:focus-visible{outline:2px solid white}
+button.primary{color:#0c231b;background:var(--mint);border-color:transparent;font-weight:650}
+#stage{position:relative;isolation:isolate;background:#080b0c;border-radius:10px;overflow:hidden;aspect-ratio:var(--aspect,16/9);width:100%;max-height:60vh;margin:auto;max-width:calc(60vh * var(--aspect,1.7778))}
+#stage img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+#stage .tag{position:absolute;bottom:10px;right:10px;padding:5px 10px;border-radius:5px;background:#101417cc}
+#left{right:auto!important;left:10px}#divider{position:absolute;inset:0;width:2px;background:white;pointer-events:none}
+#stage input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+input{accent-color:var(--mint);margin:0}#scrub{flex:1;min-width:60px}#strip{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.thumb{padding:3px;min-width:0;border:1px solid transparent;background:none;color:var(--muted);font-size:12px}
+.thumb img,.shot img{width:100%;display:block;border-radius:4px}.thumb b{font-weight:500;display:block;padding:4px 0 2px}
+.thumb.on{border-color:var(--mint);color:var(--mint)}.thumb.picked{background:#213630}.thumb.suggested b:after{content:' ◆';color:#efc08f;font-size:10px}
+#prompt{margin:10px 0 15px;font-size:14px;color:#ccd5d8}.shot{display:grid;grid-template-columns:33% auto;align-items:center;width:100%;text-align:left;gap:12px;margin:5px 0;padding:6px;background:#1a2024;border-color:transparent}
+.shot.on{border-color:var(--mint)}.shot small{display:block;font-size:10px}.actions{display:grid;gap:8px;margin:14px 0}.actions button{width:100%}
+#notice{color:var(--mint);font-size:13px;min-height:21px}#auto{color:#efc08f;font-size:13px}.sep{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+#metrics{font-size:13px;color:#adb9be} [hidden]{display:none!important}
+@media(max-width:950px){main{grid-template-columns:1fr}aside{border:0;padding:0}#strip{gap:2px}.thumb{font-size:11px}#timeline{display:grid;grid-template-columns:1fr 1fr;gap:6px}#stage{max-height:none;max-width:none}}
+</style></head>
+<body>
+<header><div class="brand">◈ &nbsp; Visualizer &nbsp; / &nbsp; Discovery</div><small id="chapter">Local keyframe review</small></header>
+<main hidden id="app">
+<section>
+<nav><h1 id="heading"></h1><div class="controls">
+<select id="compare" aria-label="Compare frames"><option value="">Single frame</option></select>
+<a target="_blank" rel="noreferrer" id="full">Full size ↗</a></div></nav>
+<div id="stage"><img id="hero" alt="Current candidate"><img id="other" alt="Comparison" hidden>
+<span class="tag" id="right"></span><span class="tag" id="left" hidden></span>
+<div id="divider" hidden></div><input type="range" id="wipe" aria-label="Drag comparison divider" value="50" hidden></div>
+<div class="row"><button id="prev" aria-label="Previous frame">←</button><input id="scrub" aria-label="Scrub candidates" type="range" min="0"><button id="next" aria-label="Next frame">→</button></div>
+<div id="strip"></div>
+<div class="row"><span id="metrics"></span><button id="play">Preview order ▷</button></div>
+<p class="hint">Use ← → to scrub. Choose a comparison frame and drag across the image to reveal differences.</p>
+</section>
+<aside>
+<h2>Transition</h2><p id="prompt"></p>
+<div class="row"><small>Keyframe order</small><span class="hint" id="count"></span></div>
+<div id="timeline"></div>
+<div class="actions"><button id="toggle"></button><button id="destination">Set as destination</button></div>
+<p class="hint">Guides follow discovery order. Setting an earlier destination drops all later guides.</p>
+<div class="sep"><p class="hint" id="route"></p><div id="auto"></div>
+<div class="actions"><button class="primary" id="save">Save choices locally</button><button id="visit">Visit current image, then continue</button><button id="reset">Restore automatic picks</button></div>
+<p role="status" id="notice"></p><p class="hint">Saving changes the shot plan only. Preview steps through stills without rendering video.</p></div>
+</aside>
+</main><p id="failure" role="alert"></p>
+<script>
+const $=id=>document.getElementById(id), url=i=>i+'.png', label=i=>i?'Candidate '+i:'Source'
+let data, current, choices, timer, busy=false
+const nodes=[]
+function set(id,s){$(id).textContent=s}
+function stop(){clearInterval(timer);timer=null;set('play','Preview order ▷')}
+function paint(i,playing=false){
+ if(!playing)stop()
+ current=Math.min(data.scores.length-1,Math.max(0,i))
+ const staged=data.stop&&String(data.selected)===String(choices)
+ const idea=data.suggested_stop
+ set('route',staged?'Stop here, explore for 4 seconds, then rediscover. Saving a new selection returns to a direct route.':
+    idea?'Optional stop at candidate '+idea.candidate+'. '+(idea.fits?'Select it and choose Visit to try it.':'Needs more time before the cue.'):'')
+ const n=current, auto=data.automatic, score=data.scores[n], dest=choices.at(-1)
+ $('hero').src=$('full').href=url(n);$('scrub').value=n
+ set('heading',label(n)+(dest===n?(staged?' · Stop':' · Destination'):choices.includes(n)?' · Guide':''))
+ set('right',label(n))
+ set('metrics',n?(score.ready?'Scene match':'Uncertain match')+'  ·  Fit '+score.fit.toFixed(3)+'  ·  Detail '+score.detail.toFixed(2)+'  ·  Balance '+score.composition.toFixed(2):'Approved starting frame')
+ nodes.forEach((el,j)=>{el.classList.toggle('on',j===n);el.classList.toggle('picked',choices.includes(j))})
+ $('timeline').replaceChildren()
+ ;[0,...choices].forEach((j,k)=>{
+  const b=document.createElement('button'), img=new Image(), txt=document.createElement('div'), note=document.createElement('small')
+  const f=(staged?data.timing:data.direct_timing)[String(choices.length)][k]
+  b.className='shot'+(j===n?' on':'');img.src=url(j);img.alt=''
+  const time=(frames)=>+(frames/data.fps).toFixed(2)+'s'
+  const stamp=data.prefix_frames?time(data.prefix_frames+f)+' film · '+time(f)+' chapter':time(f)
+  note.textContent=stamp+' · '+(!j?'Start':j===dest?(staged?'Stop':'Destination'):'Guide')
+  txt.append(note,label(j));b.append(img,txt);b.onclick=()=>paint(j);$('timeline').append(b)
+ })
+ set('count',choices.length+' selected')
+ set('toggle',choices.includes(n)?'Remove from sequence':'Add to sequence')
+ $('toggle').disabled=!n||(choices.includes(n)&&choices.length===1)||busy
+ $('destination').disabled=!n||dest===n||busy
+ $('save').disabled=busy||String(choices)===String(data.selected)
+ $('visit').hidden=data.end-data.start<12*data.fps
+ $('visit').disabled=busy||!n||String(choices)!==String(data.selected)
+ $('reset').disabled=busy||(!data.stop&&String(auto)===String(choices)&&String(choices)===String(data.selected))
+ $('prev').disabled=!n;$('next').disabled=n===nodes.length-1
+ compare()
+}
+function compare(){
+ const val=$('compare').value, hide=val===''||Number(val)===current
+ for(const id of ['left','other','wipe','divider'])$(id).hidden=hide
+ if(!hide){$('other').src=url(val);set('left',label(+val));wipe()}
+}
+function wipe(){
+ const x=+$('wipe').value
+ $('other').style.clipPath='inset(0 '+(100-x)+'% 0 0)';$('divider').style.left=x+'%'
+}
+function edit(list){choices=list;paint(current);set('notice',$('save').disabled?'Current selection':'Unsaved changes')}
+async function save(selected,visit=null){
+ busy=true;paint(current);set('notice','Checking source frames…')
+ try{
+  const res=await fetch('save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({selected,stop:visit,revision:data.revision})})
+  const result=await res.json()
+  if(!res.ok)throw Error(result.error)
+  data=result;choices=data.selected.slice();set('notice',visit?'Stop saved locally':selected?'Saved locally':'Automatic picks restored')
+ }catch(e){set('notice','Could not save. '+e.message)}
+ finally{busy=false;paint(selected?current:choices.at(-1))}
+}
+async function init(){
+ data=await (await fetch('state')).json();choices=data.selected.slice()
+ set('chapter',data.start/data.fps+'–'+data.end/data.fps+' s   /   Local review')
+ set('prompt',data.title);set('auto','◆ Automatic  '+data.automatic.join(' → '))
+ $('scrub').max=data.scores.length-1
+ data.scores.forEach((_,i)=>{
+  const b=document.createElement('button'),img=new Image(),txt=document.createElement('b')
+  b.className='thumb'+(data.automatic.includes(i)?' suggested':'')
+  img.src=url(i);img.alt=label(i);txt.textContent=i||'Start'
+  b.append(img,txt);b.onclick=()=>paint(i);$('strip').append(b);nodes.push(b)
+  $('compare').add(new Option('Compare · '+label(i),String(i)))
+ })
+ $('hero').onload=()=>{const el=$('hero');$('stage').style.setProperty('--aspect',el.naturalWidth/el.naturalHeight)}
+ $('compare').onchange=compare;$('wipe').oninput=wipe
+ $('prev').onclick=()=>paint(current-1);$('next').onclick=()=>paint(current+1)
+ $('scrub').oninput=e=>paint(+e.target.value)
+ document.onkeydown=e=>{
+  if(['SELECT','INPUT'].includes(e.target.tagName))return
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();paint(current+(e.key==='ArrowLeft'?-1:1))}
+ }
+ $('toggle').onclick=()=>edit(choices.includes(current)?choices.filter(i=>i!==current):choices.concat(current).sort((a,b)=>a-b))
+ $('destination').onclick=()=>edit(choices.filter(i=>i<current).concat(current))
+ $('visit').onclick=()=>save(null,current)
+ $('save').onclick=()=>save(choices);$('reset').onclick=()=>save(null)
+ $('play').onclick=()=>{
+  if(timer)return stop()
+  let k=0;paint(0);set('play','Stop preview')
+  timer=setInterval(()=>{paint(choices[k++],true);if(k===choices.length)stop()},1100)
+ }
+ $('app').hidden=false;paint(choices.at(-1))
+}
+init().catch(e=>set('failure','Could not open review. '+e.message))
+</script></body></html>
