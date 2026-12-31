@@ -1,5 +1,15 @@
 # Development journal
 
+## Milestone 24.7.2 | Let each shot establish the next scene (#146)
+
+The storyboard fixes when we want to arrive. Only the completed shot tells us where the camera actually is. The [production command](hybrid-cli.md#produce-a-complete-storyboard) now waits for that image before generating the next set of candidates. It also handles the case where the artist chooses an intermediate stop and wants to continue toward the original destination after elaboration. The same saved choices work in automatic production and browser review.
+
+An edit to a camera movement or transformation can affect later scenes. Preserve previous takes and look at what the next search actually uses. For new continuations we compare the incoming endpoint, the two earlier frames used to estimate movement, and the relevant scene instructions. An animation-only note can reuse stills. If the resulting view changes, the next search follows the new view. The engine keeps earlier choices available when an artist reverts an edit.
+
+We combined the chapter boards into one private two-minute story, including the quartz landscape before the forest and the eye before the final portrait. We pinned the last destination to the approved opening frame. In a temporary rehearsal, simulated Z-Image, CLIP and LTX results drove the real planner, guide scheduling, checkpointing, frame verification and FFmpeg assembly. The first invocation stopped after 14 shots at 56 seconds. The next completed the remaining 16 and assembled 2,880 frames. Editing only the last transformation reused the other 29 shots and all 66 candidates across 11 discoveries.
+
+This checks the production sequence and revision behavior. The approved film remains the artistic reference. Live generation, whole-film finishing and transfer to a new story still need their own evaluation.
+
 ## Milestone 24.7.1 | Preserve the approved edit (#146)
 
 We rebuilt the 120-second *Porcelain Passage* loop from 30 selected shots without using a finished movie as input. The private kit contains 1,688 inventoried assets. Each four-second shot supplies 96 displayed frames and an extra endpoint for handoff. A fresh restore matched the approved file byte for byte. A [separate check](reference-production.md#compare-a-complete-film) confirmed all 2,880 decoded frames and their timing at 24 fps and 1792 × 1008.

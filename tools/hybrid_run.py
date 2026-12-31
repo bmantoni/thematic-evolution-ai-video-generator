@@ -106,7 +106,7 @@ def display(rows, provider, offset):
     return count
 
 
-def run(plan, state, story, record, args):
+def run(plan, state, story, record, args, *, coordinate=False):
     if plan['resolution'] != [1792,1008]:
         raise ValueError('The LTX research workflows require 1792 x 1008')
     provider = 'modal' if args.modal else 'local' if args.local else None
@@ -127,16 +127,31 @@ def run(plan, state, story, record, args):
     seeds = variations(args.vary, start, end)
     with tempfile.TemporaryDirectory() as tmp:
         first = opening(plan, state, story, record, Path(tmp))
-        rows = preview(plan, state, record, first, end, seeds)
+        coordinator = None
+        active = args.execute or args.resume or args.assemble
+        if coordinate:
+            from tools.hybrid_coordinator import Coordinator
+            coordinator = Coordinator(plan, state, story, record, args, end)
+            if coordinator.searches and not (args.resume or args.assemble):
+                print(f'{len(coordinator.searches)} unpinned transition(s). '
+                      f'Up to {args.candidates} local stills per discovery. Saved picks are reused.')
         if start or offset:
             print(f'Reuse approved opening through {(start+offset)//FPS}s.')
-        count = display(rows, provider, offset)
-        if not (args.execute or args.resume or args.assemble):
+        if coordinator and active:
+            # Resolve each take just in time. Later inputs cannot be known yet.
+            rows = [dict(index=i, seed=seeds.get(i*SPAN), action='dependent')
+                    for i in range(start//SPAN, end//SPAN)]
+            count = min(args.max_new_shots or 0, len(rows))
+        else:
+            rows = (coordinator.preview(first, end, seeds) if coordinator else
+                    preview(plan, state, record, first, end, seeds))
+            count = display(rows, provider, offset)
+        if not active:
             if any(r['action'] == 'blocked' for r in rows):
                 print('Resolve missing guides or shorten with --through before starting.')
             print('Preview only. No provider requests.')
             return
-        if args.execute:
+        if args.execute and not coordinator:
             if any(r['action'] == 'blocked' for r in rows):
                 raise ValueError('Resolve missing guides, or use --through to stop before them.')
             if any(r['action'] not in ('new','dependent','reuse') for r in rows):
@@ -160,7 +175,20 @@ def run(plan, state, story, record, args):
         remaining = count if args.execute else 0
         for row in rows:
             i, seed = row['index'], row['seed']
-            shot = plan['shots'][i]
+            if coordinator:
+                plan = coordinator.advance(i, source, bool(remaining))
+                if plan is None:
+                    if args.assemble:
+                        raise ValueError('Missing discovery. No generation requested.')
+                    print(f'Stopped before discovery at {i*SPAN/FPS:g}s. No new jobs allowed.')
+                    return
+                shot = plan['shots'][i]
+                missing = [n for n in shot['needs'] if n not in ('animate', 'establish opening from starter')]
+                if missing:
+                    raise ValueError('Stopped at ' + ', '.join(missing))
+                row['guides'] = [takes.fingerprint(p) for p in takes.inputs(shot, record.parent)]
+            else:
+                shot = plan['shots'][i]
             if row['action']=='blocked':
                 raise ValueError('Stopped at ' + row['reason'])
             before = takes.fingerprint(source)
@@ -175,6 +203,8 @@ def run(plan, state, story, record, args):
                     if args.assemble:
                         raise ValueError('Missing takes. No generation requested.')
                     print('Stopped before new work. Preview the remaining shots.')
+                    return
+                if coordinator and coordinator.needs_review(shot):
                     return
                 paths = [source, *takes.inputs(shot, record.parent)]
                 job = takes.prepare(folder,shot,i,seed,paths,provider,before,row['guides'])
