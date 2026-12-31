@@ -93,6 +93,7 @@ Look for **Local CPU CLIP available**. Rendering reads the installed files local
 
 - The opening keeps its first generated frame. Later scenes get at least 0.75 seconds to develop. The connecting prompt cannot earn an anchor.
 - With CLIP available, two consecutive source frames must favor the destination over the outgoing description and improve on the view before the cue. Name the new subject early in `scene`. Put the outgoing subject in `transition_prompt` if you want a connecting image.
+- New local scene renders measure visual detail and motion on a grayscale copy up to 1024 pixels on its longest side. This keeps the detector's sense of scale consistent across Low, Medium and High. Your render and the images supplied to CLIP retain their original resolution. The released v1.4.0 engine measures the full image. [Compare choices on a saved render](frame-analysis.md#compare-scene-detection-at-two-scales).
 - Texture, composition change and slowing movement still matter. If no frame qualifies within the search, generation continues without anchoring. The next cue stays on time.
 - Without the model, or when both descriptions are identical, only timing and visual checks apply. They can still accept a detailed wolf during a spiral cue. Ordinary prompt timelines and explicit holds keep their existing behavior.
 

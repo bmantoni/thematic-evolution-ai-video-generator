@@ -6,7 +6,7 @@ import numpy as np
 
 from checkpoint_store import write_json
 from storyboard_timing import number
-from tools.scene_selection import Search, measure, windows
+from tools.scene_selection import Search, analysis_image, measure, windows
 
 
 def schedule(events, plan, fps):
@@ -83,7 +83,8 @@ def evolution(plan, anchor, stop, prompt, *, fps=None):
 
 class AdaptiveHolds:
     """Observe verified PNGs once in order, including any prefix recovered on resume."""
-    def __init__(self, plan, held, checkpoint, start, fps, *, clip=None):
+    def __init__(self, plan, held, checkpoint, start, fps, *, clip=None, grid_from=0):
+        self.grid_from = grid_from
         self.fps = fps
         self.clip = clip
         self.plan = plan
@@ -124,7 +125,13 @@ class AdaptiveHolds:
     def gray(self, i):
         # Match the offline measurements, including libpng's grayscale rounding.
         data = np.frombuffer(self.checkpoint.frame(i).read_bytes(), np.uint8)
-        return cv2.imdecode(data, cv2.IMREAD_GRAYSCALE).astype(np.float32)
+        gray = cv2.imdecode(data, cv2.IMREAD_GRAYSCALE).astype(np.float32)
+        # The entire search, including its pre-transition reference, shares a grid.
+        # Manual holds and earlier checkpoints retain their native measurements.
+        if (self.spec.get('evolution') == 'scene-v1' and self.grid_from is not None
+                and self.first >= self.grid_from):
+            return analysis_image(gray)
+        return gray
 
     def observe(self, i, restoring=False):
         cue = self.plan[i]

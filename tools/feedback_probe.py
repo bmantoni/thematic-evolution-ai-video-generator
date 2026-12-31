@@ -12,6 +12,27 @@ import chain_flux
 from tools.frame_analysis import measure
 
 
+def appearance(pixels):
+    """Whole-frame 8-bit RGB diagnostics. A channel endpoint is not a white or black pixel."""
+    if pixels.dtype != np.uint8 or pixels.ndim != 3 or pixels.shape[2] != 3:
+        raise ValueError('Expected 8-bit RGB pixels')
+    y = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
+    local_range = cv2.dilate(y, None, iterations=2) - cv2.erode(y, None, iterations=2)
+    red, green, blue = cv2.split(pixels)
+    low = cv2.min(cv2.min(red, green), blue)
+    high = cv2.max(cv2.max(red, green), blue)
+
+    def percent(mask):
+        return round(100 * float(mask.mean()), 5)
+
+    return dict(mean_luma=round(float(y.mean()), 5),
+                near_white_pct=percent(y >= 245), near_black_pct=percent(y <= 10),
+                zero_channel_pct=percent(low == 0), full_channel_pct=percent(high == 255),
+                zero_red_pct=percent(red == 0), zero_green_pct=percent(green == 0),
+                zero_blue_pct=percent(blue == 0), hard_edges_pct=percent(local_range >= 100),
+                color_span=round(float((high - low).mean()), 5))
+
+
 class FeedbackProbe:
     """Only observe values after checkpoint publication. Never feed captures back."""
 
@@ -47,7 +68,7 @@ class FeedbackProbe:
             metrics = measure(gray)
             del metrics['change'], metrics['consistency']
             rows.append(dict(frame=index, source=self.source, stage=name,
-                             width=gray.shape[1], height=gray.shape[0], **metrics))
+                             width=gray.shape[1], height=gray.shape[0], **metrics, **appearance(pixels)))
         keys = ('feedback_algorithm', 'hold_anchor', 'anchor', 'phase', 'anchor_weight', 'denoise', 'seed', 'feedback_blend', 'color_coherence', 'luminance_coherence',
                 'zoom', 'pan_x', 'pan_y', 'rotation', 'reference_strength')
         (folder / 'settings.json').write_text(

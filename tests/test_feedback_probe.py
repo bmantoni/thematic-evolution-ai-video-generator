@@ -11,7 +11,7 @@ from PIL import Image
 
 import chain_flux
 from tests.test_checkpoint_resume import FakeComfy, WORKFLOW
-from tools.feedback_probe import FeedbackProbe
+from tools.feedback_probe import FeedbackProbe, appearance
 
 
 class FeedbackCapture(unittest.TestCase):
@@ -50,6 +50,7 @@ class FeedbackCapture(unittest.TestCase):
         with (step / 'metrics.csv').open() as stream:
             rows = list(csv.DictReader(stream))
         self.assertTrue(all(row['source'] == 'simulated' for row in rows))
+        self.assertTrue(all(0 <= float(row['hard_edges_pct']) <= 100 for row in rows))
         self.assertEqual((step / 'corrected.png').read_bytes(), observed[0][2])
         self.assertEqual((step / 'raw.png').read_bytes(), (step / 'generated.png').read_bytes())
         self.assertEqual((step / 'chroma.png').exists(), bool(luma))
@@ -63,6 +64,29 @@ class FeedbackCapture(unittest.TestCase):
                 from precision_feedback import feedback_mix, rgb
                 expected = rgb(feedback_mix(x, y, .63))
             np.testing.assert_array_equal(expected, Image.open(step / 'blend.png'))
+
+    def test_channel_endpoints_are_separate_from_brightness(self):
+        pixels = np.full((8, 8, 3), (0, 128, 255), np.uint8)
+        result = appearance(pixels)
+        self.assertEqual(result['zero_channel_pct'], 100)
+        self.assertEqual(result['full_channel_pct'], 100)
+        self.assertEqual(result['color_span'], 255)
+        self.assertEqual([result[f'zero_{c}_pct'] for c in ('red', 'green', 'blue')], [100, 0, 0])
+        for key in ('near_black_pct', 'near_white_pct', 'hard_edges_pct'):
+            self.assertEqual(result[key], 0)
+        with self.assertRaisesRegex(ValueError, '8-bit RGB'):
+            appearance(pixels.astype(np.float32))
+
+    def test_hard_edges_count_the_five_pixel_neighborhood(self):
+        pixels = np.zeros((8, 10, 3), np.uint8)
+        pixels[:, 5:] = 99
+        self.assertEqual(appearance(pixels)['hard_edges_pct'], 0)
+        pixels[:, 5:] = 100
+        self.assertEqual(appearance(pixels)['hard_edges_pct'], 40)
+        pixels[:, 5:] = 255
+        result = appearance(pixels)
+        self.assertEqual(result['near_black_pct'], 50)
+        self.assertEqual(result['near_white_pct'], 50)
 
     def test_float_path(self):
         self.check_path(.15)

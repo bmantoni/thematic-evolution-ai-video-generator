@@ -60,6 +60,8 @@ def load_parent(folder, request, bundle):
                 raise ValueError(f'Frame {i} belongs to a different checkpoint.')
             hashes[cp.frame(i).name] = record['sha256']
         report = dict(request=request, frames=hashes)
+        if 'scene_grid_1024_from' in saved:
+            report['scene_grid_1024_from'] = saved['scene_grid_1024_from']
     else:
         if not (folder / 'report.json').is_file():
             raise ValueError('Download the completed Modal job first with ./visualizer download JOB.')
@@ -78,7 +80,10 @@ def take_settings(request, report, cues, keep, seed):
     seeds = [cue['seed'] if i < keep or seed is None else
              random.Random(f'{seed}:{i}').getrandbits(64) for i, cue in enumerate(cues)]
     expected = [dict(cue, seed=value) for cue, value in zip(cues, seeds, strict=True)]
+    # Keep earlier scene decisions on nested cuts, including a cut mid-search.
+    grid = report.get('scene_grid_1024_from', keep)
     return dict(parent=request['id'], parent_engine=request.get('engine'),
+                scene_grid_1024_from=min(keep, grid),
                 after_frame=keep-1, seed=seed, seeds=seeds, plan=signature(expected),
                 hashes=[report['frames'][f'frame_{i:06d}.png'] for i in range(keep)])
 

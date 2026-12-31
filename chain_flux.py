@@ -386,6 +386,18 @@ def main(argv=None, *, probe=None):
         if a.resume:
             saved = json.loads(checkpoint.manifest.read_bytes())['compatibility']
             guarded = 'feedback_algorithm' in saved
+        # Preserve the detector that made an existing prefix. A missing marker
+        # on resume means native resolution, even for a cut inside a search.
+        grid_from = None
+        if readiness:
+            if a.resume:
+                grid_from = saved.get('scene_grid_1024_from')
+            else:
+                grid_from = branch.get('scene_grid_1024_from', keep) if branch else 0
+            if grid_from is not None:
+                if type(grid_from) is not int or not 0 <= grid_from < n:
+                    raise ValueError('Invalid scene analysis boundary')
+                compatibility['scene_grid_1024_from'] = grid_from
         if guarded:
             compatibility['feedback_algorithm'] = 'guarded-v1'
         if a.resume:
@@ -463,7 +475,8 @@ def main(argv=None, *, probe=None):
                 if event == 'current':
                     reference = checkpoint_image(checkpoint, index - 1, original)
                 break
-        selector = AdaptiveHolds(plan, held, checkpoint, start, fps, clip=clip) if adaptive_holds else None
+        selector = (AdaptiveHolds(plan, held, checkpoint, start, fps, clip=clip, grid_from=grid_from)
+                    if adaptive_holds else None)
         reference_uploads = {}
         hold_camera = None
         for i in range(start, n):

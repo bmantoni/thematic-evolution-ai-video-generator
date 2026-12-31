@@ -324,6 +324,8 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(receipt['branch']['parent_manifest'], jobs.receipt(original)['manifest'])
         self.assertNotEqual(receipt['manifest'], jobs.receipt(original)['manifest'])
         self.assertEqual(receipt['branch']['changes'][0]['frame'], 42)
+        # A nested revision must replay even the kept search on the original grid.
+        self.assertEqual(receipt['branch']['scene_grid_1024_from'], 0)
         plan = json.loads((first / 'generation/plan.json').read_bytes())
         self.assertEqual(plan[42]['prompt'], 'a bridge')
         self.assertEqual(plan[42]['adaptive_hold']['elaboration_prompt'], 'a train passes')
@@ -360,6 +362,9 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(json.loads((second / 'effects.json').read_bytes()), proposal)
         revised = json.loads((second / 'generation/plan.json').read_bytes())
         self.assertEqual(plan[:42], revised[:42])
+        for job in (original, self.root / 'moved', second):
+            saved = json.loads((job / 'generation/checkpoint.json').read_bytes())
+            self.assertEqual(saved['compatibility']['scene_grid_1024_from'], 0)
         self.assertEqual((revised[42]['steps'], revised[42]['zoom']), (18, 1.02))
 
     @unittest.skipUnless(sys.platform == 'linux', 'native Linux bundle checks')
