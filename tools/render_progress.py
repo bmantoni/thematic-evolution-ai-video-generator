@@ -1,25 +1,15 @@
 """Client-side estimates and progress for one recursive render."""
 from collections import deque
-import math
 import re
 import time
 
 from storyboard_timing import generation_due, hold_frames, split_storyboard
+from tools import compute_estimate
 from tools.private_render import resources
 
 
-# USD/second, https://modal.com/pricing, checked 2026-12-22.
-# Modal charges at least the requested CPU and RAM and can bill burst usage.
 def compute_cost(seconds):
-    profile = resources(rehearsal=False)
-    if profile['gpu'] != 'L40S':
-        return 'price unavailable'
-    low, high = [
-        seconds * (0.000553 + cores * 0.0000131 + mib / 1024 * 0.00000222)
-        for cores, mib in zip(profile['cpu'], profile['memory'])
-    ]
-    # Round the interval outwards to cents, including for small previews.
-    return f'${math.floor(low * 100) / 100:.2f}–${math.ceil(high * 100) / 100:.2f}'
+    return compute_estimate.compute_cost(seconds, resources(rehearsal=False))
 
 
 def clock(seconds):

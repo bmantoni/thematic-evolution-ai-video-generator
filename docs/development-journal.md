@@ -1,5 +1,13 @@
 # Development journal
 
+## Milestone 24.7.5 | What a clean hybrid installation needs (#146)
+
+An import-only check with the old deployment disabled exposed a dependency in the LTX cost preview. The preview got its rates and worker configuration through the recursive renderer. The two workers happened to request the same resources. We separated the cost calculation so each renderer supplies its own profile. Changing the legacy deployment can no longer silently change an LTX estimate.
+
+A temporary source subset passed 127 offline tests without the FLUX renderer, deployment tree, model weights or provider credentials. These tests use simulated providers and the existing Python environment. The full checkout passed 584 offline tests including legacy behavior. The next milestone still needs live validation on clean installations.
+
+All three installed Z-Image discovery files matched the published Comfy-Org files. The autoencoder also matches the older FLUX inventory. Matching bytes gives us a candidate source for independent provisioning. It cannot establish where a copy came from or which rights apply. See [integration readiness](hybrid-readiness.md) for evidence, the setup split and release checks.
+
 ## Milestone 24.7.4 | An unrelated film from discovery to final review (#146)
 
 The artist approved the finished 76-second film and chose to move toward release. The new subject and composition exercised all four transition types. It took several storyboard revisions and review stops. We reused verified takes as the story grew. This was an artist-directed production on an existing installation. We still need a clean installation trial.

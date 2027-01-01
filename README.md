@@ -758,6 +758,8 @@ The release package contains source, setup documentation, the ComfyUI API workfl
 
 ## Hybrid engine research
 
+[Choose a setup](docs/hybrid-cli.md#choose-your-setup) for planning, local generation or Modal animation. See [what has been verified](docs/hybrid-readiness.md) before preparing a new installation.
+
 Open the [hybrid storyboard](docs/examples/hybrid.json) and try these commands in Bash from the checkout with the [Linux environment](docs/linux.md#install-once) active. They preview the three shots and the estimated cost of animating the full storyboard. Neither command starts a job.
 
 ```bash

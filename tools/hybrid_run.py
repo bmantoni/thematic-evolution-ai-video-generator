@@ -9,8 +9,8 @@ from tools.hybrid_discovery import endpoint, save_json
 from tools.hybrid_story import signature
 from tools.hybrid_storyboard import boundary, FPS, SPAN
 from tools.reference_replay import read, digest
-from tools.render_progress import compute_cost
-from tools.shot_backend import TIMEOUT
+from tools.compute_estimate import compute_cost
+from tools.shot_backend import RESOURCES, TIMEOUT
 
 
 def options(parser):
@@ -100,8 +100,8 @@ def display(rows, provider, offset):
     count = sum(r['action'] in ('new','dependent') for r in rows)
     print(f'Up to {count} new four-second shot(s). Dependent shots are rechecked after each endpoint.')
     if provider == 'modal' and count:
-        print(f'Estimated L40S compute {compute_cost(135*count)} at 135 seconds per shot. '
-              f'At the {TIMEOUT}s cutoff per shot: {compute_cost(TIMEOUT*count)} total. '
+        print(f'Estimated L40S compute {compute_cost(135*count, RESOURCES)} at 135 seconds per shot. '
+              f'At the {TIMEOUT}s cutoff per shot: {compute_cost(TIMEOUT*count, RESOURCES)} total. '
               'Storage and transfer extra.')
     return count
 

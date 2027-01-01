@@ -227,6 +227,8 @@ class Chapter(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 self.run_two('--through',4)
             name = api.Sandbox.create.call_args.kwargs['name']
+            for key, value in backend.RESOURCES.items():
+                self.assertEqual(api.Sandbox.create.call_args.kwargs[key], value)
             self.assertEqual(api.Sandbox.create.call_args.kwargs['timeout'],900)
             self.assertTrue(api.Sandbox.create.call_args.kwargs['block_network'])
             weights.with_mount_options.assert_called_once_with(read_only=True)

@@ -6,6 +6,28 @@ For creative decisions, see [Direct a hybrid film with an artist](authoring/crea
 
 **Current format.** Plan around four-second shots. For LTX production and transformation smoothing, use 1792 x 1008 at 24 fps. Use silent footage for finishing and add audio afterward.
 
+## Choose your setup
+
+Start in Bash at the root of a source checkout. [Install the Linux or WSL tools](linux.md#install-once) and activate that environment. Planning works before you install models. Use a short project path outside the checkout for your own board and images. Nested discovery paths can exceed the Windows path limit.
+
+| Goal | What to have ready |
+| --- | --- |
+| Plan and preview | Python with the Linux requirements. The example below uses the bundled wolf starter. |
+| Discover and rank new stills | Local ComfyUI with the [three Z-Image files](hybrid-readiness.md#model-and-software-review), plus CPU CLIP in the ranking environment. Only boards with a reference need the extra conditioning nodes. |
+| Animate | Choose [local LTX or a provisioned Modal workspace](#start-only-the-shots-you-chose). Modal runs animation only. The released FLUX deployment does not provision this experimental workflow. |
+| Assemble and finish | FFmpeg and FFprobe. For interpolated edits, use the [RIFE 4.6 executable for your OS](#finish-a-whole-film-automatically). |
+
+For discovery, run these once in the activated Python environment that will **rank** images. The second command downloads and verifies the CPU matcher.
+
+```bash
+python -m pip install -r requirements-scenes.txt
+python -m tools.scene_readiness install
+```
+
+With ComfyUI on Windows and ranking in WSL, [collect and rank separately](#find-and-review-the-next-destination) in the same project directory. Use the same storyboard, candidate count and transition start in both commands.
+
+**Automatic or directed?** [Automatic production](#choose-automatic-or-directed-production) proceeds with the engine’s suggestions. Add `--review` to stop before animating each new unreviewed transition. You can accept the route or pick different numbered images. Earlier shots can still run before the pause. For a single storyboard, keep using its production record so the CLI can reuse approved work.
+
 ## Try the planner
 
 Run from the checkout with Python 3.11+ and Pillow installed. No models, tokens or cloud services are required.
