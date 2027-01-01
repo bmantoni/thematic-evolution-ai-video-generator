@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="452" viewBox="0 0 460 452" role="img" aria-labelledby="title desc">
+  <title id="title">From storyboard to finished film</title>
+  <desc id="desc">Follow stages one to five. Gold sliders mark artist choices. At each new transition the last frame feeds the next image search. Qwen3 encodes text and a VAE encodes images for Z-Image. CLIP and detail checks help select guides. Gemma 3 encodes motion directions for LTX. RIFE interpolates frames and FFmpeg assembles the final film.</desc>
+  <defs>
+    <style>
+      text {font-family:Arial, "Liberation Sans", sans-serif; font-size:16px; fill:#e0eaf5}
+      .title {font-size:18px; font-weight:bold; fill:white}
+      .device {font-size:13px; font-weight:bold; fill:#8abbd1; text-anchor:end}
+      .result {fill:#7aebd9; font-weight:bold}
+      .choice {fill:#ffd197}
+      .number {font-weight:bold; text-anchor:middle; fill:#92f3df}
+    </style>
+    <g id="sliders" stroke="#ffd197" stroke-width="1.6" stroke-linecap="round">
+      <path d="M0 0h14M0 7h14"/>
+      <circle cx="4" cy="0" r="2" fill="#122235"/>
+      <circle cx="10" cy="7" r="2" fill="#122235"/>
+    </g>
+    <circle id="step" r="13" fill="#153948" stroke="#67d9c6" stroke-width="1.4"/>
+  </defs>
+  <rect width="460" height="452" rx="14" fill="#122235"/>
+  <path d="M40 24V383" stroke="#4d8995" stroke-width="2"/>
+  <path d="M35 86l5 6 5-6M35 176l5 6 5-6M35 266l5 6 5-6M35 356l5 6 5-6" fill="none" stroke="#7aebd9" stroke-width="2"/>
+  <path d="M63 91h382M63 181h382M63 271h382M63 361h382" stroke="#344c62"/>
+  <path d="M27 294H16Q7 294 7 285V123Q7 114 16 114H24" fill="none" stroke="#7aebd9" stroke-width="1.5"/>
+  <path d="M19 110l7 4-7 4Z" fill="#7aebd9"/>
+  <text transform="translate(24 204) rotate(-90)" text-anchor="middle" style="font-size:13px;fill:#7aebd9">Last frame → next search</text>
+
+  <g transform="translate(0 24)">
+    <use href="#step" x="40"/>
+    <text class="number" x="40" y="6">1</text>
+    <text class="title" x="63" y="6">Storyboard planner</text>
+    <text class="device" x="444" y="5">LOCAL CPU</text>
+    <text x="63" y="31">Cues in bars or seconds <tspan class="result">→ 4-second shots</tspan></text>
+    <use href="#sliders" x="64" y="44"/>
+    <text class="choice" x="88" y="53">Set tempo, timing and camera moves.</text>
+  </g>
+  <g transform="translate(0 114)">
+    <use href="#step" x="40"/>
+    <text class="number" x="40" y="6">2</text>
+    <text class="title" x="63" y="6">Z-Image Base + Qwen3</text>
+    <text class="device" x="444" y="5">LOCAL GPU</text>
+    <text x="63" y="31">Frame + scene prompt <tspan class="result">→ 3–6 stills</tspan></text>
+    <use href="#sliders" x="64" y="44"/>
+    <text class="choice" x="88" y="53">Pick a starter and optional RoPE reference.</text>
+  </g>
+  <g transform="translate(0 204)">
+    <use href="#step" x="40"/>
+    <text class="number" x="40" y="6">3</text>
+    <text class="title" x="63" y="6">CLIP + detail scoring</text>
+    <text class="device" x="444" y="5">LOCAL CPU</text>
+    <text x="63" y="31">Stills + scene prompts <tspan class="result">→ ranked keyframes</tspan></text>
+    <use href="#sliders" x="64" y="44"/>
+    <text class="choice" x="88" y="53">Review guides and choose the destination.</text>
+  </g>
+  <g transform="translate(0 294)">
+    <use href="#step" x="40"/>
+    <text class="number" x="40" y="6">4</text>
+    <text class="title" x="63" y="6">LTX-2.3 + Gemma 3</text>
+    <text class="device" x="444" y="5">MODAL OR LOCAL GPU</text>
+    <text x="63" y="31">Frame + guides + motion cues <tspan class="result">→ 4 s clip</tspan></text>
+    <use href="#sliders" x="64" y="44"/>
+    <text class="choice" x="88" y="53">Direct motion, vary seeds and limit shots.</text>
+  </g>
+  <g transform="translate(0 384)">
+    <use href="#step" x="40"/>
+    <text class="number" x="40" y="6">5</text>
+    <text class="title" x="63" y="6">RIFE + FFmpeg</text>
+    <text class="device" x="444" y="5">LOCAL</text>
+    <text x="63" y="31">Retimed clips <tspan class="result">→ 1792 × 1008 MP4 at 24 fps</tspan></text>
+    <use href="#sliders" x="64" y="44"/>
+    <text class="choice" x="88" y="53">Pin cues, protect pauses or close the loop.</text>
+  </g>
+</svg>

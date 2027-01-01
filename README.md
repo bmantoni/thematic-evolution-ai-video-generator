@@ -1,11 +1,13 @@
-# Thematic Evolution AI Video Generator
+# Thematic Evolution, A Musical AI Video Generator
 
-**Porcelain Passage · 2 minutes** · [Open the storyboard](samples/porcelain-passage.json) · [See the starter](samples/starters/wolf1.png) · [How we made the film](docs/hybrid-engine.md)
+V2.0 Reference Example: **Porcelain Passage · 2 minutes** · [Open the storyboard](samples/porcelain-passage.json) · [See the starter](samples/starters/wolf1.png) · [How we made the film](docs/hybrid-engine.md)
 <!-- Before v2 publication, add the artist-approved Porcelain Passage video link above. -->
 
-Turn a still image into a journey through connected scenes. In *Porcelain Passage*, a wolf’s fur curls into glazed porcelain, a river leads into a crystalline forest, and a landscape turns back into the wolf’s eye.
+*A visualization engine for surreal, psychedelic journeys allowing you to define a high-level storyboard with scenes and transitions, and the engine uses a hybrid architecture with open-weight image and video diffusion models to navigate surreal and abstract imagery, intended to align with song-specific musical structure.*
 
-Describe what should change and when. The engine plans four-second shots, proposes keyframes and animates the journey. **Review the images on your own machine before paying for animation.** You can accept the suggestions, choose different frames or change the story.
+Describe your visual concept, the BPM of your track and key emotional timings, and work *with* the engine to realize your artistic vision.
+
+Run it completely locally, or hybrid with keyframe generation locally and VRAM-intensive video diffusion on Modal, with the local engine assembling and refining the final product.
 
 | Stage | Where it runs | What you get |
 | --- | --- | --- |
@@ -14,9 +16,21 @@ Describe what should change and when. The engine plans four-second shots, propos
 | Animate | Modal GPU with LTX | Four-second clips, saved as they complete |
 | Finish | Local FFmpeg and RIFE | A single film with smoother camera motion and transitions |
 
-**v2 preview on main.** Planning works now without an account. Animation on Modal needs an existing [hybrid workspace](docs/hybrid-cli.md#start-only-the-shots-you-chose). The published v1.4.0 deployment and its model setup workflow still serve [v1 projects](LEGACY.md). [Follow the v2 rollout](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
+**v2 preview on main.** Modal needs an existing [hybrid workspace](docs/hybrid-cli.md#start-only-the-shots-you-chose). The published v1.4.0 deployment and its model setup workflow still serve [v1 projects](LEGACY.md). [Follow the v2 rollout](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
 
-## Try Porcelain Passage
+## Implementation Details
+
+Frame generation uses a combination of recursive inputs from previous frames, your text prompts, deterministic transformations, and a novel implementation of reference image conditioning - **A reference can shape a transformation without dictating its layout.** Inspired by [*Untwisting RoPE*](https://arxiv.org/abs/2602.05013). Using [shared attention in ComfyUI](https://github.com/BigStationW/ComfyUi-Untwisting-RoPE/tree/99e4c57d515c62d31c233edc9a85d2cc78ac52b9) to let Z-Image borrow visual features from a second image. Adjusting rotary positional embeddings (RoPE) reduces the tendency to copy features at matching coordinates. For example, a reference can supply the look of glazed porcelain while the curves of a wolf’s muzzle guide the shape of the spirals.
+
+[![Hybrid pipeline showing storyboard inputs, Z-Image discovery, CLIP ranking, LTX animation, local finishing and artist controls at each stage.](docs/hybrid-architecture.svg)](docs/hybrid-architecture.svg)
+
+**We apply the reference only to the first candidate in each search.** Each new still then becomes the input for the next, giving the forms room to evolve. You can choose which intermediate images to keep and where to stop. The public *Porcelain Passage* storyboard describes the glaze in words, so you can try it with just the wolf portrait.
+
+The hybrid engine combines **open-weight diffusion models** with **deterministic image processing**. You can run the entire pipeline locally on a capable GPU, or keep discovery local and send animation to a remote GPU on Modal. The engine measures image detail to help select keyframes. A shot director schedules the chosen guides for LTX. After animation, motion analysis guides camera easing and reframing.
+
+The last frame of each shot starts the next. A new transition can trigger another keyframe search. When the story stays in the same scene, LTX can animate that frame directly from your description of what moves.
+
+## Try the Porcelain Passage Reference Storyboard
 
 Run the blocks below in the same Bash terminal from the project root on Linux or Ubuntu under WSL 2. [Install the CLI once](docs/linux.md#install-once) and activate its Python environment. Make an editable copy outside the checkout. Keep the printed folder path for later sessions. If ComfyUI runs in Windows and the CLI runs in WSL, use a [shared project folder](docs/linux.md#check-the-hybrid-cli).
 
