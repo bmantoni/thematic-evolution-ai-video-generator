@@ -33,7 +33,7 @@ Run the two commands below from the project root. Both work without model downlo
 ./visualizer produce samples/porcelain-passage.json
 ```
 
-You should see 30 shots and a Modal compute estimate. [Make your own working copy](../README.md#try-porcelain-passage), then [set up discovery, animation and finishing](hybrid-cli.md#choose-your-setup). If you need to share files with Windows ComfyUI, put that copy in a short Windows folder accessible from both systems, such as `/mnt/c/films/wolf`.
+You should see 30 shots and a Modal compute estimate. [Make your own working copy](../README.md#try-the-porcelain-passage-reference-storyboard), then [set up discovery, animation and finishing](hybrid-cli.md#choose-your-setup). If you need to share files with Windows ComfyUI, put that copy in a short Windows folder accessible from both systems, such as `/mnt/c/films/wolf`.
 
 ## Run an offline check
 

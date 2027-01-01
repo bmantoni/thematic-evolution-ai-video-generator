@@ -1,6 +1,6 @@
 # Plan and render a hybrid film
 
-Start with one storyboard and [produce a complete film](#produce-a-complete-storyboard). To work one chapter at a time, [preview cost and render a chapter](#render-and-resume-a-chapter) or [replay a saved production](#bind-and-replay-a-241-production). For the [two-minute wolf example](../README.md#try-porcelain-passage), discover and review on your computer, animate with LTX on Modal and finish locally.
+Start with one storyboard and [produce a complete film](#produce-a-complete-storyboard). To work one chapter at a time, [preview cost and render a chapter](#render-and-resume-a-chapter) or [replay a saved production](#bind-and-replay-a-241-production). For the [two-minute wolf example](../README.md#try-the-porcelain-passage-reference-storyboard), discover and review on your computer, animate with LTX on Modal and finish locally.
 
 For creative decisions, see [Direct a hybrid film with an artist](authoring/creative-principles.md).
 
@@ -38,7 +38,7 @@ Run from the checkout with Python 3.11+ and Pillow installed. No models, tokens 
 ./visualizer review docs/examples/hybrid.json
 ```
 
-This short sample starts with an elaboration. To try a transformation from the first frame, use [Porcelain Passage](../README.md#try-porcelain-passage). The sample has no cached production, so pending shots are expected. Use `--json` with any of these commands for the machine-readable plan. To use the existing renderer, keep using `./visualizer render --bundle ...`.
+This short sample starts with an elaboration. To try a transformation from the first frame, use [Porcelain Passage](../README.md#try-the-porcelain-passage-reference-storyboard). The sample has no cached production, so pending shots are expected. Use `--json` with any of these commands for the machine-readable plan. To use the existing renderer, keep using `./visualizer render --bundle ...`.
 
 ## Write the story
 
@@ -102,7 +102,7 @@ Start with a transition at the end of the cached opening, or a storyboard whose 
 
 For new stills, run local ComfyUI with Z-Image Base (`z_image_bf16.safetensors`), the Qwen text encoder (`qwen_3_4b.safetensors`) and `ae.safetensors`. Use the [CPU scene matcher](#choose-your-setup) for ranking. A scene with a reference also needs the RFInversion and UntwistingRoPE nodes. Discovery applies the reference once, then lets subsequent steps evolve freely.
 
-Run these commands from the checkout. Replace `journey.json` with your file. The first command generates up to six local stills, feeding each into the next. Use a copy of [Porcelain Passage](../README.md#try-porcelain-passage) for a transition starting at zero. The starter must match the storyboard resolution. The second opens a local review page. If a browser doesn't open, follow the printed address. Leave that terminal running during review.
+Run these commands from the checkout. Replace `journey.json` with your file. The first command generates up to six local stills, feeding each into the next. Use a copy of [Porcelain Passage](../README.md#try-the-porcelain-passage-reference-storyboard) for a transition starting at zero. The starter must match the storyboard resolution. The second opens a local review page. If a browser doesn't open, follow the printed address. Leave that terminal running during review.
 
 ```bash
 ./visualizer discover journey.json --generate
