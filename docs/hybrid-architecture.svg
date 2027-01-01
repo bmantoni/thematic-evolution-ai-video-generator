@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 900" width="1000" height="900" role="img" aria-labelledby="title desc">
+  <title id="title">From storyboard to finished film</title>
+  <desc id="desc">Read down the left column for the processing stages. The right column shows artist controls. The starter or previous shot provides the opening frame. At transitions, Z-Image generates candidates and CLIP helps select keyframes. LTX animates one shot at a time. Its last frame starts the next shot. The engine assembles the film and smooths motion locally.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L8 4L0 8Z" fill="#60e1cd"/>
+    </marker>
+    <marker id="input" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L8 4L0 8Z" fill="#ffc98a"/>
+    </marker>
+    <style>
+      text {font-family:Arial, "Liberation Sans", sans-serif; font-size:19px; fill:#dce7f4}
+      .label {font-size:16px; font-weight:bold; letter-spacing:2px; fill:#60e1cd}
+      .stage {font-size:23px; font-weight:bold; fill:#fff}
+      .pick {font-size:20px; font-weight:bold; fill:#ffc98a}
+      .output {fill:#82e8d9; font-weight:bold}
+      .flow {stroke:#60e1cd; stroke-width:2.5; fill:none; marker-end:url(#arrow)}
+      .control {stroke:#ffc98a; stroke-width:2; stroke-dasharray:5 4; fill:none; marker-end:url(#input)}
+    </style>
+  </defs>
+  <rect width="1000" height="900" rx="22" fill="#101b2b"/>
+  <text class="label" x="76" y="40">ENGINE</text>
+  <text class="label" x="703" y="40" style="fill:#ffc98a">ARTIST CONTROLS</text>
+  <g fill="#1b2d43" stroke="#39536b">
+    <rect x="74" y="60" width="574" height="96" rx="14"/>
+    <rect x="74" y="192" width="574" height="148" rx="14"/>
+    <rect x="74" y="376" width="574" height="122" rx="14"/>
+    <rect x="74" y="534" width="574" height="154" rx="14"/>
+    <rect x="74" y="724" width="574" height="148" rx="14"/>
+  </g>
+  <g fill="#272c3b" stroke="#655342">
+    <rect x="702" y="60" width="274" height="96" rx="14"/>
+    <rect x="702" y="192" width="274" height="148" rx="14"/>
+    <rect x="702" y="376" width="274" height="122" rx="14"/>
+    <rect x="702" y="534" width="274" height="154" rx="14"/>
+    <rect x="702" y="724" width="274" height="148" rx="14"/>
+  </g>
+  <path class="flow" d="M361 157V187"/>
+  <path class="flow" d="M361 341V371"/>
+  <path class="flow" d="M361 499V529"/>
+  <path class="flow" d="M361 689V719"/>
+  <path class="flow" d="M74 648H44Q26 648 26 630V225Q26 207 44 207H73"/>
+  <text transform="translate(49 428) rotate(-90)" text-anchor="middle" style="fill:#82e8d9;font-size:17px">Last frame feeds the next transition</text>
+  <path class="control" d="M701 108H653"/>
+  <path class="control" d="M701 266H653"/>
+  <path class="control" d="M701 437H653"/>
+  <path class="control" d="M701 611H653"/>
+  <path class="control" d="M701 798H653"/>
+
+  <text class="stage" x="95" y="97">01   Storyboard planner</text>
+  <text x="95" y="131">Scene arrivals in seconds or bars <tspan class="output">→ 4-second shots</tspan></text>
+  <text class="pick" x="722" y="97">Write the story</text>
+  <text x="722" y="131">Scenes, timing, camera</text>
+
+  <text class="stage" x="95" y="228">02   Z-Image Base</text>
+  <text class="label" x="623" y="227" text-anchor="end">LOCAL GPU</text>
+  <text x="95" y="260">Qwen3 encodes the prompt. A VAE encodes</text>
+  <text x="95" y="286">the input image. Each still guides the next.</text>
+  <text class="output" x="95" y="318">→ 3–6 candidate images per search</text>
+  <text class="pick" x="722" y="228">Shape the look</text>
+  <text x="722" y="260">Starter and prompt</text>
+  <text x="722" y="286">Optional reference</text>
+  <text x="722" y="312">via RoPE on the first still</text>
+
+  <text class="stage" x="95" y="411">03   Keyframe selection</text>
+  <text class="label" x="623" y="410" text-anchor="end">LOCAL CPU</text>
+  <text x="95" y="444">CLIP scores each still against both scene prompts.</text>
+  <text x="95" y="476">Scene fit + detail <tspan class="output">→ proposed keyframes</tspan></text>
+  <text class="pick" x="722" y="411">Browser review</text>
+  <text x="722" y="444">Accept or change guides</text>
+  <text x="722" y="470">and the destination.</text>
+
+  <text class="stage" x="95" y="571">04   LTX-2.3</text>
+  <text class="label" x="623" y="570" text-anchor="end">MODAL OR LOCAL GPU</text>
+  <text x="95" y="604">Gemma 3 encodes motion and camera directions.</text>
+  <text x="95" y="631">LTX uses the start frame and any timed guides.</text>
+  <text x="95" y="663">2× upscale + refinement <tspan class="output">→ 4 seconds of video</tspan></text>
+  <text class="pick" x="722" y="571">Direct the action</text>
+  <text x="722" y="604">Describe what moves.</text>
+  <text x="722" y="631">Choose GPU, shot limit</text>
+  <text x="722" y="658">and seed variations.</text>
+
+  <text class="stage" x="95" y="760">05   Assembly and finishing</text>
+  <text class="label" x="623" y="759" text-anchor="end">LOCAL</text>
+  <text x="95" y="793">Motion analysis guides retiming and reframing.</text>
+  <text x="95" y="820">RIFE fills in frames where timing changes.</text>
+  <text x="95" y="851">FFmpeg encodes <tspan class="output">→ 1792 × 1008 MP4 at 24 fps</tspan></text>
+  <text class="pick" x="722" y="760">Fine-tune the cut</text>
+  <text x="722" y="793">Pin cues, protect pauses</text>
+  <text x="722" y="820">or smooth the return</text>
+  <text x="722" y="847">to the opening frame.</text>
+</svg>
