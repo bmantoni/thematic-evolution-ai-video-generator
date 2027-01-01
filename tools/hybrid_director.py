@@ -76,8 +76,10 @@ def direction(plan, shot):
     return ' '.join(x.rstrip().rstrip('.') + '.' for x in parts if x)
 
 
-def guide_limit(kind, shots, distances):
-    """Spend more guides on a large change. Keep a path across shot boundaries."""
+def guide_limit(kind, shots, distances, *, version=2):
+    """Prefer whole shots on long changes. Keep short bursts and legacy schedules."""
+    if version >= 3 and shots >= 3:
+        return shots
     budget = {'morph': 5, 'journey_inward': 4, 'journey_outward': 4, 'evolution': 3}[kind]
     # CLIP distances are a heuristic for spacing, never a motion guarantee.
     travel = sum(distances)

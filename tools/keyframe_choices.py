@@ -1,6 +1,6 @@
 """Persist suggestions separately from artist choices and apply them to the shot plan."""
 from tools.hybrid_discovery import collect, context, save_json
-from tools.hybrid_story import compile_story, signature
+from tools.hybrid_story import PRODUCTION_VERSION, compile_story, signature
 from tools.hybrid_storyboard import STRIDE, FPS
 from tools.reference_replay import digest, read
 
@@ -111,8 +111,9 @@ class Review:
 
     def save(self, selection, revision, stop=None):
         from tools.hybrid_production import resolve
-        state = read(self.record) if self.record.exists() else dict(version=2, guides={})
-        plan = resolve(compile_story(read(self.story), self.story.parent), state, self.record.parent)
+        state = read(self.record) if self.record.exists() else dict(version=PRODUCTION_VERSION, guides={})
+        plan = compile_story(read(self.story), self.story.parent, version=state['version'])
+        resolve(plan, state, self.record.parent)
         if self.section:
             from tools.hybrid_storyboard import SPAN
             state = self.section
@@ -157,7 +158,8 @@ class Review:
                 if shot['status'] == 'pending' and shot['start'] <= f <= shot['end']:
                     at = str(f-shot['start'])
                     if at not in shot['guides']:
-                        shot['guides'][at] = guide
+                        # Adjacent shots rebase their shared endpoint paths independently.
+                        shot['guides'][at] = guide.copy()
                         if not self.legacy and j and f > shot['start']:
                             shot['layout_change'] = max(shot.get('layout_change', 0.), round(delta, 4))
                     if shot['end'] == self.end and f == self.end:

@@ -1,8 +1,8 @@
 # Direct a hybrid film with an artist
 
-Use this guide when an artist has an idea, a starter or a rough cut. It captures what we learned making *Porcelain Passage*. The examples are observations from one production. Let new artwork challenge them.
+Use this guide when an artist has an idea, a starter or a rough cut. These examples come from production trials. Use them as starting points and let new artwork challenge them.
 
-[Draft a scene](#start-with-the-viewer) · [Direct a change](#give-the-change-a-physical-cause) · [Review stills](#choose-a-path-through-the-stills) · [Review motion](#watch-the-join-in-motion) · [Continue later](#leave-a-useful-handoff)
+[Draft a scene](#start-with-the-viewer) · [Direct a change](#give-the-change-a-physical-cause) · [Write motion from stills](#write-motion-from-the-selected-stills) · [Review stills](#choose-a-path-through-the-stills) · [Review motion](#watch-the-join-in-motion) · [Continue later](#leave-a-useful-handoff)
 
 **The artist** decides what feels right, what to preserve and what may be spent or shared. **The agent** translates that taste into an editable board, explains choices and revises it from actual images. **The engine** validates the plan, ranks stills, schedules guides, prepares model workflows and tracks work. Keep creative decisions readable by someone editing the board without an agent.
 
@@ -21,6 +21,12 @@ Write a short arc. For each arrival, name the **time**, **view**, **feature carr
 
 Treat these as storytelling choices. A scene does not need a separate event for every phase. The hybrid director can plan the density and strength of guides. Avoid hand-scheduling every frame by default.
 
+### Give the journey time
+
+Mark the musical arrival first. For a major change of space, try four four-second shots. At 120 BPM in 4/4 that journey spans eight bars. For gradual growth, try three shots. Allow another shot for an action the viewer should see before leaving the scene. Check the [resolved timing](../hybrid-cli.md#transition-timing) before asking the artist to choose images.
+
+In the cathedral study, the same path through four images worked better over sixteen seconds than eight. Giving the opening its own endpoint let the room emerge through the stems. Check how long the actual reveal takes on playback. A model can still rush the change and hold the result. If the song leaves little time, simplify the visual journey or ask which musical cue can move.
+
 ## Give the change a physical cause
 
 Describe the destination as a still someone could draw. Place the viewer, the near edges, the path through the middle and a distant landmark. Use a short optional `transformation` sentence to explain how visible features get there. Keep `camera` for viewpoint and `elaboration` for activity once the scene exists.
@@ -34,6 +40,21 @@ Describe the destination as a still someone could draw. Place the viewer, the ne
 | Elaboration | Keep the bridge intact as pulses travel down its veins and light the water. | Is something changing within the world even if the camera stops? |
 
 **A lesson from the cavern.** A highly detailed fractal can remain a flat pattern. Asking for more crystals did little to establish depth. A view through an opening, with near rock passing at the sides and a destination visible behind it, gave us a spatial route. When choosing a reference, look at its silhouette, volume and lighting as well as its texture. A reference can influence the result. A guide targets a particular image at a particular time.
+
+### Write motion from the selected stills
+
+After discovery, look at the **actual incoming frame, selected guides and arrival together**. What stays connected across those images? Trace it with your eye. Read the storyboard’s `transformation` aloud. If it asks for an action you cannot trace through the guides, revise that sentence before animating. Keep the destination in `prompt`.
+
+In a hanging garden trial, the guides showed a single canopy taking shape. Here are two ways we directed it, paraphrased.
+
+| Motion direction | What we saw |
+| --- | --- |
+| Each glowing bead opens into a flower. One by one, blooms open farther down the passage. | Flowers crossed the lens as if they had fallen into the shot. The guides gave us no clear way to follow individual beads into blooms. |
+| A ripple travels along the rim. Its folds open in place as petals, their ribs stretching into stems. The canopy sways above the open passage. | The bell unfolded into a connected canopy. The passage stayed clear in the final shot. A brief pause remained. |
+
+**For the next draft**, name the surface that carries the change, how it moves, and what should remain visible. If the shot needs separate moving objects, check that the guides actually establish them. For example, several distinct buds on visible stems would support a sequence of individual blooms.
+
+When the artist likes the stills, try changing just `transformation` first. In this trial we reused the opening, guides, timings and seeds. Watch for both attachment and pacing on playback. Fixing one does not guarantee the other.
 
 ### Worked exercise — a paper lantern becomes a harbor
 
@@ -87,6 +108,7 @@ Play a few seconds on both sides at normal speed before inspecting individual fr
 
 | Symptom | First intervention |
 | --- | --- |
+| An object seems to fall into view or float free | [Check the motion against the selected stills](#write-motion-from-the-selected-stills). Name what it grows from and what remains attached. |
 | An object fades in, or the background peels away | Describe how an existing edge grows into it. Look for an intermediate view with shared geometry. Check raw motion before smoothing. |
 | Several little jumps break up the change | Check whether the guides demand incompatible viewpoints. Clustering them during the main transformation worked better than even spacing in the wolf trial. Leave timing to the director first. |
 | The scene holds a frame and then jumps repeatedly | Inspect the [continuity pass](../hybrid-cli.md#smooth-transformations). Check fine edges afterward for softness or doubled detail. |

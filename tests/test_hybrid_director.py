@@ -92,7 +92,7 @@ class Director(unittest.TestCase):
         save_json(self.story, self.board)
         plan = self.cli('discover', '--guide', '0=start.png')
         state = read(self.record)
-        self.assertEqual(state['version'], 2)
+        self.assertEqual(state['version'], 3)
         ctx = context(plan, state, self.story, self.record)
         discover(ctx, self.record, Client(), 4, Encoder())
         plan = self.cli('review', '--select', '1,2,3,4')
@@ -106,6 +106,37 @@ class Director(unittest.TestCase):
         self.assertIn('Continue', b['direction'])
         self.assertNotIn('Reshape connected contours', rest[0]['direction'])
         self.assertEqual(plan, self.cli('plan'))
+
+    def test_guide_budget_preserves_fast_phrases_and_legacy_schedules(self):
+        distances = [.5] * 6
+        for kind in TRANSITIONS:
+            for shots in (1, 2):
+                self.assertEqual(director.guide_limit(kind, shots, distances, version=3),
+                                 director.guide_limit(kind, shots, distances, version=2))
+        self.assertEqual(director.guide_limit('morph', 4, distances, version=2), 5)
+        self.assertEqual(director.guide_limit('morph', 4, distances, version=3), 4)
+
+    def test_long_morph_uses_whole_shots_and_allows_extra_artist_guides(self):
+        self.target.pop('transition_seconds')
+        self.target.update(bar=9, transition='morph', prompt='A grove')
+        save_json(self.story, self.board)
+        plan = self.cli('discover', '--guide', '0=start.png')
+        ctx = context(plan, read(self.record), self.story, self.record)
+
+        class LaterArrival(Encoder):
+            def image(self, path):
+                x = int(path.stem) * .31
+                return np.array([np.cos(x), np.sin(x)])
+
+        discover(ctx, self.record, Client(), 6, LaterArrival())
+        automatic = self.cli('plan')
+        self.assertEqual(len(automatic['discovery']['automatic']), 4)
+        self.assertEqual(automatic['discovery']['automatic'][-1], 5)
+        self.assertTrue(all(s['guide_frames'] == [0, 96] for s in automatic['shots']))
+        chosen = self.cli('review', '--select', '1,2,3,4,5')
+        self.assertEqual(chosen['discovery']['selected'], [1,2,3,4,5])
+        self.assertEqual(self.cli('review', '--restore')['discovery']['selected'],
+                         automatic['discovery']['automatic'])
 
     def test_strength_preserves_endpoints_and_respects_guidance(self):
         plan = self.plan()

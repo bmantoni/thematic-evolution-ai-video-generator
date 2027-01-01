@@ -153,7 +153,7 @@ class Chapter(unittest.TestCase):
 
     def test_later_discovery_uses_actual_endpoint_and_reopens(self):
         from tests.test_hybrid_discovery import Encoder
-        self.board['scenes'][1].update(seconds=8,prompt='grove')
+        self.board['scenes'][1].update(seconds=8, transition_seconds=4, prompt='grove')
         save_json(self.story,self.board)
         with self.assertRaises(SystemExit):
             self.cli('--after',4,'--generate',cmd='discover')

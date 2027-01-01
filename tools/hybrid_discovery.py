@@ -115,7 +115,7 @@ def context(plan, state, story, record):
     directory = root/key
     return dict(key=key, directory=directory, source=source, start=start, size=size, motion=motion,
                 projected=projected, legacy=old_recipe,
-                target=target, previous=previous, style=plan['style'],
+                target=target, previous=previous, style=plan['style'], director=plan.get('director', 2),
                 reference=story.parent/ref['path'] if ref else None)
 
 

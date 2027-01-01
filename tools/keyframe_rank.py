@@ -42,7 +42,9 @@ def rank(ctx, paths, clip):
     from tools.hybrid_director import guide_limit
     from tools.hybrid_storyboard import SPAN
     shots = (goal['arrival'] - ctx['start']) // SPAN
-    count = min(dest, guide_limit(goal['transition'], shots, distance.diagonal(1)[:dest]))
+    count = min(dest, guide_limit(goal['transition'], shots, distance.diagonal(1)[:dest],
+                                  version=ctx.get('director', 2)))
+
     def cost(prefix):
         picks = [0, *prefix, dest]
         steps = np.diff(arc[picks])

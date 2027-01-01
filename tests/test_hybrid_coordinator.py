@@ -19,7 +19,7 @@ class Production(TestCase):
         chapter.Chapter.setUp(self)
         self.board.update(duration=16, scenes=[
             dict(seconds=0, prompt='Blue sky'),
-            dict(seconds=4, prompt='A grove', transition='evolution'),
+            dict(seconds=4, prompt='A grove', transition='evolution', elaboration='Leaves turn.'),
             dict(seconds=12, prompt='The heart of an amber flower', transition='journey_inward')])
         save_json(self.story, self.board)
         self.generated = self.enterContext(patch('tools.z_image.LocalComfy.generate'))
@@ -140,6 +140,24 @@ class Production(TestCase):
         self.assertIn('discover at the handoff', self.cli('--local','--through',4,cmd='produce'))
         self.produce('--through',4)
         self.assertEqual(len(self.fake.calls), 1)
+        self.assertEqual(self.generated.call_count, 3)
+
+    def test_shared_guides_after_an_opening_resolve_once_per_shot(self):
+        self.board['scenes'] = [self.board['scenes'][0],
+                                dict(seconds=16, transition_seconds=12, transition='evolution',
+                                     prompt='A grove')]
+        save_json(self.story, self.board)
+        self.produce('--through', 4, limit=1)
+        self.cli('--after', 4, '--generate', '--candidates', 3, cmd='discover')
+        plan = json.loads(self.cli('--json', cmd='plan'))
+        self.assertEqual(plan['discovery']['automatic'], [1, 2, 3])
+        for left, right in zip(plan['shots'][1:3], plan['shots'][2:]):
+            guide = left['guides']['96']
+            self.assertEqual(guide, right['guides']['0'])
+            self.assertTrue((self.folder/guide['path']).is_file())
+        self.assertIn('Up to 3 new', self.cli('--local', cmd='produce'))
+        self.produce(limit=3)
+        self.assertEqual(len(self.fake.calls), 4)
         self.assertEqual(self.generated.call_count, 3)
 
     def test_manual_destination_skips_discovery_and_respects_time_limit(self):
