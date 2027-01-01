@@ -38,6 +38,10 @@ If creative validation is required, leave the issue open until the user confirms
 - Never silently overwrite user data.
 - Keep large generated media and model weights out of source control.
 
+# Release preparation
+
+Follow the [featured production checklist](docs/release-example.md) for every release. Feature one artist-approved video at the top of the README. Ship its editable storyboard and required public images in the tested ZIP. Major versions normally introduce a new story and starter. Minor versions may extend the current production.
+
 # Shared state
 
 Maintain the README and docs/project-context.md as accurate descriptions of the current implementation.

@@ -108,7 +108,7 @@ New `scene` cues gently pull each frame toward the colors and brightness of the 
 | Scene at time zero | 0.58 | 0.16 |
 | Scene after time zero | 0.32 | 0.12 |
 
-To change one channel, set just that value on a cue. For example, add `"luminance_coherence": 0` to let a sunset darken freely while retaining palette correction. An explicit value, including zero, carries forward across scenes until you change it. Use `"color_reference": "current"` to follow the preceding frame's palette and brightness instead of the starter. [See the color controls](../README.md#palette-control-and-consolidation).
+To change one channel, set just that value on a cue. For example, add `"luminance_coherence": 0` to let a sunset darken freely while retaining palette correction. An explicit value, including zero, carries forward across scenes until you change it. Use `"color_reference": "current"` to follow the preceding frame's palette and brightness instead of the starter. [See the color controls](../LEGACY.md#palette-control-and-consolidation).
 
 Plain `prompt` timelines keep their existing settings. Adding only `elaboration_prompt` or enabling `scene_stabilization` leaves them intact. Use a fresh output directory to try the new defaults. Resuming an existing render preserves the original settings.
 

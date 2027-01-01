@@ -16,7 +16,7 @@ For a local render, the job already has a copy of its inputs.
 ./visualizer branch abc123def456 --view "$HOME/frame-picker"
 ```
 
-For a Modal render, [download the job](../README.md#reconnect-after-closing-the-terminal) first. Point `--bundle` to the original folder with the unchanged `board.json`, starter and references. If you rendered without a manifest the CLI reconstructs one in memory.
+For a Modal render, [download the job](../LEGACY.md#reconnect-after-closing-the-terminal) first. Point `--bundle` to the original folder with the unchanged `board.json`, starter and references. If you rendered without a manifest the CLI reconstructs one in memory.
 
 ```bash
 ./visualizer branch abc123def456 --bundle "$HOME/wolf" --view "$HOME/frame-picker"
@@ -34,7 +34,7 @@ In a 16-second video generated at 4 FPS, frame 39 appears at 9.75 seconds. You k
 
 - Omit `--seed` to preview keeping the same seeds. A different GPU can still change the result.
 - Replace `--local` with `--modal` for a rough L40S estimate including startup and the remaining sampling steps. Camera-only frames do not use FLUX. Storage, transfer and replay overhead can affect the final cost.
-- The preview checks the whole source sequence against the saved frame hashes and dimensions. If a file is missing, restore the original job or complete the download. Use [resume](../README.md#resume-an-interrupted-render) for unfinished work.
+- The preview checks the whole source sequence against the saved frame hashes and dimensions. If a file is missing, restore the original job or complete the download. Use [resume](../LEGACY.md#resume-an-interrupted-render) for unfinished work.
 - The viewer stores paths and links to the original PNGs. Keep the viewer private and leave the files in place.
 
 The viewer and `--check` are offline previews. They never submit work, upload files or create a new take.
@@ -77,7 +77,7 @@ When ready, replace `--check` with `--render`. The new job saves the revised sto
 
 ## Render the new ending locally
 
-Start [ComfyUI](../README.md#running-locally) and check your [RIFE setup](linux.md#finish-video-on-the-gpu) if the storyboard uses interpolation. For a Modal scene render that used CPU CLIP, [install the same scene model locally](storyboards.md#check-whether-the-destination-arrived).
+Start [ComfyUI](../LEGACY.md#running-locally) and check your [RIFE setup](linux.md#finish-video-on-the-gpu) if the storyboard uses interpolation. For a Modal scene render that used CPU CLIP, [install the same scene model locally](storyboards.md#check-whether-the-destination-arrived).
 
 Once you like the cut, keep the same job and bundle arguments as your preview. Use `--local --render` to generate the new ending immediately. For a downloaded Modal job, run this in Bash with your job ID and original bundle folder.
 

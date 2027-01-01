@@ -1,5 +1,15 @@
 # Development journal
 
+## Milestone 26.1 | Decide on stills before paying for motion (#157)
+
+The 76-second transfer film used five local LTX shots and fourteen Modal shots. Local animation worked, but a later attempt coincided with driver errors and a Windows restart. The artist can make most of the important decisions on stills. In the last journey, changing the destination from candidate 4 to 6 was a meaningful creative choice before animation. Local Z-Image discovery and CPU ranking let the artist make that decision without spending on a cloud shot.
+
+For v2, recommend local discovery and optional review, Modal LTX animation and local finishing. Later searches depend on the actual endpoint of an earlier shot. Budget and review in stages. A plain production preview estimates Modal compute offline. Execution still requires an explicit provider, execution flag and positive per-command shot limit.
+
+The [public Porcelain Passage board](../samples/porcelain-passage.json) uses the existing wolf portrait and describes the porcelain relief in words. We checked the original 30 shot boundaries, behaviors and scene assignments against the private board. Explicit transition lengths retain its timing under the newer defaults. The original reference, artist decisions and fixed return frame stay private. The [release checklist](release-example.md) pairs future demos with their editable inputs.
+
+A clean source ZIP previewed the full 30 shots and the opening alone without a provider request. In a separate offline rehearsal, simulated stills and animation exercised the first three shots. The coordinator reused the four-second opening and paused for review at 8 and 12 seconds. These checks cover the workflow. The public adaptation has yet to be rendered with live models.
+
 ## Milestone 24.7.5 | What a clean hybrid installation needs (#146)
 
 An import-only check with the old deployment disabled exposed a dependency in the LTX cost preview. The preview got its rates and worker configuration through the recursive renderer. The two workers happened to request the same resources. We separated the cost calculation so each renderer supplies its own profile. Changing the legacy deployment can no longer silently change an LTX estimate.

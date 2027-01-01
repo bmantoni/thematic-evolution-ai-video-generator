@@ -15,8 +15,8 @@ from tools.shot_backend import RESOURCES, TIMEOUT
 
 def options(parser):
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--local', action='store_true', help='Preview a local ComfyUI chapter')
-    mode.add_argument('--modal', action='store_true', help='Preview an L40S chapter')
+    mode.add_argument('--local', action='store_true', help='Use local ComfyUI for animation (advanced)')
+    mode.add_argument('--modal', action='store_true', help='Use Modal LTX for animation. Discovery stays local')
     mode.add_argument('--resume', action='store_true', help='Reconnect and retrieve only, never submit')
     mode.add_argument('--assemble', action='store_true', help='Assemble verified takes offline')
     parser.add_argument('--execute', action='store_true', help='Permit new jobs on the chosen provider')
@@ -145,7 +145,8 @@ def run(plan, state, story, record, args, *, coordinate=False):
         else:
             rows = (coordinator.preview(first, end, seeds) if coordinator else
                     preview(plan, state, record, first, end, seeds))
-            count = display(rows, provider, offset)
+            # Default only the estimate. Submissions always require a named provider.
+            count = display(rows, provider or 'modal', offset)
         if not active:
             if any(r['action'] == 'blocked' for r in rows):
                 print('Resolve missing guides or shorten with --through before starting.')

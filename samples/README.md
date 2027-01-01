@@ -1,6 +1,16 @@
 # Storyboards by release
 
-Open **one** JSON file to see a complete storyboard. The versions show when each style or capability appeared. Use the current renderer to try them. The `storyboard_version` field describes the file format, so several releases use the same value.
+## Porcelain Passage · v2 preview
+
+[Open the storyboard](porcelain-passage.json) · [Wolf starter](starters/wolf1.png) · [Run it from the README](../README.md#try-porcelain-passage)
+
+The two-minute example uses 30 four-second shots. Follow the first morph at 0–4 seconds, the forest growing from the river at 44–52 seconds and the final return through the eye at 112–120 seconds. The prompt describes the porcelain relief so the wolf is the only required image. The original production used additional guides and pinned its last image. Your render will vary.
+
+To change the action while keeping the same proposed images, edit a `transformation` sentence. Change the arrival `prompt` to search for a different destination. Specifying `transition_seconds` preserves the original rhythm. For a new story, leave the value out to allow longer transformations.
+
+## Earlier releases · v1
+
+Open **one** JSON file to see a complete storyboard. The versions show when each style or capability appeared. Use the [v1 renderer](../LEGACY.md) to try them. The `storyboard_version` field describes the file format, so several releases use the same value.
 
 | Release | Storyboard | What to look for |
 | --- | --- | --- |
@@ -58,7 +68,7 @@ With [RIFE configured](../docs/linux.md), use the same terminal and choose one t
 ./visualizer render --modal --bundle "$bundle" --check
 ```
 
-To start, follow the [render guide](../README.md#3-preview-and-render). The wolf needs Redux weights for the spiral. [Local CPU CLIP](../docs/storyboards.md#check-whether-the-destination-arrived) is optional. The v1.4 Modal engine includes it. The last cue uses seed `204039` from the alternate ending. A fresh render starts from the wolf and can develop differently.
+To start, follow the [render guide](../LEGACY.md#3-preview-and-render). The wolf needs Redux weights for the spiral. [Local CPU CLIP](../docs/storyboards.md#check-whether-the-destination-arrived) is optional. The v1.4 Modal engine includes it. The last cue uses seed `204039` from the alternate ending. A fresh render starts from the wolf and can develop differently.
 
 ## Explore earlier formats
 
@@ -70,4 +80,4 @@ python chain_flux.py --storyboard samples/storyboard_unified_134bpm.json --modul
 python chain_flux.py --storyboard samples/storyboard_miles_from_mars.json --modulate --dry-run
 ```
 
-See [the local rendering instructions](../README.md#render-a-unified-storyboard-locally) for generation. [More examples](../docs/examples/) illustrate camera easing, musical timing and post-processing.
+See [the local rendering instructions](../LEGACY.md#render-a-unified-storyboard-locally) for generation. [More examples](../docs/examples/) illustrate camera easing, musical timing and post-processing.

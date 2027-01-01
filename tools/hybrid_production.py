@@ -183,6 +183,8 @@ def main(command):
         from tools.hybrid_run import options
         options(parser)
         if command == 'produce':
+            parser.epilog = ('Preview Modal animation costs offline by default. Discover stills locally. '
+                             'Use --modal --review --execute --max-new-shots N for bounded production.')
             parser.add_argument('--review', action='store_true',
                                 help='Pause for a saved selection before animating each new transition')
             parser.add_argument('--candidates', type=int, choices=range(3, 7), default=6,

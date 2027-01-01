@@ -1,6 +1,6 @@
 # Running on cloud GPUs with Modal
 
-[Back to the README](../README.md) · [Local rendering](../README.md#running-locally) · [Storyboard settings](../README.md#storyboard-basics)
+[Back to the README](../README.md) · [Local rendering](../LEGACY.md#running-locally) · [Storyboard settings](../LEGACY.md#storyboard-basics)
 
 Using Ubuntu or WSL 2? Follow the [Linux guide](linux.md#use-modal-from-ubuntu) for native validation, RIFE paths and Linux sign-in. The commands below use Windows PowerShell.
 
@@ -10,7 +10,7 @@ Start here if you have access to the project's `visualizer-dev` workspace. Open 
 
 ### 1. Set up your laptop
 
-Follow [Check your storyboard and images](rendering.md) first. Keep Docker Desktop running. You also need Python 3.12, FFmpeg and FFprobe on your PATH. For smooth motion with interpolation enabled, [install RIFE with its rife-v4 model](../README.md#running-locally).
+Follow [Check your storyboard and images](rendering.md) first. Keep Docker Desktop running. You also need Python 3.12, FFmpeg and FFprobe on your PATH. For smooth motion with interpolation enabled, [install RIFE with its rife-v4 model](../LEGACY.md#running-locally).
 
 Open PowerShell in the repository folder. Run these commands once to install the client outside your project and media folders.
 
@@ -78,7 +78,7 @@ The CLI reads folders directly under your configured output root. New renders al
 
 Pass the folder directly to `status`, `watch` or `download` if you moved a job or switched between Windows and WSL. Keep the entire folder together, especially `request.json`, `sandbox.txt` and any `effects.json`. Use a current Modal login in the original workspace for remote checks and downloads.
 
-[Watch a running job](../README.md#reconnect-after-closing-the-terminal) to see changes to the number of visible source frames. The client checks every ten seconds. Saved files can lag behind generation. A matching completion report makes a job ready for download. If the network drops, run the same command again. If no worker ID or report is available, inspect the workspace before deciding whether to retry. Local ComfyUI generation runs in your terminal and cannot be reattached this way.
+[Watch a running job](../LEGACY.md#reconnect-after-closing-the-terminal) to see changes to the number of visible source frames. The client checks every ten seconds. Saved files can lag behind generation. A matching completion report makes a job ready for download. If the network drops, run the same command again. If no worker ID or report is available, inspect the workspace before deciding whether to retry. Local ComfyUI generation runs in your terminal and cannot be reattached this way.
 
 ### Retrieve a completed job
 
@@ -90,7 +90,7 @@ If the download or local processing failed, keep the original output folder and 
 
 ### Continue an interrupted render
 
-Use [`visualizer resume`](../README.md#resume-an-interrupted-render) if the original worker stopped. A lost connection alone does not mean the worker stopped. If Modal cannot confirm its state, the CLI leaves the job alone.
+Use [`visualizer resume`](../LEGACY.md#resume-an-interrupted-render) if the original worker stopped. A lost connection alone does not mean the worker stopped. If Modal cannot confirm its state, the CLI leaves the job alone.
 
 For a partial render, the CLI reads the saved checkpoint and inputs from private storage before asking to start a worker. These checks can transfer data. The saved frames must form an uninterrupted sequence from frame zero with matching checksums. The original runner, engine, model versions and inputs must still be available. Keep the original checkout even if a newer engine becomes the default.
 
