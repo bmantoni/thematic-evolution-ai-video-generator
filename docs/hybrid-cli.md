@@ -1,6 +1,6 @@
 # Plan and render a hybrid film
 
-Start with one storyboard and [produce a complete film](#produce-a-complete-storyboard). To work one chapter at a time, [preview cost and render a chapter](#render-and-resume-a-chapter) or [replay a saved production](#bind-and-replay-a-241-production). The city trial ran on Modal and recovered the last shot after a login expired. Local LTX generation through this CLI is still experimental.
+Start with one storyboard and [produce a complete film](#produce-a-complete-storyboard). To work one chapter at a time, [preview cost and render a chapter](#render-and-resume-a-chapter) or [replay a saved production](#bind-and-replay-a-241-production). For the [two-minute wolf example](../README.md#try-porcelain-passage), discover and review on your computer, animate with LTX on Modal and finish locally.
 
 For creative decisions, see [Direct a hybrid film with an artist](authoring/creative-principles.md).
 
@@ -8,16 +8,16 @@ For creative decisions, see [Direct a hybrid film with an artist](authoring/crea
 
 ## Choose your setup
 
-Start in Bash at the root of a source checkout. [Install the Linux or WSL tools](linux.md#install-once) and activate that environment. Planning works before you install models. Use a short project path outside the checkout for your own board and images. Nested discovery paths can exceed the Windows path limit.
+Start in Bash at the root of a source checkout. The current `visualizer setup` preferences apply to v1 bundles. Follow the steps here for a hybrid storyboard. [Install the Linux or WSL tools](linux.md#install-once) and activate that environment. Planning works before you install models. Use a short project path outside the checkout for your own board and images. Nested discovery paths can exceed the Windows path limit.
 
 | Goal | What to have ready |
 | --- | --- |
 | Plan and preview | Python with the Linux requirements. The example below uses the bundled wolf starter. |
 | Discover and rank new stills | Local ComfyUI with the [three Z-Image files](hybrid-readiness.md#model-and-software-review), plus CPU CLIP in the ranking environment. Only boards with a reference need the extra conditioning nodes. |
-| Animate | Choose [local LTX or a provisioned Modal workspace](#start-only-the-shots-you-chose). Modal runs animation only. The released FLUX deployment does not provision this experimental workflow. |
+| Animate | Use [Modal LTX](#start-only-the-shots-you-chose) with an existing hybrid workspace. You can skip installing LTX on your own GPU. The v1 workflows provision a different engine. |
 | Assemble and finish | FFmpeg and FFprobe. For interpolated edits, use the [RIFE 4.6 executable for your OS](#finish-a-whole-film-automatically). |
 
-For discovery, run these once in the activated Python environment that will **rank** images. The second command downloads and verifies the CPU matcher.
+For discovery, place each of the three linked files under the indicated ComfyUI `models/` subfolder and restart ComfyUI. Use its default address `127.0.0.1:8188`. The wolf example needs no optional reference nodes. Run these commands once in the activated Python environment that will **rank** images. The second command downloads and verifies the CPU matcher.
 
 ```bash
 python -m pip install -r requirements-scenes.txt
@@ -38,7 +38,7 @@ Run from the checkout with Python 3.11+ and Pillow installed. No models, tokens 
 ./visualizer review docs/examples/hybrid.json
 ```
 
-The sample has no cached production, so pending shots are expected. Use `--json` with any of these commands for the machine-readable plan. To use the existing renderer, keep using `./visualizer render --bundle ...`.
+This short sample starts with an elaboration. To try a transformation from the first frame, use [Porcelain Passage](../README.md#try-porcelain-passage). The sample has no cached production, so pending shots are expected. Use `--json` with any of these commands for the machine-readable plan. To use the existing renderer, keep using `./visualizer render --bundle ...`.
 
 ## Write the story
 
@@ -54,21 +54,15 @@ Start with [the editable example](examples/hybrid.json). Keep image paths relati
 
 Use `produce` when you want the engine to work through every scene in order. Keep one editable storyboard in your project folder. The engine waits for the actual end of a shot before looking for the next scene. At a transition it can discover stills, reuse saved choices or follow a pinned destination. Elaboration shots animate the current scene directly.
 
-Run the examples in Bash from the checkout with your [Linux environment](linux.md#install-once) active. Replace `story.json` with the path to your board. Start with this free preview. It reads local files and shows a conservative estimate for animating the remaining shots on Modal.
+Run the examples in Bash from the checkout with your [Linux environment](linux.md#install-once) active. Replace `story.json` with the path to your board. Start with this free preview. The default estimate assumes LTX on Modal. Execution always needs an explicit provider and shot limit. It reads local files and shows a conservative estimate for animating the remaining shots on Modal.
 
 ```bash
-./visualizer produce story.json --modal
+./visualizer produce story.json
 ```
 
 For execution you need [local discovery and ranking](#find-and-review-the-next-destination) and the [animation provider](#start-only-the-shots-you-chose) you chose. Discovery always runs locally, including when you choose Modal for animation. Run the coordinator where it can reach both ComfyUI and CPU CLIP. For a split setup use the separate collection and ranking commands below.
 
 ### Choose automatic or directed production
-
-**Automatic.** This example allows up to three new four-second animations on local ComfyUI. Use a new output directory. The command writes `cut/film.mp4` once the requested duration is complete.
-
-```bash
-./visualizer produce story.json --local --execute --max-new-shots 3 --output cut
-```
 
 **Directed.** Add `--review` to pause before animating an unreviewed transition. The command below can spend money on Modal. It may animate earlier shots before the first pause. Use `--local` instead to keep animation local.
 
@@ -77,6 +71,12 @@ For execution you need [local discovery and ranking](#find-and-review-the-next-d
 ```
 
 At a pause, use one of the two commands printed by the engine. For example, if the transition starts at eight seconds, run `./visualizer review story.json --after 8 --browser`, save your choices and close the server with Ctrl+C. To accept the suggestion directly, run `./visualizer review story.json --after 8 --select auto`. An [intermediate stop](#visit-a-promising-image-along-the-way) adds a fresh search after the stop has had time to develop. The original arrival time stays fixed.
+
+**Automatic.** This example allows up to three new four-second animations on Modal. Each new shot can incur charges. Use a new output directory. The command writes `cut/film.mp4` once the requested duration is complete.
+
+```bash
+./visualizer produce story.json --modal --execute --max-new-shots 3 --output cut
+```
 
 ### Continue or revise
 
@@ -98,11 +98,11 @@ Repeat `--guide` for additional choices in the same command. The CLI creates `st
 
 ## Find and review the next destination
 
-Start with a transition at the end of the cached opening, or a storyboard whose first transformation starts at zero. The incoming scene's time is its arrival. For example, the forest begins to emerge at 32 seconds, arrives at 44 and has four seconds left to move before the next change. Describe what the camera will **see at arrival** in the prompt. A short, concrete description of the new subject helps distinguish it from the opening.
+Start with a transition at the end of the cached opening, or a storyboard whose first transformation starts at zero. The incoming scene's time is its arrival. In *Porcelain Passage*, crystal branches grow from the riverbanks at 32 seconds, the new landscape arrives at 40, and the camera drifts for four seconds before the forest transition. Describe what the camera will **see at arrival** in the prompt. A short, concrete description of the new subject helps distinguish it from the opening.
 
-For new stills, run local ComfyUI with Z-Image Base (`z_image_bf16.safetensors`), the Qwen text encoder (`qwen_3_4b.safetensors`) and `ae.safetensors`. Use the [CPU scene matcher environment](storyboards.md#check-whether-the-destination-arrived) for ranking. A scene with a reference also needs the RFInversion and UntwistingRoPE nodes. Discovery applies the reference once, then lets subsequent steps evolve freely.
+For new stills, run local ComfyUI with Z-Image Base (`z_image_bf16.safetensors`), the Qwen text encoder (`qwen_3_4b.safetensors`) and `ae.safetensors`. Use the [CPU scene matcher](#choose-your-setup) for ranking. A scene with a reference also needs the RFInversion and UntwistingRoPE nodes. Discovery applies the reference once, then lets subsequent steps evolve freely.
 
-Run these commands from the checkout. Replace `journey.json` with your file. The first command generates up to six local stills, feeding each into the next. To try this with the sample instead, copy the sample JSON beside the original and add `"transition_seconds": 8` to the second scene so the transition starts at zero. The starter must match the storyboard resolution. The second opens a local review page. If a browser doesn't open, follow the printed address. Leave that terminal running during review.
+Run these commands from the checkout. Replace `journey.json` with your file. The first command generates up to six local stills, feeding each into the next. Use a copy of [Porcelain Passage](../README.md#try-porcelain-passage) for a transition starting at zero. The starter must match the storyboard resolution. The second opens a local review page. If a browser doesn't open, follow the printed address. Leave that terminal running during review.
 
 ```bash
 ./visualizer discover journey.json --generate
@@ -110,14 +110,14 @@ Run these commands from the checkout. Replace `journey.json` with your file. The
 ```
 
 - Add `--port 8189` if ComfyUI uses a different local port. Set `--candidates` from 3 to 6. Add `--browser` directly to discovery to open the result when ready.
-- With ComfyUI on Windows and CLIP in WSL, run `discover journey.json --collect` using Windows Python and the checkout's `visualizer` script. Then run `./visualizer discover journey.json --rank` in WSL on the same files, with the same candidate count. Keep the entire discovery folder together, including the camera projection saved during collection. Ranking uses those exact pixels across platforms. Neither step requires a network service outside your computer.
+- With ComfyUI on Windows and CLIP in WSL, run `discover journey.json --collect` using Windows Python and the checkout's `visualizer` script. Then run `./visualizer discover journey.json --rank` in WSL on the same files, with the same candidate count. Keep the entire discovery folder together, including the camera projection saved during collection. For later scenes, stop production with `--through` at the transition start. Add `--after` with that same time to both collection and ranking before continuing production. Ranking uses those exact pixels across platforms. Neither step requires a network service outside your computer.
 - With an attached opening, the timeline shows both the time in the complete film and the time in this chapter. Use chapter time for CLI options such as `--through`.
-- Use the arrow keys or thumbnails to scrub. Choose a comparison image and drag the divider. Add or remove guides, or set an earlier destination. **Preview order** steps through stills. **Save choices locally** updates the plan. **Restore automatic picks** immediately clears the saved override. Close the server with Ctrl+C.
+- Use the arrow keys or thumbnails to scrub. Choose a comparison image and drag the divider. Add or remove guides, or set an earlier destination. **Preview order** steps through stills. **Save choices locally** updates the plan. **Restore automatic picks** clears the saved override. To approve those picks for directed production, save them again. Close the server with Ctrl+C.
 - Without a browser, run `./visualizer review journey.json`. For example, `./visualizer review journey.json --select 2,4,5` saves 2 and 4 as guides and 5 as the destination. Use increasing candidate numbers. Zero is the fixed source. Run `./visualizer review journey.json --restore` to return to the automatic suggestion.
 
 The matcher checks whether a candidate fits the incoming subject better than the old one and improves on the source. It also considers detail, exposure and how broadly structure fills the picture. Scores compare candidates within this run. If none pass the two subject checks, the tool flags its best suggestion for review. The director adapts guide count and spacing to the shot. A boundary frame is shared between adjacent shots.
 
-Stills, generation records, the automatic proposal and any saved choices stay beside the production record in `NAME.production.discovery/`. Reopening an existing proposal uses no models. Changing the source, cue or images can invalidate a proposal. The coordinator keeps earlier proposals when you edit a scene. To compare two independent sets of choices for identical prompts, use a separate production record. The `plan` and `render` commands read the saved choices. Discovery and review never start animation or submit paid work. Even with `produce --modal`, missing Z-Image stills are generated in local ComfyUI and ranked locally. Only the LTX shots run on Modal. See the [cloud discovery proposal](hybrid-engine.md#proposed-modal-discovery) for the planned GPU-free client workflow.
+Stills, generation records, the automatic proposal and any saved choices stay beside the production record in `NAME.production.discovery/`. Reopening an existing proposal uses no models. Changing the source, cue or images can invalidate a proposal. The coordinator keeps earlier proposals when you edit a scene. To compare two independent sets of choices for identical prompts, use a separate production record. The `plan` and `render` commands read the saved choices. Discovery and review never start animation or submit paid work. Even with `produce --modal`, missing Z-Image stills are generated in local ComfyUI and ranked locally. Only the LTX shots run on Modal. See the [cloud discovery proposal](hybrid-engine.md#proposed-modal-discovery) for a possible future workflow without a local GPU.
 
 ## Transition timing
 
@@ -209,16 +209,26 @@ Modal estimates use 135 seconds per shot as a planning assumption. The CLI also 
 
 ### Start only the shots you chose
 
-For **local generation**, run ComfyUI on this host with the [three LTX weights](../tools/ltx/models.json) in the corresponding model directories. The research workflows use ComfyUI 0.46.0. Run the following after previewing locally. Use `--port` if the server uses a port other than 8188.
+For the recommended Modal path you need a workspace already provisioned for hybrid animation. If you only have a v1 deployment, you can review stills locally or use the advanced local option below. [Provisioning support is in development](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
+
+In the activated Linux environment, install the client once. Sign in when needed, then set the image ID for this terminal. Replace the value with the ID from your tested hybrid image.
 
 ```bash
-./visualizer render story.json --local --through 8 --execute --max-new-shots 2
+python -m pip install modal==1.7.0
+modal token new --expires-in 12h
+export VISUALIZER_LTX_IMAGE="im-YOUR-IMAGE-ID"
 ```
 
-For **paid Modal generation**, use the configured research workspace. It needs the Modal Python client and login, the existing `visualizer-custom` app, verified LTX model volume and tested ComfyUI image. Set `VISUALIZER_LTX_IMAGE` to that image's `im-…` ID in your shell. The default environment is `visualizer-dev`. Use `MODAL_ENVIRONMENT` to select another provisioned environment. This command uploads the needed images and workflow privately and runs at most two sequential L40S jobs.
+For **paid Modal generation**, the workspace needs the `visualizer-custom` app, verified LTX model volume and tested ComfyUI image. The default environment is `visualizer-dev`. Use `MODAL_ENVIRONMENT` to select another provisioned environment. This command uploads the needed images and workflow privately and runs at most two sequential L40S jobs.
 
 ```bash
 ./visualizer render story.json --modal --through 8 --execute --max-new-shots 2
+```
+
+For **optional local LTX animation**, run ComfyUI on this host with the [three LTX weights](../tools/ltx/models.json) in the corresponding model directories. The research workflows use ComfyUI 0.46.0. Run the following after previewing locally. Use `--port` if the server uses a port other than 8188.
+
+```bash
+./visualizer render story.json --local --through 8 --execute --max-new-shots 2
 ```
 
 If the maximum possible new work exceeds your allowance, the command stops before submitting anything. Each take saves its inputs, job record and verified frames locally. The previous shot’s last frame starts the next one. When a transition begins at eight seconds, you can generate and review the next set of stills from that exact point.

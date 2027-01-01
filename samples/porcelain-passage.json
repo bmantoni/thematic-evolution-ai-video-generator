@@ -1,0 +1,115 @@
+{
+  "name": "Porcelain Passage",
+  "duration": 120,
+  "starter": "starters/wolf1.png",
+  "resolution": [
+    1792,
+    1008
+  ],
+  "style": "Surreal cinematic realism, intricate luminous mineral textures and tactile depth.",
+  "scenes": [
+    {
+      "seconds": 0,
+      "prompt": "A midnight wolf in three-quarter profile. Amber eyes, luminous teal fur and a quiet blink.",
+      "elaboration": "Blink gently. Keep the near eye steady as the fur begins to curl."
+    },
+    {
+      "seconds": 4,
+      "prompt": "A sculpted blue porcelain fractal mapped onto the curves of the wolf's face. Dense glazed spirals follow the brow and muzzle, with tiny beads of light deep between the ridges.",
+      "transition": "morph",
+      "elaboration": "Unfurl the glazed curls into petals with luminous amber tips.",
+      "transition_seconds": 4
+    },
+    {
+      "seconds": 12,
+      "prompt": "Inside the fluted bloom, the glazed mineral ridges form the mouth of a vast geode.",
+      "transition": "journey_inward",
+      "camera": "Glide into the glowing heart of the flower.",
+      "transition_seconds": 4
+    },
+    {
+      "seconds": 16,
+      "prompt": "From inside a monumental cobalt cavern, a pink river winds through a single enormous arch toward two amber suns and misty violet mountains.",
+      "transition": "journey_inward",
+      "camera": "Follow the light into the geode, close to the river.",
+      "elaboration": "Follow ripples through the arch. Drift toward the right bank as wet ledges pass.",
+      "transition_seconds": 4
+    },
+    {
+      "seconds": 28,
+      "prompt": "Open air beyond the arch. The pink river winds between quartz spires into the twin-sun valley.",
+      "transition": "journey_outward",
+      "camera": "Fly into open air and ease to a drift.",
+      "elaboration": "Light pours across the peaks and ripples carry it downriver.",
+      "transition_seconds": 4
+    },
+    {
+      "seconds": 40,
+      "transition": "evolution",
+      "transition_seconds": 8,
+      "prompt": "A pink river winds between pale quartz spires and delicate mineral branches beneath two amber suns.",
+      "camera": "Glide just above the bend in the pink river as quartz grows from both banks.",
+      "elaboration": "A veil of fine crystals drifts across the river. Keep traveling toward the trees."
+    },
+    {
+      "seconds": 52,
+      "transition": "evolution",
+      "transition_seconds": 8,
+      "prompt": "Inside a dense living forest of towering translucent crystal trees. Massive ridged glass tree trunks rise close on both sides of the viewer. Branches fork overhead into a lush canopy of thousands of luminous translucent leaves. Crystal roots grip the banks of a winding pink river. Twin amber suns shine through the foliage.",
+      "camera": "Cross the near bank and drift between the trunks.",
+      "elaboration": "Veins of light rise into glassy branches. Thin leaves catch the twin suns."
+    },
+    {
+      "seconds": 64,
+      "transition": "morph",
+      "transition_seconds": 8,
+      "prompt": "A vast inhabited organic city straddles the winding pink river. Tall pearly trunks have become sculpted living towers with spiraling tiers of shell balconies and thousands of tiny amber windows. Slender arched footbridges woven from branches span the river at several heights. Through the nearest arch, luminous districts recede into violet haze.",
+      "camera": "Glide gently forward just above the river, looking between the towers toward the sunlit bend.",
+      "elaboration": "Tiny lights travel across the bridges. A pulse of gold climbs a translucent vein toward a glowing seed pod on the near bank.",
+      "transformation": "Roots on opposite banks reach over the water and braid into a footbridge as the trunks spiral outward into inhabited terraces, each amber window opening in the bark."
+    },
+    {
+      "seconds": 72,
+      "transition": "journey_inward",
+      "transition_seconds": 8,
+      "prompt": "Inside a vast translucent bioluminescent organism. The camera is submerged inside its living heart chamber. Pearly ribbed membranes arch overhead and curl around the sides into the near foreground. Branching amber capillaries feed clusters of translucent jewel-like cells with tiny glowing nuclei. A river of luminous rose fluid curves into a deep teal opening, with layers of delicate branching tissue visible far beyond.",
+      "camera": "Glide steadily forward just above the current, passing under the arch and between the ribs. Nearby translucent edges pass close to the lens as the luminous opening draws nearer.",
+      "transformation": "The nearest bridge grows into a rib over the flowing river. As we pass beneath it, its woven strands branch into pulsing vessels and its amber lights become luminous cells within the walls.",
+      "elaboration": "A slow wave of amber light travels along the capillaries. Suspended opalescent cells drift past at different depths, revealing intricate golden filaments inside their clear membranes."
+    },
+    {
+      "seconds": 88,
+      "transition": "morph",
+      "transition_seconds": 8,
+      "prompt": "A vast spiral galaxy seen from within its outer arm, tilted diagonally in deep space. A luminous amber core shines through a gulf of teal nebula. Sweeping curved arms of densely clustered ivory stars wrap around the core at different depths. Huge sculpted ridges of rose and charcoal interstellar dust curl across the near lower edge and reach out of frame. Branching blue gas filaments studded with tiny newborn stars recede into the starfield.",
+      "camera": "Glide steadily forward along the curve toward the amber core. The closest dust passes the lens while the far stars hold their positions.",
+      "transformation": "Follow the curve of each ivory rib as its beads kindle into a continuous arm of stars, the branching teal vessels spread into luminous nebular filaments and the rose current curls up into a foreground lane of cosmic dust.",
+      "elaboration": "Threads of warm light travel along the filaments into small knots of forming stars. Ragged veils of dust part slowly to reveal deeper layers of stars around the core."
+    },
+    {
+      "seconds": 104,
+      "transition": "journey_outward",
+      "transition_seconds": 8,
+      "prompt": "A vast alien planetary landscape seen from high above a turquoise glacial sea winding between sculpted mineral mountain ranges. Jagged pearlescent ridges frame the lower corners. A small amber sun just right of center hangs over the curved horizon, reflected in the water. Blue nebula filaments arc across the starry sky.",
+      "camera": "Ease into a smooth rising pullback, keeping the amber light in view as the closest ridges enter from below and sweep outward.",
+      "transformation": "The glowing galactic core becomes a distant sun above the emerging horizon as the blue arc continues into a ribbon of reflected light across the sea.",
+      "elaboration": "Rose mist spills over successive mountain passes as ripples carry glints of amber across the winding sea and nearby mineral spires pass slowly beneath us."
+    },
+    {
+      "seconds": 116,
+      "transition": "morph",
+      "transition_seconds": 4,
+      "prompt": "Extreme macro of a single luminous wolf eye nestled in dark teal fur. A round black pupil, an intricate turquoise iris with an amber upper rim. A tiny golden sunset over mountain ridges and sea reflected in the curved glossy cornea. Black almond-shaped eyelids framed by individual blue hairs.",
+      "camera": "Draw back smoothly from the reflected sunlight to reveal the whole near eye, just left of center, looking slightly to the right.",
+      "transformation": "The sea curves into a glossy cornea, the ridges taper into radial iris fibers and the reflection of the sun shrinks into a pinpoint catchlight as the dark eyelids and surrounding fur come into view."
+    },
+    {
+      "seconds": 120,
+      "transition": "journey_outward",
+      "transition_seconds": 4,
+      "prompt": "A midnight wolf in three-quarter profile facing right, luminous blue and teal fur, turquoise and amber eyes open and alert, soft rose lights in a misty blue background.",
+      "camera": "Travel backward in a fluid arc from the near eye, slowing into a still three-quarter portrait, the nose pointing right.",
+      "transformation": "Keep the near eye steady as the brow, second eye, ears and long muzzle enter the widening view. Fine hairs stir gently and the wolf holds its gaze with both eyes open."
+    }
+  ]
+}

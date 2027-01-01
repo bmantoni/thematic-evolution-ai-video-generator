@@ -2,6 +2,8 @@
 
 ## Package an application release
 
+Apply the [featured production checklist](../../docs/release-example.md) before publishing. The commands below describe the v1 release registry.
+
 Keep the promoted default separate from version names. Append the tag and tested release digest to `engine-versions.json`, update `RELEASE-NOTES.md` and commit the reviewed client changes. Preserve older mappings. The application commit can include client changes after deployment. The engine files must still match the registered image.
 
 Run the following from the checkout root with Python 3.12, requirements.txt dependencies, FFmpeg, Git and Internet access. Replace the version and choose a new output path.

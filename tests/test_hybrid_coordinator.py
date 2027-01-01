@@ -34,6 +34,8 @@ class Production(TestCase):
         preview = self.cli('--modal', cmd='produce')
         self.assertIn('Up to 4 new', preview)
         self.assertIn('L40S', preview)
+        self.assertEqual(self.cli(cmd='produce'), preview)
+        self.assertNotIn('L40S', self.cli('--local', cmd='produce'))
         self.assertFalse(self.story.with_suffix('.production.json').exists())
         self.assertFalse((self.folder/'.visualizer').exists())
         for args in [('--local', '--execute'), ('--execute','--max-new-shots',4),

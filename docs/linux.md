@@ -24,7 +24,20 @@ python -m pip check
 
 Activate that environment in each new terminal. If you extracted a ZIP and its launcher lost execute permission, run `chmod +x ./visualizer` or use `python visualizer`. Use separate virtual environments on Windows and Linux.
 
+## Check the hybrid CLI
+
+Run the two commands below from the project root. Both work without model downloads or credentials.
+
+```bash
+./visualizer plan samples/porcelain-passage.json
+./visualizer produce samples/porcelain-passage.json
+```
+
+You should see 30 shots and a Modal compute estimate. [Make your own working copy](../README.md#try-porcelain-passage), then [set up discovery, animation and finishing](hybrid-cli.md#choose-your-setup). If you need to share files with Windows ComfyUI, put that copy in a short Windows folder accessible from both systems, such as `/mnt/c/films/wolf`.
+
 ## Run an offline check
+
+The following bundle commands and setup examples are for [v1 projects](../LEGACY.md).
 
 Start with the [CLI check for the wolf bundle](../samples/README.md#try-the-wolf). For a frame-by-frame preview of the longer Miles From Mars example, run the following from the project folder in Ubuntu. This prints the plan without ComfyUI, model weights, network access or a GPU.
 
@@ -54,7 +67,7 @@ rife="/mnt/c/Tools/rife-ncnn-vulkan/rife-ncnn-vulkan.exe"
 ./visualizer render --bundle "$bundle" --local --check --rife "$rife"
 ```
 
-Omit `--rife` when interpolation is off. The render check above does not generate frames. For interactive generation, remove `--check` only when a configured [ComfyUI server](../README.md#running-locally) is reachable from Ubuntu at `127.0.0.1:8188`. Windows localhost connectivity depends on your WSL network configuration. If the Windows server is unavailable at that address, continue to use `visualizer.cmd` on Windows or start ComfyUI inside Linux. You do not need to expose ComfyUI to your network.
+Omit `--rife` when interpolation is off. The render check above does not generate frames. For interactive generation, remove `--check` only when a configured [ComfyUI server](../LEGACY.md#running-locally) is reachable from Ubuntu at `127.0.0.1:8188`. Windows localhost connectivity depends on your WSL network configuration. If the Windows server is unavailable at that address, continue to use `visualizer.cmd` on Windows or start ComfyUI inside Linux. You do not need to expose ComfyUI to your network.
 
 ## Use Modal from Ubuntu
 

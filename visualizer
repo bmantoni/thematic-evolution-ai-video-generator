@@ -3,8 +3,9 @@ import argparse
 import sys
 
 parser = argparse.ArgumentParser(prog='visualizer', epilog=(
-    'Hybrid: plan, discover, review, render or produce STORY.json. Use finish FILM.mp4 to check motion. '
-    'Existing renderer: render --bundle PATH.'))
+    'Start with plan STORY.json. Discover Z-Image stills locally and review keyframes. '
+    'Use produce STORY.json to preview Modal animation costs and finish FILM.mp4 for motion. '
+    'For v1 projects use render --bundle PATH.'))
 parser.add_argument('command', choices=['setup', 'check', 'plan', 'discover', 'review', 'produce', 'render', 'finish', 'jobs', 'status', 'watch', 'download', 'resume', 'branch', 'storage', 'cleanup'])
 command = parser.parse_args(sys.argv[1:2]).command
 sys.argv[:2] = ['visualizer ' + command]
