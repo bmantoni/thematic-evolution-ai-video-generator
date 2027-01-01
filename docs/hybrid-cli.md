@@ -25,7 +25,7 @@ Start with [the editable example](examples/hybrid.json). Keep image paths relati
 - Set `starter`, `duration` in seconds, `resolution` as width and height, an overall `style`, and `scenes`. A display `name` is optional.
 - Each scene has a `prompt` and one arrival time. Start at zero. Specify `seconds` or a one-based `bar` and optional `beat` with a `music` clock. At 120 BPM in 4/4, bar 3 starts at four seconds. Optional clock settings are `beats_per_bar` and `offset_seconds`.
 - Use `transition` on incoming scenes. The choices are `morph` (default), `journey_inward`, `journey_outward` and `evolution`. Add `camera`, `reference` and `elaboration` to describe the movement, visual influence and activity once the scene arrives.
-- The planner uses 24 fps and four-second shots. The last four seconds before a cue carry the transformation by default. Increase `transition_seconds` to span more shots. With a cue at 44 seconds and a 12-second transition, the forest starts emerging at 32 seconds. Remaining time before the next transformation is elaboration. Off-grid cues and overlapping transitions are rejected.
+- The planner uses 24 fps and four-second shots. Set the arrival and let the director [choose the start](#transition-timing), or specify `transition_seconds`. Off-grid cues and overlapping transitions are rejected.
 - Reference images describe an influence. A guide pins a specific frame. The planner lists each shot's dependency, behavior and cue index. Frame ranges include the start and exclude the end.
 
 ## Produce a complete storyboard
@@ -95,13 +95,23 @@ Run these commands from the checkout. Replace `journey.json` with your file. The
 
 The matcher checks whether a candidate fits the incoming subject better than the old one and improves on the source. It also considers detail, exposure and how broadly structure fills the picture. Scores compare candidates within this run. If none pass the two subject checks, the tool flags its best suggestion for review. The director adapts guide count and spacing to the shot. A boundary frame is shared between adjacent shots.
 
-Stills, generation records, the automatic proposal and any saved choices stay beside the production record in `NAME.production.discovery/`. Reopening an existing proposal uses no models. Changing the source, cue or images can invalidate a proposal. The coordinator keeps earlier proposals when you edit a scene. To compare two independent sets of choices for identical prompts, use a separate production record. The `plan` and `render` commands read the saved choices. Discovery and review never start animation or submit paid work.
+Stills, generation records, the automatic proposal and any saved choices stay beside the production record in `NAME.production.discovery/`. Reopening an existing proposal uses no models. Changing the source, cue or images can invalidate a proposal. The coordinator keeps earlier proposals when you edit a scene. To compare two independent sets of choices for identical prompts, use a separate production record. The `plan` and `render` commands read the saved choices. Discovery and review never start animation or submit paid work. Even with `produce --modal`, missing Z-Image stills are generated in local ComfyUI and ranked locally. Only the LTX shots run on Modal. See the [cloud discovery proposal](hybrid-engine.md#proposed-modal-discovery) for the planned GPU-free client workflow.
+
+## Transition timing
+
+In a new production, omit `transition_seconds` to work backward from a fixed arrival. The director uses up to **12 seconds for evolution** and **16 seconds for a morph or a journey**. When the preceding scene has an `elaboration`, it gets at least one four-second shot if the gap allows. Shorter gaps shorten the transition. The director keeps the film duration and every arrival in seconds or musical bars.
+
+For example, suppose a scene arrives at 20 seconds and a journey ends at 36. The journey starts at 20 if the first scene has no elaboration, or 24 if it has one. Set `"transition_seconds": 8` to start at 28 instead. An explicit duration takes priority and must fit between arrivals. Use `./visualizer plan STORY.json` to see what will happen before generating stills.
+
+On transitions of three shots or more, automatic selection gives each chosen still a shot boundary. A four-shot journey can therefore reach four distinct images without asking the model to hit a fifth between them. Short transitions retain their faster rhythm. Artists can still add guides between shot boundaries in review.
+
+Saved production records from versions 1 and 2 keep their four-second default and earlier guide selection. Existing explicit timings stay in force. To try the new pacing independently, save a copy of the story under a new name and omit the durations you want the engine to choose.
 
 ## Direct a transition
 
 Run `./visualizer review story.json` to read the direction for each pending shot. A morph follows connected shapes through the change. Evolution introduces growth early. Inward and outward journeys reveal different scales. Elaboration keeps the scene established while animating the details you describe. The director uses the story and local measurements without a language model.
 
-New discoveries use the amount of visual change and the transition type to choose a guide count. When there are enough images, the director clusters them near the middle of a long change, with more time on either side. A four-second morph keeps the rhythm of the original wolf study. Guides land on the model’s eight-frame grid. A shot still hands its actual final image to the next one.
+On short transitions the director uses visual change and transition type to choose a guide count. On longer ones it budgets one automatic guide per shot, including the destination. When more guides than shots are selected, the director clusters guides toward the middle of the change. A four-second morph keeps the rhythm of the original wolf study. Guides land on the model’s eight-frame grid. A shot still hands its actual final image to the next one.
 
 Intermediate images usually receive half strength. A larger layout change during a morph can increase that to three quarters. A closely spaced burst of distinct shapes can keep full strength. Manual `--guide` pins and endpoints keep normal influence. These are generation settings. The separate finishing pass adjusts the timing of existing footage.
 

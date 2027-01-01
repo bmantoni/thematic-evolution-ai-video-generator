@@ -8,7 +8,7 @@ from zipfile import BadZipFile
 
 from tools import reference_replay
 from tools.hybrid_storyboard import FPS, SPAN, STRIDE, boundary
-from tools.hybrid_story import compile_story, fields, image
+from tools.hybrid_story import PRODUCTION_VERSION, compile_story, fields, image
 from tools.reference_replay import digest, read
 
 
@@ -54,7 +54,7 @@ def manual_choices(pairs, story, plan):
 def resolve(plan, decisions, folder):
     """Annotate each shot with usable cached inputs or the work still required."""
     fields(decisions, {'version', 'cache', 'guides', 'handoff', 'prefix'}, 'production')
-    if decisions.get('version') not in (1, 2):
+    if decisions.get('version') not in (1, 2, PRODUCTION_VERSION):
         raise ValueError('Unsupported production record')
     plan['director'] = decisions['version']
     cache = decisions.get('cache')
@@ -226,12 +226,12 @@ def main(command):
             from tools.hybrid_assembly import replay_cut
             return replay_cut(story, args)
         record = (args.production or story.with_suffix('.production.json')).resolve()
-        state = dict(version=2, guides={})
+        state = dict(version=PRODUCTION_VERSION, guides={})
         if record.exists():
             state = read(record)
         elif args.production and command != 'discover':
             raise ValueError(f'Missing production record: {record}')
-        plan = compile_story(read(story), story.parent)
+        plan = compile_story(read(story), story.parent, version=state['version'])
         save = False
         if command == 'discover':
             if (args.sha256 is None) != (args.bind_cache is None) or args.sha256 == '':

@@ -57,6 +57,45 @@ class HybridStories(unittest.TestCase):
         cue.update(bar=5, transition_seconds=8)
         self.assertEqual([s['action'] for s in self.compile()['shots']], ['transform'] * 2)
 
+    def test_longer_defaults_preserve_musical_arrivals_and_elaboration(self):
+        self.board.update(duration=40, music=dict(bpm=120), scenes=[
+            dict(seconds=0, prompt='A seed', elaboration='The seed rocks.'),
+            dict(bar=9, prompt='A tree', transition='evolution'),
+            dict(bar=17, prompt='A planet'),
+            dict(bar=21, prompt='A valley', transition='journey_inward')])
+        p = self.compile()
+        self.assertEqual([(c['begin']//24, c['arrival']//24) for c in p['scenes'][1:]],
+                         [(4, 16), (16, 32), (32, 40)])
+        self.assertEqual(len(p['shots']), 10)
+        self.assertEqual(p['shots'][0]['action'], 'elaborate')
+        self.board['scenes'][1]['transition'] = 'journey_outward'
+        self.assertEqual(self.compile()['scenes'][1]['begin'], 96)
+        self.board['scenes'][1]['transition_seconds'] = 16
+        self.assertEqual(self.compile()['scenes'][1]['begin'], 0)
+        self.board['scenes'][1]['transition_seconds'] = 4
+        self.assertEqual(self.compile()['scenes'][1]['begin'], 288)
+
+    def test_tight_cues_leave_one_shot_and_never_move_arrivals(self):
+        self.board['scenes'][0]['elaboration'] = 'A breeze passes.'
+        self.assertEqual(self.compile()['scenes'][1]['begin'], 0)
+        self.board['scenes'][1]['seconds'] = 8
+        self.assertEqual(self.compile()['scenes'][1]['begin'], 96)
+
+    def test_cli_retains_earlier_production_timing(self):
+        self.board['duration'] = 20
+        self.board['scenes'][1]['seconds'] = 20
+        self.save()
+        def begin():
+            return json.loads(self.cli('plan', '--json'))['scenes'][1]['begin']
+        self.assertEqual(begin(), 96)
+        for version in (1, 2):
+            self.story.with_suffix('.production.json').write_text(
+                json.dumps(dict(version=version, guides={})))
+            self.assertEqual(begin(), 384)
+        self.board['scenes'][1]['transition_seconds'] = 12
+        self.save()
+        self.assertEqual(begin(), 192)
+
     def test_reject_bad_input(self):
         for change in (dict(bar=2), dict(seconds=3), dict(transition='moprh'),
                        dict(transition_seconds=8), dict(camera=''), dict(reference='missing.png'),

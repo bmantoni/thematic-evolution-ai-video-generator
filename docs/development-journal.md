@@ -1,5 +1,62 @@
 # Development journal
 
+## Milestone 24.7.4 | An unrelated film from discovery to final review (#146)
+
+The artist approved the finished 76-second film and chose to move toward release. The new subject and composition exercised all four transition types. It took several storyboard revisions and review stops. We reused verified takes as the story grew. This was an artist-directed production on an existing installation. We still need a clean installation trial.
+
+| Interval | What we kept | What we learned |
+| --- | --- | --- |
+| 0–20 s | A breathing organism and a garden emerging from its ribs | The first, photorealistic thread concept gave little motion beyond a loose strand even after prompt and strength changes. Changing the starter and story was an artistic choice. On the new board, describing how the existing ribs unfold helped the garden feel attached. |
+| 20–36 s | An inward journey to a cathedral | The compressed reveal looked like a cut. Giving the same four guides full shots worked better. Timing, conditioning and the execution environment all changed. |
+| 36–56 s | A morph into planetary orbits, then a four-second elaboration | The artist liked the mix of realism and surrealism, particularly after 41 seconds. One foreground sweep at 48 seconds helped the impression of depth. Earlier sweeps were less convincing. Avoid treating every occlusion as a defect. |
+| 56–76 s | A pullback into a translucent bell and a quiet final approach | None of the six candidates passed both readiness checks. The artist replaced the suggested destination 4 with 6, keeping guides 1 → 2 → 3. The planets became legible inside the bell even though the view stayed closer and the final pulse was subtler than planned. The artist accepted that interpretation. |
+
+The CLI reused all 18 prior takes for the final shot. The selected cut contains five local ComfyUI shots and 14 Modal L40S shots. The latter recorded 1,456 worker seconds, about $0.89–$0.99 at the estimator’s rates. This is a compute estimate for the selected cloud takes only. It excludes other attempts, local work, storage and transfer. A local LTX attempt ended in a Windows restart after driver errors. We continued animation on Modal, kept Z-Image discovery local and ranked on CPU. We recovered one interrupted cloud download without paying for a duplicate shot.
+
+Automatic finishing kept the guide times and retimed 464 frames. Neither a supplemental forward glide nor separate cadence repair triggered. Around the 72-second cue the ratio of measured outward speeds fell from 3.80 to 1.45. The 60- and 64-second joins still changed speed noticeably. Both the assembly and finished film verified at 1,824 frames, 24 fps and 1792 × 1008. Keep the private media, prompts and receipts outside Git.
+
+The lesson for release is to keep the artist’s choice visible and reversible, especially when the automatic destination is uncertain. The optional stop versus direct comparison on a matched interval remains untested. This run did not establish cloud discovery, parity on a clean machine or commercial licensing.
+
+## Milestone 24.7.4 | Room for a transformation (#146)
+
+New hybrid productions work back from each arrival. The defaults allow three shots for gradual evolution and four for a morph or change of viewpoint. These are creative starting points from the garden and cathedral trials. The director leaves room for a preceding elaboration when possible. Fixed durations, bar cues and saved production timing stay under the artist’s control.
+
+On longer transitions the selector now limits automatic guide count to the available shots. This gives important images full endpoint conditioning. Short sequences retain the clustered rhythm that worked in the wolf trial. Artist overrides can still add intermediate images. A versioned production record keeps prior implicit timing and guide choices reproducible.
+
+For the orrery we folded the pulse into the transformation and started with a pixel match to the approved 36-second cathedral frame. Local Z-Image generated six stills. CPU CLIP selected 1 → 2 → 3 → 4 at 40, 44, 48 and 52 seconds, one endpoint per shot. The red arches curl into orbits around the same sun. Candidate 4 retains a tilted ring at lower right that disappears in 5 and 6. The scores for 3 through 5 were close. Check the actual image before asking for motion tied to a detail like a split ring. The artist accepted the automatic selection. The four rendered shots retained the structure of the arches as the planets emerged.
+
+All 581 offline tests passed. Windows collection needed an extended path for the nested discovery directory. The [cloud discovery plan](hybrid-engine.md#proposed-modal-discovery) keeps generation separate from ranking, review and video spending.
+
+## Milestone 24.7.4 | Giving the cathedral reveal a full shot (#146)
+
+We reused the five opening takes, the same stills in order (1 → 3 → 4 → 5), the storyboard transformation and the seed. Extending the transition from eight to sixteen seconds let each guide become a four-second shot endpoint. The change from 1 to 3 had four seconds instead of 1.33. The cathedral appeared through moving stems around 24–25.5 seconds. We saw no repeat of the one-frame cut. The camera still accelerated early and settled for much of the remaining shot. A foreground object briefly obscured the view near 33 seconds.
+
+This is evidence for allowing more time at difficult reveals. We also changed guide strength by using endpoints, the director generated different per-shot instructions, and execution moved from local ComfyUI to Modal. The trial does not isolate timing or establish a universal duration. Preserve musical cues when budgeting time for the next journey.
+
+Four sequential L40S jobs returned 97 frames each. We reconnected to the third job after a network interruption without resubmitting it. Modal reported $0.2781 in compute excluding storage and transfer. We verified all four source handoffs, destinations, seeds and the 864-frame export at 24 fps. The comparison plays both transitions at normal speed before any finishing.
+
+## Milestone 24.7.4 | A jump inside the cathedral transition (#146)
+
+We kept the automatic route 1 → 3 → 4 → 5 after artist review. The engine used the actual ending of the revised garden. Three local LTX shots took 198, 190 and 153 seconds. The 32-second export passed timing and decode checks for all 768 frames. We verified the guides, the source pixels at each handoff and the submitted prompts.
+
+The change from frame 61 to 62 of the first new shot looked like a cut at 22.58 seconds. It was present in the raw output two frames before the intermediate guide at frame 64. The next shot also used a half-strength intermediate guide and had no comparable jump. Timing alone does not establish the cause. Review the raw frames near the guides as well as the joins. The final shot followed the filament toward the sphere. Successive arches lighting up were harder to distinguish.
+
+Elaboration text also informs still discovery. To keep the approved selections and strengths we rendered through the arrival at 28 seconds, then used the CLI chapter handoff and film prefix for the revised elaboration. We compared the directions against the full editable board. Only the 28–32 second shot changed. A future authoring workflow could let artists retain reviewed guides explicitly when revising motion after arrival.
+
+## Milestone 24.7.4 | A shared guide between two shots (#146)
+
+The first three-shot transition after an eight-second opening exposed a path bug during preview. The guide at the end of one shot also starts the next. Both shots held the same dictionary, so converting each guide path from the discovery folder to the project folder added the directory twice. Each shot now gets its own record for the same image. The regression test covers preview and production after a completed opening.
+
+The local run reused both opening takes and kept the automatic selection of 1, 3 and 6. We verified each new shot's starting pixels against the preceding endpoint and its destination against the selected still. Three local ComfyUI runs took 213, 207 and 223 seconds. The assembled cut has 480 frames at 24 fps. The inputs, settings and output stay private.
+
+The largest change in the raw cut came half a second after the 12-second join. Petals moved across the lens, followed by little movement from about 13.5 to 16 seconds. Another foreground bloom crossed the view in the final shot. The artist found the falling flowers comical and the pause distracting.
+
+The selected stills showed one existing form developing into a canopy. The motion note asked for many individual blooms. This mismatch could explain the foreground objects. The pause may have a separate cause. An authoring agent can check the selected images and describe what stays attached and what keeps moving. An offline preview of that one-field edit retained the opening, all discoveries and the three guide times. It changed only the three transition directions. The local rerun reused the opening and guides 1 → 3 → 6. Only the positive prompt changed in each submitted workflow, with seeds held fixed. Each later shot inherited the new ending of the previous shot. We verified the three handoffs and all 480 frames at 24 fps.
+
+The bell folded around the existing ribs and the final shot kept the passage clear. A red rim still swept close to the lens around 13 seconds. The near-pause shortened from roughly 13.5–16 seconds to 14.5–16 seconds. Describing how the existing form unfolds helped with the detached flowers. It did not fully resolve pacing. The artist preferred the revised cut and kept its 20-second ending for the next discovery. We added the [motion prompt comparison](authoring/creative-principles.md#write-motion-from-the-selected-stills) to the authoring guide.
+
+Keep the transfer trial within the controls available to artists. Preserve the baseline and record interventions. Judge release readiness by whether the documented workflow works on new material, including revision and reuse. Leave creative refinements that need custom processing for later. The later cathedral and orrery trials built on this ending.
+
 ## Milestone 24.7.3 | Keep the arrival on time while easing the approach (#146)
 
 We rebuilt the two-minute film from the 30 archived takes and used the approved edit as a comparison. The [finishing command](hybrid-cli.md) reads scene directions and measures movement across the assembled film. A forward push that briefly stalls can borrow a small zoom if subsequent motion can absorb it. Three joins at 64, 80 and 96 seconds needed a different treatment. The next take already started closer because discovery had used a cropped frame. Matching that framing gradually removed the jump. An artist can protect a deliberate pause or disable the zoom.
