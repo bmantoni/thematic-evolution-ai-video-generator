@@ -17,6 +17,7 @@ MODELS = read(ROOT/'models.json')
 MODEL_ID = hashlib.sha256(json.dumps(MODELS).encode()).hexdigest()
 WEIGHTS = 'visualizer-ltx-2-3-' + MODEL_ID[:12]
 TIMEOUT = 900
+RESOURCES = dict(gpu='L40S', cpu=(2, 4), memory=(16384, 32768))
 APP = 'visualizer-custom'
 
 
@@ -112,7 +113,7 @@ class Cloud:
             'python','-I','-u','-c',(ROOT/'worker.py').read_text(),json.dumps(MODELS),
             json.dumps(job['inputs']), app=app, name=ident, image=self.api.Image.from_id(image),
             volumes={'/weights':weights.with_mount_options(read_only=True), '/results':scratch},
-            gpu='L40S', timeout=TIMEOUT, cpu=(2,4), memory=(16384,32768), block_network=True)
+            timeout=TIMEOUT, block_network=True, **RESOURCES)
         update(folder, job, status='running', task=box.object_id)
 
     def collect(self, folder, job):
