@@ -81,7 +81,7 @@ This is the manual alternative to the [automatic three-scene example](../samples
 
 ## Choose controls by intent
 
-These are starting points from the [wolf experiments](development-journal.md#a-starting-recipe-for-a-radical-change). The starter and feedback history strongly influence what happens. Keep the initial draft simple.
+These are starting points from the [wolf experiments](journal/milestone-18.md#a-starting-recipe-for-a-radical-change). The starter and feedback history strongly influence what happens. Keep the initial draft simple.
 
 | Intent | Controls and starting points |
 | --- | --- |

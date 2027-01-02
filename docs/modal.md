@@ -163,7 +163,7 @@ For example, our 30-second, 1536 × 864 storyboard projects 33 minutes 24 second
 
 The range uses [Modal list prices](https://modal.com/pricing) for one L40S and the [requested through maximum CPU and memory](https://modal.com/docs/guide/sandbox-resources) of 2–4 cores and 16–32 GiB. The CLI uses a rate snapshot from December 22, 2026. Storage, data transfer, discounts, credits and local processing are excluded. Check Modal for actual charges.
 
-Before a run, the CLI uses [historical timings](development-journal.md#how-much-did-higher-resolution-cost-in-time-and-vram), image size and sampling steps. During generation, it uses the latest five frame intervals once available, skipping the slower first frame. The time remaining covers source generation only. Local renders report progress without cloud charges.
+Before a run, the CLI uses [historical timings](journal/private-renders.md#how-much-did-higher-resolution-cost-in-time-and-vram), image size and sampling steps. During generation, it uses the latest five frame intervals once available, skipping the slower first frame. The time remaining covers source generation only. Local renders report progress without cloud charges.
 
 ## For maintainers
 
