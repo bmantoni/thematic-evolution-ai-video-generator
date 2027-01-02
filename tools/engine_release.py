@@ -215,6 +215,8 @@ def publish(verified, target, head):
 
 def main(operation, env, *, private_context=None):
     inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes())["inputs"]
+    if inputs.get('engine') == 'legacy':
+        inputs.pop('engine')
     head, run, target = authorize(env, inputs, operation)
     if operation in ('bind', 'render') and target.startswith('private:'):
         options = {} if private_context is None else {'context': private_context}

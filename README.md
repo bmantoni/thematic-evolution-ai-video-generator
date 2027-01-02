@@ -16,7 +16,7 @@ Run it completely locally, or hybrid with keyframe generation locally and VRAM-i
 | Animate | Modal GPU with LTX | Four-second clips, saved as they complete |
 | Finish | Local FFmpeg and RIFE | A single film with smoother camera motion and transitions |
 
-**v2 preview on main.** Modal needs an existing [hybrid workspace](docs/hybrid-cli.md#start-only-the-shots-you-chose). The published v1.4.0 deployment and its model setup workflow still serve [v1 projects](LEGACY.md). [Follow the v2 rollout](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
+**v2 preview on main.** The [hybrid deployment workflows](docs/hybrid-deployment.md) are awaiting live validation. Choose `legacy` for the published v1.4.0 deployment and [v1 projects](LEGACY.md). [Follow the v2 rollout](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
 
 ## Implementation Details
 
