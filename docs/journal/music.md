@@ -1,0 +1,117 @@
+# Motion and musical structure
+
+[Development journal](../development-journal.md) · [Current project context](../project-context.md)
+
+## 10. 2026-11-30 — From semantic instability to adaptive denoise envelopes
+
+RIFE interpolation is now reported working locally, including integration into the recursive renderer. A 25-second benchmark (4 generated FPS, 24 playback FPS) was recovered from plan.json and rerendered with almost identical imagery. The deterministic random seed sequence uses base seed 12345.
+
+| Seconds | Denoise | Feedback blend | Color coherence |
+|---|---:|---:|---:|
+| 0–5 | .30 | .50 | .80 |
+| 5–10 | .55 | .70 | .50 |
+| 10–15 | .65 | .80 | .20 |
+| 15–20 | .68 | .70 | .70 |
+| 20–22 | .80 | .65 | .80 |
+| 22–25 | .30 | .50 | .80 |
+
+At frame 80 the color reference resets to current. The user observed organic textures emerging at frames 81–82, followed by competing interpretations at 83–87. Frame 88 begins the low-denoise consolidation. RIFE retiming of frames 79–88 at normal, half and quarter speed did not eliminate the uncertain wobble; the slowest was smoother but still semantically unstable. This suggests a semantic rather than purely motion problem, not a measured universal threshold.
+
+A controlled follow-up retained frames 0–82's parameters and changed only denoise at frames 83–87 to .654, .550, .477, .425, .388 (exponential decay toward .30 with .5-second half-life). The user reported brief oscillation followed by stabilization, with the intended effect. Moderate evolution at 5–15s and more aggressive but smooth evolution at 15–20s motivated an intensity-dependent decay law.
+
+### Proposed adaptive denoise envelope
+
+Let d be requested denoise, b baseline, c threshold, k decay rate, p exponent, h peak hold in seconds, t elapsed seconds from the first generated frame of an explicit denoise event.
+
+    lambda(d) = k * (max(0, d-c)/(1-c))^p
+    effective(d,t) = b + (d-b)*exp(-lambda(d)*max(0,t-h))
+
+Requests at or below c remain unchanged. Defaults for the first prototype: b=.30, c=.65, k=6, p=2, h=.50. At 4 FPS the hold preserves three peak samples including the trigger. Explicit denoise events retrigger; prompt-only events do not. This is an open-loop heuristic, not feedback from measured visual change. The defaults also reduce .68 to about .615 by frame 79, so the adaptive experiment is not an isolated reproduction of the successful three-frame decay.
+
+Implementation direction: optional adaptive_denoise storyboard object, requested and effective values in plan.json, preserve old behavior when disabled, archive storyboard with each render. No new model or dependency. Visual validation of generalized envelope remains pending.
+
+### Blog evidence
+
+Preserve recovered benchmark storyboard and plan, three-frame decay storyboard, original frames 79–88 and corresponding decay frames, RIFE retiming comparisons, and a screenshot of the interactive simulation in the conversation (user adjusted requested peak to .82; other controls .30/.65/6/2/.50). Capture the actual UI manually; a recreated curve plot is a separate explanatory asset, not a screenshot. Include the formula and distinguish observations from hypotheses. The central story is the separation of creative intent from temporal regulation, informed by a failed interpolation experiment and successful controlled decay.
+
+### 2026-12-01 — First adaptive V4 render
+
+User reports smooth evolution at 15–20s, reduced but not eliminated oscillation at 20s, and excellent novel detailed organic imagery aligned with the prompt. The supplied contact sheet of frames 79–83 shows a transition from ornamental radial geometry to volumetric organic tendrils. The palette remains broadly similar. This provisionally validates the adaptive envelope on one starter, not across arbitrary imagery. Freeze the tested V4 baseline; next test a different starter and independently compare color coherence settings while holding seed, prompts and envelope fixed. Preserve the contact sheet for the blog. The current-reference reset at frame 80 reinforces the preceding palette; chroma matching is not a guarantee of exact hue or spatial color correspondence.
+
+## 11. 2026-12-02 — Camera pan and starter generalization
+
+V5 adds persistent pan_x and pan_y to the affine camera transform, expressed as fractions of source width and height per generated frame (positive right/down, negative left/up). Zero preserves centered behavior. The user reports that pan works perfectly in the initial local test. Prototype example: zoom 1.015, rotation 0, pan_y -.005. The nominal zero-rotation margin is (1 - 1/zoom)/2; beyond it reflected padding supplies boundary pixels, not true outpainting. Whether FLUX can convincingly reinterpret these regions or accumulates artifacts remains unknown. Do not infer that the initial successful test validates boundary exposure.
+
+New starter experiments are underway, including a human face. Faces provide recognizable anatomy against which to judge structural continuity, but no results have yet been reported. Retain starter, archived storyboard, plan, representative frames and observations for each test. Compare palette control independently where possible. See #8 and #14. Source integration remains a separate task from local validation.
+
+## 12. 2026-12-03 — Facial semantic persistence and geometric prompting
+
+User tested a dark crystalline human face as a new starter. Early runs preserved facial anatomy while changing surface materials, and generated additional faces within dark regions. A faster zoom experiment progressively darkened and lost useful detail; final settings included zoom 1.3 per generated frame, denoise 0.3 and blend 0.5. Excessive magnification, shadow-oriented prompts and unconstrained luminance are plausible contributors, not isolated causes.
+
+A subsequent experiment used explicit geometric transformation language (facial contours unfolding into nested spirals, cheekbones branching into crystalline architecture, eye sockets expanding into recursive tunnels), rather than repeatedly describing a woman with unusual skin. Suggested settings were denoise 0.82, blend 0.85, coherence 0.3, zoom 1.025, pan_y 0, with adaptive denoise enabled. The user confirmed that the revised approach freed the model from repeatedly generating faces and produced fascinating detailed geometries. Exact executed settings and source frames should be archived locally; the suggested settings are not independently verified as executed.
+
+Observation: distinguish textural, geometric and semantic evolution. Prompt direction and recursive adoption controls together can overcome subject persistence in at least this case. The user considers the engine successful across human and fractal starters. Palette-control isolation remains unverified. Next milestone: a roughly five-minute visual piece for an original completed music track; checkpoint/resume and long-duration validation should precede a costly full render.
+
+
+## 13. 2026-12-04 — Checkpoint and resume before the five-minute render
+
+The user reported validating controlled thematic evolution, facial geometry transformation, and a music-synchronized 30-second prototype with V5. The next target is a five-minute piece at 4 generated FPS, or about 1,200 generated frames.
+
+V5 now checkpoints each generated frame with a checksum and records the effective run configuration. Resume validates the frame sequence and restores the recursive input and active palette reference. The per-frame plan supplies the original seed, effective storyboard parameters and adaptive denoise envelope at the resume point. A verified staged frame can be published after interruption. A damaged final frame is retained for inspection and regenerated. An interior gap stops recovery to preserve dependent output. Interpolation can be retried from verified generated frames in a fresh output location.
+
+Verification on Windows: all seven automated tests passed with deterministic simulated ComfyUI responses. Resumed PNGs and sampler inputs matched the uninterrupted render across six interruption points around palette and timeline changes. Other cases covered interruption before publication, a corrupted final frame, an interior gap or corruption, configuration mismatch, existing-output protection, and failed RIFE or FFmpeg attempts. The installed RIFE and FFmpeg also processed eight synthetic checkpointed frames, and ffprobe confirmed a 48-frame, 24 FPS MP4.
+
+The automated comparison used simulated generation. ComfyUI did not respond on port 8188 during the run, so live FLUX recovery and the full five-minute render remain pending. Tracking issue: #5.
+
+## 13. 2026-12-05 — Separating world-building from musical expression
+
+The first five-minute luminous seed render was artistically successful. A second render with revised generative transition timings was less compelling and not precisely synchronized; recursive path dependence means early changes alter later imagery. The project pivoted to independent post-render modulation at 24 FPS, using the 134 BPM grid (Ableton export starts at zero). The standalone modulate_video.py and music_modulation.json prototype applies recurring 4/8/16-bar HSV color impulses to the existing interpolated MP4 without regenerating FLUX frames. User reports a massive improvement, natural-looking color shifts rather than an obvious filter, and approximately 95% of the desired result. The first pulse near seven seconds is more jarring. Preserve original and modulated videos, exact configuration and representative clips for a follow-up blog post. Source integration and independent code verification remain pending.
+
+Next experiment: a custom crescendo envelope beginning bar 125 (222.08955 s), peaking bar 129 (229.25373 s), and provisionally releasing by bar 133 (236.41791 s). Ramp brightness and saturation, avoid excessive clipping, and consider suppressing recurring pulses during this interval. This is proposed, not yet validated. The architectural insight is that musical expression can be iterated independently of expensive path-dependent world generation.
+
+
+### Bloom crescendo and highlight persistence
+
+The gradual brightness and saturation ramp was not perceptually effective in the first test. Bloom gave the climax a more distinct visual shape by spreading bright areas into a soft, colored glow. At peak bloom, a scene change abruptly moved the brightest areas. Carrying forward only the glow let the outgoing highlights briefly bleed into the incoming scene while the cut itself stayed sharp. A three-frame half-life was too subtle in playback. The approved version uses a nine-frame half-life at 24 FPS (0.375 seconds) and lets the brightest areas hold their glow briefly before fading.
+
+The approved `music_modulation_bloom.json` combines the existing color modulation with a strength-21 bloom pulse. At 134 BPM, it begins at bar 125 (3:42.09), peaks at bar 129 (3:49.25), and releases by bar 133 (3:56.42). The user approved the full 5:01 export with the mastered audio. FFprobe confirmed that it preserved all 7,224 frames at 24 FPS and included a full-duration audio stream.
+
+Two creative lessons from playback:
+
+- **Separate visual evolution from musical modulation.** The original render fixes the creative evolution, including the geometry and imagery that emerged through recursive generation. Applying musical accents in post lets us refine timing, color, and the climax without risking that evolution on a rerender.
+- **Subtle color changes can make the image feel responsive to music.** The recurring bar-aligned shifts were perceptible as musical accents while still looking natural within the scene. The stronger bloom served a different purpose at the climax, where a pronounced change was wanted.
+
+Tracking issue: #17.
+
+
+## 14. 2026-12-06 — One musical storyboard, independent render stages
+
+The V2 storyboard brings musical and generative intent onto one clock. A single timeline entry can change the recursive render at generation FPS and schedule an effect at playback FPS. Explicit seconds remain useful for reproducing the first production. The unified production example retains the original second-based generation events and the approved 134 BPM modulation schedule.
+
+The first unified-format demo spans 17 bars at 134 BPM. Its plan contains 122 generated frames at 4 FPS and seven scheduled post-effects. Automated tests compare legacy and unified effect schedules and bloom output, exercise full-pipeline routing with simulated ComfyUI, and run real FFmpeg modulation-only with provenance and double-modulation checks. The user rendered and reviewed the demo with audio and confirmed that the visuals lined up with the musical grid and looked great. Tracking issue: #18.
+
+
+## 15. 2026-12-06 — Eased camera movement
+
+The camera planner now supports a shared opt-in ease-in-out duration for zoom, pan, and rotation in seconds or beats. Zoom follows a multiplicative ramp. Larger changes cover more ground over the same duration. Existing storyboard plans were identical before and after the change.
+
+The user approved an 88-second, 49-bar carbon-fiber portrait-to-architecture render at 134 BPM. The run used an eight-beat camera transition, 768 × 768 resolution, 12 sampling steps, and 352 generated frames. RIFE produced 2,112 frames at 24 FPS, and the final export included the mastered audio and musical effects. The camera eased to a stop in the final section. The slower initial 1024-pixel attempt was stopped and its completed frames were retained. The repository includes a separate 16-second demo. The README shows how to run it with a tracked starter.
+
+This playback review validates the camera-only work in #7. General-purpose ramps for denoise, feedback blend, and color coherence remain outside this implementation.
+
+
+## 16. 2026-12-12 — Color pulses before FLUX (#21)
+
+A unified storyboard can route hue and saturation pulses to the FLUX input. The ordinary feedback blend uses the untinted camera image. Chroma coherence still uses the chosen reference. The current experiment uses the same HSV calculation for both stages and does not change the prompts between branches.
+
+The first comparison covered eight bars at 134 BPM and used a 384-pixel carbon-fiber portrait, 3 generated FPS, random base seed 210134, denoise 0.36, feedback blend 0.65, and color coherence 0.45 with the starter as the current reference. The hue +28° and saturation +0.35 pulses shared a one-beat attack and four-beat decay at bar 3. Both runs produced 43 generated frames. All 12 frames before the first nonzero pre-FLUX input were pixel-identical, and the resolved plans differed only in the pre-FLUX pulse coefficients. Each sequence was interpolated to 344 frames at 24 FPS for the synchronized comparison.
+
+At 4.33 seconds both branches show bluer highlights. The post-render branch also shifts the warm point lights toward yellow, while some of those lights stay orange in the pre-FLUX branch. By 7 and 12 seconds the post-render branch is close to the unmodulated baseline. The pre-FLUX branch has different rim highlights and background lines at 7 seconds and a reddish cheek reflection at 12 seconds. Its mean absolute pixelwise chroma difference from the baseline was 1.50 and 1.92 levels at those two times, versus 0.36 and 0.31 in the post-render branch. This metric includes changes to scene structure and encoding differences. It does not isolate palette change. The pulse ended, but the recursive image sequence did not return to the baseline. Whether this persistence reads as more natural or as less controlled awaits playback review.
+
+Exact configs, generated frame plans, timing observations, the synchronized video, and the contact sheet are in the local pre-flux-color-study workspace. Weighted post-render pulses and a coherence sweep were outside this first comparison. All 33 tests passed, including quantization, no double application, upload-only placement, and checkpoint resume.
+
+### Follow-up with the crystalline seed starter
+
+Repeated the eight-bar comparison with `samples/seed1.png` and a crystal-specific prompt shared by both branches. The seed and other render and pulse settings were held fixed from the first experiment. Again, the first 12 generated frames matched pixel-for-pixel. At 7 seconds, after the pulse envelope had ended, the pre-FLUX branch retained a green core with an orange rim. At 12 seconds it developed colored nodes and a different radial structure while the post-render branch remained close to baseline. Mean absolute pixelwise chroma difference from baseline at 7 and 12 seconds was 6.89 and 9.43 levels for pre-FLUX, versus 0.61 and 0.65 for post-render. These values include structural differences and encoding variation. The two experiments used different starters and prompts, so the difference in effect size cannot be attributed to the starter alone. The comparison clip, contact sheet, exact storyboards, and plans are archived locally in `pre-flux-color-study-seed1`.
+
+The project owner reviewed the crystalline-seed comparison and approved keeping pre-FLUX pulses as an opt-in feature. Post-render pulses remain the default for accents that should fade without redirecting recursive generation.
