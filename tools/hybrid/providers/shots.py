@@ -5,10 +5,11 @@ from pathlib import Path
 import time
 import uuid
 
-from tools.hybrid.files import read, save_json
+from tools.hybrid.files import save_json
+from tools.hybrid.models import animation_rows
 
 ROOT = Path(__file__).resolve().parents[2]/'ltx'
-MODELS = read(ROOT/'models.json')
+MODELS = animation_rows()
 MODEL_ID = hashlib.sha256(json.dumps(MODELS).encode()).hexdigest()
 WEIGHTS = 'visualizer-ltx-2-3-' + MODEL_ID[:12]
 TIMEOUT = 900

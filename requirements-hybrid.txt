@@ -1,0 +1,5 @@
+# Python 3.12 client for local discovery, CPU ranking and Modal animation.
+# ComfyUI and its GPU packages run in a separate environment.
+-r requirements-linux.txt
+-r requirements-scenes.txt
+modal==1.7.0

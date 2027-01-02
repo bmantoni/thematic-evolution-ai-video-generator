@@ -6,7 +6,7 @@ For agent-assisted creative work, start with the [hybrid creative guide](authori
 
 ## Hybrid engine and v2.0 (#157)
 
-The [component map](hybrid-readiness.md#ownership-and-dependencies) describes the hybrid package and its shared dependencies. Keep v1 commands behind `tools/legacy_cli.py`. A hybrid production should remain usable without the v1 deployment tree. Preserve existing project records, shot identities and entry points across refactors.
+The [component map](hybrid-readiness.md#ownership-and-dependencies) describes the hybrid package and its shared dependencies. Use the [hybrid inventory and license review](hybrid-models.md#sources-and-terms) for model decisions. Keep v1 commands behind `tools/legacy_cli.py`. A hybrid production should remain usable without the v1 deployment tree. Preserve existing project records, shot identities and entry points across refactors.
 
 New productions use [cue-aware transition timing](hybrid-cli.md#transition-timing). The primary workflow uses local Z-Image Base, CPU CLIP and browser review before bounded LTX animation on Modal. Finish locally. Local LTX is optional. [Cloud discovery](hybrid-engine.md#proposed-modal-discovery) can follow v2.0. Use the [featured production checklist](release-example.md) when packaging the release.
 

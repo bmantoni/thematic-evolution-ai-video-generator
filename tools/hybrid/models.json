@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "huggingface": {
+    "z-image": {
+      "group": "discovery",
+      "use": "Generate recursive stills",
+      "license": "Apache-2.0",
+      "repository": "Comfy-Org/Z-Image",
+      "revision": "94d47a468ec820d29a5dc09d4642539d76d49542",
+      "source": "split_files/diffusion_models/z_image_bf16.safetensors",
+      "path": "diffusion_models/z_image_bf16.safetensors",
+      "bytes": 12309866400,
+      "sha256": "996a67d3ff666946b1c25cbc16d1b1918b6cc0ac166309e23fe3b3d830263dee"
+    },
+    "qwen": {
+      "group": "discovery",
+      "use": "Encode discovery prompts",
+      "license": "Apache-2.0",
+      "repository": "Comfy-Org/Z-Image",
+      "revision": "94d47a468ec820d29a5dc09d4642539d76d49542",
+      "source": "split_files/text_encoders/qwen_3_4b.safetensors",
+      "path": "text_encoders/qwen_3_4b.safetensors",
+      "bytes": 8044982048,
+      "sha256": "6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a"
+    },
+    "vae": {
+      "group": "discovery",
+      "use": "Encode and decode still images",
+      "license": "Apache-2.0",
+      "repository": "Comfy-Org/Z-Image",
+      "revision": "94d47a468ec820d29a5dc09d4642539d76d49542",
+      "source": "split_files/vae/ae.safetensors",
+      "path": "vae/ae.safetensors",
+      "bytes": 335304388,
+      "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+    },
+    "clip-vision": {
+      "group": "ranking",
+      "use": "Embed candidate images",
+      "license": "MIT",
+      "repository": "Xenova/clip-vit-base-patch32",
+      "revision": "6b7c523703ae26e39be4b03774966f8571c7f523",
+      "source": "onnx/vision_model_quantized.onnx",
+      "path": "vision_model_quantized.onnx",
+      "bytes": 89117001,
+      "sha256": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299"
+    },
+    "clip-text": {
+      "group": "ranking",
+      "use": "Embed the intended destination",
+      "license": "MIT",
+      "repository": "Xenova/clip-vit-base-patch32",
+      "revision": "6b7c523703ae26e39be4b03774966f8571c7f523",
+      "source": "onnx/text_model_quantized.onnx",
+      "path": "text_model_quantized.onnx",
+      "bytes": 64504507,
+      "sha256": "73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a"
+    },
+    "clip-tokenizer": {
+      "group": "ranking",
+      "use": "Tokenize the destination prompt",
+      "license": "MIT",
+      "repository": "Xenova/clip-vit-base-patch32",
+      "revision": "6b7c523703ae26e39be4b03774966f8571c7f523",
+      "source": "tokenizer.json",
+      "path": "tokenizer.json",
+      "bytes": 2224119,
+      "sha256": "f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd"
+    },
+    "ltx": {
+      "group": "animation",
+      "use": "Animate keyframes",
+      "license": "LTX-2 Community",
+      "repository": "Lightricks/LTX-2.3-fp8",
+      "revision": "91eda216f820e5ecb3d17dc9fe3b7cdaf56b587d",
+      "source": "ltx-2.3-22b-distilled-fp8.safetensors",
+      "path": "checkpoints/ltx-2.3-22b-distilled-fp8.safetensors",
+      "bytes": 29531884062,
+      "sha256": "d9646b6f2d5c42d337b23671634c43bfeece6989644f51b4a3aa088465ccd3b2"
+    },
+    "gemma": {
+      "group": "animation",
+      "use": "Encode animation prompts",
+      "license": "Gemma Terms + export terms under review",
+      "repository": "Comfy-Org/ltx-2",
+      "revision": "ccde4ba417d7900669fd56dd292a883cee11ff37",
+      "source": "split_files/text_encoders/gemma_3_12B_it_fp4_mixed.safetensors",
+      "path": "text_encoders/gemma_3_12B_it_fp4_mixed.safetensors",
+      "bytes": 9447702218,
+      "sha256": "aaca463d11e6d8d2a4bdb0d6299214c15ef78a3f73e0ef8113d5a9d0219b3f6d"
+    },
+    "upscaler": {
+      "group": "animation",
+      "use": "Upscale the latent before refinement",
+      "license": "LTX-2 Community",
+      "repository": "Lightricks/LTX-2.3",
+      "revision": "c1521179de480464f366a98a9d9b2acc4cc097b9",
+      "source": "ltx-2.3-spatial-upscaler-x2-1.1.safetensors",
+      "path": "latent_upscale_models/ltx-2.3-spatial-upscaler-x2-1.1.safetensors",
+      "bytes": 995743560,
+      "sha256": "5f416311fa8172b65af67530758964708d29a317b830d689a51143b7f91913ed"
+    }
+  },
+  "reference": {
+    "use": "Optional RFInversion and UntwistingRoPE nodes for image references",
+    "license": "MIT",
+    "repository": "BigStationW/ComfyUi-Untwisting-RoPE",
+    "revision": "99e4c57d515c62d31c233edc9a85d2cc78ac52b9",
+    "files": {
+      "__init__.py": {
+        "bytes": 81524,
+        "sha256": "f4ead5561d1993e11a3c3006f8e0b5946fda926e36f8399b1b28e57aca3c7c88"
+      },
+      "models/__init__.py": {
+        "bytes": 9192,
+        "sha256": "bf583001874f3911b7149b7e9888db7079e11ac12ad066ecfe342d3518ae3702"
+      },
+      "models/anima.py": {
+        "bytes": 19086,
+        "sha256": "d6735547212cae07608def5e70cb203c505cb552fecb2b9fb8e4b7c02775d7cd"
+      },
+      "models/flux2.py": {
+        "bytes": 29404,
+        "sha256": "a41eee82148a8640fa110e10cf2f3c3f6e5004e560b800976dd31164860672f2"
+      },
+      "models/qwen_image.py": {
+        "bytes": 33129,
+        "sha256": "93df75699b6b083336ca70b75ea0c8be61f9ab161a579701754eef6eea67f056"
+      },
+      "models/zimage.py": {
+        "bytes": 13215,
+        "sha256": "bb77f809d527e303678d9732195ba53c1107a70e621868e6f38bbb579249ae5b"
+      },
+      "rf_inversion.py": {
+        "bytes": 83634,
+        "sha256": "709b45c710edc23b61592fd7f99079289793bd8383d2b39abd97bfe41824d69f"
+      },
+      "sdpa_fix.py": {
+        "bytes": 8134,
+        "sha256": "177950663eebfd2d588ced8a0405b449320ad4907f7a69db52e072b9fa414f21"
+      },
+      "verbose_prints.py": {
+        "bytes": 27402,
+        "sha256": "e7bc0e21a4bf2b0cc007c3db589bbe0003a94d93826bf11efebdf8b64ef80199"
+      },
+      "LICENSE": {
+        "bytes": 1068,
+        "sha256": "5acaa22e829832a73ae7548025893397f1691605c8af8c05c6d87e69a4b8038a"
+      },
+      "pyproject.toml": {
+        "bytes": 523,
+        "sha256": "b0ae26259282b720502ff4b910b97cae13e6d23c511ac7fa00d56e91a2493ae6"
+      }
+    }
+  },
+  "finishing": {
+    "use": "Optional RIFE 4.6 interpolation",
+    "license": "NOASSERTION",
+    "repository": "nihui/rife-ncnn-vulkan",
+    "revision": "20221029",
+    "source": "rife-ncnn-vulkan-20221029-windows.zip",
+    "files": {
+      "rife-v4.6/flownet.bin": {
+        "bytes": 10614320,
+        "sha256": "f334ed2260149ce0188a6dcf049844e8b0cdd912e01cbcfb63553157d2508958"
+      },
+      "rife-v4.6/flownet.param": {
+        "bytes": 16749,
+        "sha256": "28df14d57a225725ee5386f52eba422488450d37c9f40800ed4f62e8ba846692"
+      }
+    }
+  }
+}

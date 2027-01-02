@@ -30,9 +30,17 @@ The hybrid engine combines **open-weight diffusion models** with **deterministic
 
 The last frame of each shot starts the next. A new transition can trigger another keyframe search. When the story stays in the same scene, LTX can animate that frame directly from your description of what moves.
 
+## Setup Instructions
+
+1. **Local CLI.** [Install Python 3.12 and FFmpeg on Linux or WSL](docs/linux.md#install-once). In the activated environment, run `python -m pip install -r requirements-hybrid.txt` from the project root. You can already preview the example below without a GPU or credentials.
+2. **Local keyframes.** [Install ComfyUI and download the three Z-Image files](docs/hybrid-models.md#discovery). Run `python -m tools.scene_readiness install` once to download the CPU matcher. Start ComfyUI before generating stills.
+3. **Choose where to animate.** For [Modal setup](docs/hybrid-models.md#modal-setup), sign in from the CLI environment and connect to a provisioned workspace. The LTX files stay on Modal. To animate entirely locally, skip Modal and [install the three LTX files](docs/hybrid-models.md#animation) in ComfyUI instead.
+
+**Optional.** Add [reference conditioning](docs/hybrid-models.md#discovery) only for a second reference image. Install [RIFE](docs/hybrid-models.md#animation) for interpolated motion smoothing. Run `./visualizer models` to list file locations and sizes.
+
 ## Try the Porcelain Passage Reference Storyboard
 
-Run the blocks below in the same Bash terminal from the project root on Linux or Ubuntu under WSL 2. [Install the CLI once](docs/linux.md#install-once) and activate its Python environment. Make an editable copy outside the checkout. Keep the printed folder path for later sessions. If ComfyUI runs in Windows and the CLI runs in WSL, use a [shared project folder](docs/linux.md#check-the-hybrid-cli).
+Run the blocks below in the same Bash terminal from the project root on Linux or Ubuntu under WSL 2. Activate the [CLI environment](#setup-instructions) in each new session. Make an editable copy outside the checkout. Keep the printed folder path for later sessions. If ComfyUI runs in Windows and the CLI runs in WSL, use a [shared project folder](docs/linux.md#check-the-hybrid-cli).
 
 ```bash
 project=$(mktemp -d "$HOME/film.XXXXXXXX")
@@ -95,5 +103,6 @@ When all shots are complete, preview the proposed edits. The second command writ
 ## Tell your own story
 
 - [Describe scenes and transitions](docs/authoring/creative-principles.md) and [write the JSON](docs/hybrid-cli.md#write-the-story). Use seconds or musical bars for arrivals.
+- [Check installed models](docs/hybrid-models.md) and review dependencies and licenses.
 - [Explore the CLI](docs/hybrid-cli.md) for reference images, intermediate stops, alternative shots and recovery.
 - [Open an older project](LEGACY.md) if your board uses `start_image` and `timeline`. Hybrid stories use `starter` and `scenes`.
