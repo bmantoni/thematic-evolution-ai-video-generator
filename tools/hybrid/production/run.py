@@ -4,13 +4,13 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from tools import hybrid_takes as takes
-from tools.hybrid_discovery import endpoint, save_json
-from tools.hybrid_story import signature
-from tools.hybrid_storyboard import boundary, FPS, SPAN
-from tools.reference_replay import read, digest
 from tools.compute_estimate import compute_cost
-from tools.shot_backend import RESOURCES, TIMEOUT
+from tools.hybrid.files import digest, read, save_json, signature
+from tools.hybrid.production import takes
+from tools.hybrid.production.preview import opening, preview, variations
+from tools.hybrid.providers.shots import RESOURCES, TIMEOUT
+from tools.hybrid.receipts import inspect
+from tools.hybrid.timing import FPS, SPAN, boundary
 
 
 def options(parser):
@@ -24,73 +24,6 @@ def options(parser):
     parser.add_argument('--port', type=int, default=8188)
     parser.add_argument('--vary', action='append', default=[], metavar='SECOND=SEED',
                         help='Try another seed for the shot starting at this chapter second')
-
-
-def variations(values, start, end):
-    result = {}
-    for value in values:
-        second, _, raw = value.partition('=')
-        frame = boundary(float(second))
-        seed = int(raw)
-        if not start <= frame < end or frame in result or not 0 <= seed < 2**64:
-            raise ValueError('Use one seed per pending shot, e.g. --vary 4=27')
-        result[frame] = seed
-    return result
-
-
-def opening(plan, state, story, record, temp):
-    if plan['cached']:
-        if plan['cached'] != len(state['cache']['intents']):
-            raise ValueError('The reference changed. Bind a matching opening or use a new chapter.')
-        data = endpoint(state, record.parent, plan['cached']-1, tuple(plan['resolution']), padded=True)
-        path = temp/'opening.png'
-        path.write_bytes(data)
-        return path
-    if 'cache' in state:
-        raise ValueError('Changed cached opening. Use a separate production record.')
-    if 'handoff' in state:
-        path = record.parent/state['handoff']['path']/'frame_096.png'
-        if digest(path) != plan['handoff']['endpoint']:
-            raise ValueError('Changed handoff')
-        return path
-    guide = plan['shots'][0]['guides'].get('0')
-    return record.parent/guide['path'] if guide else story.parent/plan['starter']['path']
-
-
-def prefix_metadata(path):
-    from tools.finish_film import inspect_video, check_times
-    info = inspect_video(path)
-    check_times(info, FPS, len(info))
-    import cv2
-    video = cv2.VideoCapture(str(path))
-    size = tuple(int(video.get(field)) for field in (cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT))
-    video.release()
-    if len(info) % SPAN or size != (1792, 1008):
-        raise ValueError('Prefix must be a 1792 x 1008 hybrid film of complete shots')
-    return dict(frames=len(info), sha256=digest(path))
-
-
-def preview(plan, state, record, source, end, seeds):
-    folder = record.parent
-    rows = []
-    current = takes.fingerprint(source)
-    for i, shot in enumerate(plan['shots'][:end//SPAN]):
-        if shot['status'] == 'cached':
-            continue
-        seed = seeds.get(shot['start'])
-        guides = [takes.fingerprint(p) for p in takes.inputs(shot, folder)]
-        item = dict(index=i, frame=shot['start'], seed=seed, guides=guides, action='dependent')
-        missing = [x for x in shot['needs'] if x not in ('animate','establish opening from starter')]
-        if missing:
-            item.update(action='blocked', reason=', '.join(missing))
-            current = None
-        elif current:
-            key = takes.identify(shot, seed, current, guides)
-            action, last = takes.inspect(folder/'.visualizer'/key)
-            item.update(action=action, key=key)
-            current = takes.fingerprint(last) if last else None
-        rows.append(item)
-    return rows
 
 
 def display(rows, provider, offset):
@@ -130,7 +63,7 @@ def run(plan, state, story, record, args, *, coordinate=False):
         coordinator = None
         active = args.execute or args.resume or args.assemble
         if coordinate:
-            from tools.hybrid_coordinator import Coordinator
+            from tools.hybrid.production.coordinator import Coordinator
             coordinator = Coordinator(plan, state, story, record, args, end)
             if coordinator.searches and not (args.resume or args.assemble):
                 print(f'{len(coordinator.searches)} unpinned transition(s). '
@@ -195,7 +128,7 @@ def run(plan, state, story, record, args, *, coordinate=False):
             before = takes.fingerprint(source)
             key = takes.identify(shot, seed, before, row['guides'])
             folder = archive/key
-            action, last = takes.inspect(folder)
+            action, last = inspect(folder)
             print(f'Shot {i+1} · {key[:12]} · {action}', flush=True)
             if action == 'new':
                 if row['action'] == 'reuse':
@@ -226,5 +159,5 @@ def run(plan, state, story, record, args, *, coordinate=False):
             print(f'Verified through {(shot["end"]+offset)/FPS:g}s. Endpoint in {last.parent}', flush=True)
         print('Saved cut', target)
         if output:
-            from tools.hybrid_assembly import assemble
+            from tools.hybrid.production.assembly import assemble
             assemble(snapshot, record.parent, output, shutil.which(args.ffmpeg))

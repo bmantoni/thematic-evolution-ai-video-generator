@@ -4,7 +4,7 @@ import unittest
 
 from PIL import Image
 
-from tools.hybrid_ltx import graph_for_shot, package
+from tools.hybrid.providers.ltx import graph_for_shot, package
 
 
 def template():

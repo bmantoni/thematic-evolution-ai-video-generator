@@ -12,9 +12,9 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from tools import hybrid_production as production
-from tools.hybrid_story import compile_story
-from tools.reference_replay import digest
+from tools.hybrid import cli as production
+from tools.hybrid.files import digest
+from tools.hybrid.story import compile_story
 
 
 class HybridStories(unittest.TestCase):
@@ -148,13 +148,13 @@ class HybridStories(unittest.TestCase):
         assets['records/board.json'].write_text(json.dumps(dict(timeline=[
             dict(seconds=0, scene='seed'), dict(seconds=4, scene='bloom')])))
         assets['records/plan.json'].write_text(json.dumps(self.compile()))
-        with patch.object(production.reference_replay, 'verify', return_value=(m, assets, [])):
+        with patch.object(production.archive, 'verify', return_value=(m, assets, [])):
             self.cli('discover', '--bind-cache', bundle, '--sha256', digest(manifest))
         return manifest
 
     def test_cache_reuse_without_cloud_or_models(self):
         manifest = self.bind()
-        with patch.object(production.reference_replay, 'replay') as replay, \
+        with patch.object(production.archive, 'replay') as replay, \
                 patch.object(socket, 'create_connection', side_effect=AssertionError), \
                 patch.object(subprocess, 'Popen', side_effect=AssertionError), \
                 patch.object(production.shutil, 'which', return_value='ffmpeg'):
@@ -183,7 +183,7 @@ class HybridStories(unittest.TestCase):
             self.cli('review')
 
     def test_fresh_plan_needs_no_render_backend(self):
-        with patch.dict(sys.modules, {"tools.hybrid_run": None}):
+        with patch.dict(sys.modules, {"tools.hybrid.production.run": None}):
             self.cli("plan")
 
     def test_entry_point_has_no_cloud_dependency(self):

@@ -7,7 +7,8 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from tools.reference_replay import digest, replay, shot_frames, validate_timeline, verify
+from tools.hybrid.archive import replay, shot_frames, validate_timeline, verify
+from tools.hybrid.files import digest
 
 
 class ReplayTests(unittest.TestCase):
@@ -48,7 +49,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(b''.join(shot_frames(m, assets)), bytes(range(96)))
 
     def test_checks_fail_before_encoding(self):
-        with patch('tools.reference_replay.encode') as encode:
+        with patch('tools.hybrid.archive.encode') as encode:
             for name in ('graph.json', 'cache/4.png', 'frames.zip'):
                 p = self.root / name
                 original = p.read_bytes()
@@ -79,6 +80,6 @@ class ReplayTests(unittest.TestCase):
             replay(self.root, self.root)
 
     def test_verify_only_skips_encoder(self):
-        with patch('tools.reference_replay.encode') as encode:
+        with patch('tools.hybrid.archive.encode') as encode:
             replay(self.root, None)
             encode.assert_not_called()

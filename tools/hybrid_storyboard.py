@@ -3,24 +3,9 @@ import argparse
 import json
 from pathlib import Path
 
-from storyboard_timing import MusicalClock, number
+from storyboard_timing import MusicalClock
 
-FPS = 24
-SPAN = 96
-STRIDE = 8
-
-
-def boundary(seconds):
-    frames = number(seconds, 'cue time') * FPS
-    if frames < 0 or abs(frames-round(frames)) > 1e-6 or round(frames) % SPAN:
-        raise ValueError('This experiment requires cues on four-second boundaries')
-    return round(frames)
-
-
-def text(value):
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError('Each shot needs a nonempty visual direction')
-    return value.strip()
+from tools.hybrid.timing import FPS, SPAN, STRIDE, boundary, text
 
 
 def compile_board(board):
@@ -66,7 +51,7 @@ def compile_board(board):
 
 
 def guide_times(count):
-    from tools.keyframe_plan import positions
+    from tools.hybrid.timing import positions
     return positions(count, SPAN, STRIDE)
 
 

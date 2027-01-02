@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from tools.cloud_render import prepare
-from tools.hybrid_story import compile_story
+from tools.hybrid.story import compile_story
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / 'samples'

@@ -1,72 +1,14 @@
 """Capture a resumable candidate chain for the next unrendered transformation."""
 import hashlib
-import io
 import sys
-import json
-import os
-from pathlib import Path
-import tempfile
-import zipfile
 
 from PIL import Image
 
-from tools.hybrid_story import signature
-from tools.reference_replay import digest, read
+from tools.hybrid.files import digest, read, save, save_json, signature
+from tools.hybrid.frames import endpoint, pixels, png
 
 RECIPE = 'z-image-director-1'
 STRENGTHS = (.57, .68, .73, .64, .56, .49)
-
-
-def save(path, data):
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as fp:
-        fp.write(data)
-    os.replace(fp.name, path)
-
-
-def save_json(path, data):
-    save(path, json.dumps(data, indent=2, allow_nan=False).encode())
-
-
-def png(data, size, *, crop=False):
-    with Image.open(io.BytesIO(data)) as img:
-        img = img.convert('RGB')
-        w, h = size
-        if crop and img.size == (w, h+16):
-            img = img.crop((0, 8, w, h+8))
-        if img.size != (w, h):
-            raise ValueError(f'Expected {w} x {h} image, got {img.size}')
-        buf = io.BytesIO()
-        img.save(buf, 'PNG')
-        return buf.getvalue()
-
-
-def endpoint(state, folder, index, size, *, padded=False):
-    cache = state['cache']
-    root = folder / cache['path']
-    manifest = root/'manifest.json'
-    if digest(manifest) != cache['sha256']:
-        raise ValueError('Cached source changed')
-    m = read(manifest)
-    shot = m['shots'][index]
-    def verified(key):
-        name = shot[key]
-        path = (root/name).resolve()
-        if not path.is_relative_to(root.resolve()) or digest(path) != m['files'][name]:
-            raise ValueError(f'Changed cached {key}')
-        return path
-    with zipfile.ZipFile(verified('archive')) as archive:
-        data = archive.read('frame_096.png')
-    if hashlib.sha256(data).hexdigest() != read(verified('receipt'))['frames']['frame_096.png']:
-        raise ValueError('Wrong endpoint')
-    if padded:
-        return png(data, (size[0], size[1]+16))
-    return png(data, size, crop=True)
-
-
-def pixels(data):
-    # Different versions of libpng can compress identical pixels differently.
-    with Image.open(io.BytesIO(data)) as im:
-        return hashlib.sha256(im.convert('RGB').tobytes()).hexdigest()
 
 
 def context(plan, state, story, record):
@@ -82,7 +24,7 @@ def context(plan, state, story, record):
     override = state['guides'].get(str(start))
     projected = None
     if 'handoff' in state:
-        from tools.hybrid_handoff import load
+        from tools.hybrid.handoff import load
         source, projected, _ = load(state['handoff'], record.parent, size)
     elif override:
         source = png((record.parent/override['path']).read_bytes(), size)
@@ -122,7 +64,7 @@ def context(plan, state, story, record):
 def direction(ctx, step):
     target = ctx['target']
     if not ctx.get('legacy'):
-        from tools.hybrid_director import BEATS
+        from tools.hybrid.direction import BEATS
         beats = BEATS[target['transition']]
         focus = beats[min(step-1, 2)]
         return ' '.join(filter(None, [target['prompt'], focus, target.get('camera'),

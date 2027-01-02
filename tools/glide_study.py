@@ -5,53 +5,10 @@ from pathlib import Path
 import subprocess
 
 import cv2
-import numpy as np
 
-from tools.finish_film import check_times, inspect_video, joins
-from tools.motion_study import measure
-
-
-def scales(data, start, *, hold=None):
-    """Extend measured outward travel, easing to a quarter speed with finite crop room."""
-    fps = data['fps']
-    flow = np.asarray(data['motion'], dtype=float)
-    if not np.isfinite(start) or not np.isfinite(flow).all() or fps <= 0:
-        raise ValueError('Invalid transition time or motion data')
-    at = round(start*fps)
-    lead = max(3, round(fps*.5))
-    if at < lead or at >= len(flow) or abs(start*fps-at) > .0001:
-        raise ValueError('Start on a frame with half a second of approach and room to continue')
-    h, w = data['height'], data['width']
-    speed, _, quality = flow.T
-    prior = speed[at-lead:at]
-    good = quality[at-lead:at] >= .7
-    if good.mean() < .8 or (prior[good] > .0002*h).mean() < .8:
-        raise ValueError('Need a reliable forward approach before the transition')
-    if hold is None:
-        hold = np.zeros(len(flow)-at, dtype=bool)
-    if np.any((quality[at:] < .35) & ~hold):
-        raise ValueError('Tracking lost during the transition. Try a shorter continuous excerpt.')
-    # Match the median radius of the ring in motion_study.measure. For a
-    # centered zoom, log magnification per step is approximately flow / radius.
-    radius = .62 * min(w, h)
-    incoming = np.median(prior[good])
-    phase = np.minimum(1., np.arange(len(flow)-at) / (3*fps))
-    desired = incoming * (.625 + .375*np.cos(np.pi*phase))
-    # Cover missing forward travel. Never unwind the crop when motion returns.
-    extra = np.maximum(0., desired - np.maximum(speed[at:], 0.)) / radius
-    extra[hold] = 0.  # Keep existing camera travel, even if edges cannot be tracked.
-    # Spread the budget across the whole glide instead of hitting a hard stop.
-    extra *= np.log(1.18) / max(np.log(1.18), extra.sum())
-    return np.exp(np.r_[np.zeros(at+1), np.cumsum(extra)])
-
-
-def reframe(frame, factor):
-    if factor == 1:
-        return frame
-    h, w = frame.shape[:2]
-    matrix = cv2.getRotationMatrix2D(((w-1)/2, (h-1)/2), 0, factor)
-    return cv2.warpAffine(frame, matrix, (w, h), flags=cv2.INTER_CUBIC,
-                          borderMode=cv2.BORDER_REPLICATE)
+from tools.hybrid.video import check_times, inspect_video
+from tools.hybrid.finishing.motion import joins
+from tools.hybrid.finishing.camera import measure, reframe, scales
 
 
 def preview(video, start, output):

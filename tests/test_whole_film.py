@@ -8,10 +8,10 @@ from unittest.mock import patch
 
 import numpy as np
 
-from tools.film_edit import timeline
+from tools.hybrid.finishing.edit import timeline
 from tools.glide_study import reframe
-from tools.reference_replay import digest, read
-from tools.whole_film import finish, guide_frames, match_crop, seam_stats
+from tools.hybrid.files import digest, read
+from tools.hybrid.finishing.whole import finish, guide_frames, match_crop, seam_stats
 
 
 def measurements(speed):
@@ -140,7 +140,7 @@ class WholeFilm(unittest.TestCase):
             video = Path(tmp)/'film.mp4'
             cut = dict(film_sha256='ok', production=dict(prefix=dict(frames=96)),
                        through=96, shots=[dict(start=0, guides={'0':{}, '48':{}, '96':{}})])
-            with patch('tools.whole_film.read', return_value=cut):
+            with patch('tools.hybrid.finishing.whole.read', return_value=cut):
                 (video.parent/'cut.json').touch()
                 self.assertEqual(guide_frames(video,192,'ok'), [96,144])
                 with self.assertRaises(ValueError):
@@ -148,8 +148,8 @@ class WholeFilm(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'requires FFmpeg')
     def test_render_uses_one_output_clock_and_frame_zero_for_wrap(self):
-        from tools.whole_film import render
-        from tools.finish_film import inspect_video
+        from tools.hybrid.finishing.whole import render
+        from tools.hybrid.finishing.motion import inspect_video
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -171,7 +171,7 @@ class WholeFilm(unittest.TestCase):
                 calls.append((left.name, right.name))
                 shutil.copyfile(left, args[args.index('-o')+1])
 
-            with patch('tools.whole_film.subprocess.run', side_effect=sample):
+            with patch('tools.hybrid.finishing.whole.subprocess.run', side_effect=sample):
                 render(movie, root/'export.mp4', edit, exe)
             self.assertEqual(calls, [('s88.png','s0.png')]*7)
             np.testing.assert_array_equal(inspect_video(root/'export.mp4'), inspect_video(movie))

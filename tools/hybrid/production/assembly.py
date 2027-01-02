@@ -4,20 +4,18 @@ import shutil
 import subprocess
 import tempfile
 
-from tools import reference_replay
-from tools.finish_film import inspect_video, check_times
-from tools.hybrid_discovery import save_json
-from tools.hybrid_takes import inspect
-from tools.reference_replay import digest
+from tools.hybrid import archive
+from tools.hybrid.files import digest, read, save_json, signature
+from tools.hybrid.receipts import inspect
+from tools.hybrid.video import check_times, inspect_video
 
 
 def replay_cut(path, args):
     """Rebuild a saved revision without reading current prompts or review choices."""
-    from tools.hybrid_story import signature
     if (not args.assemble or not args.output or args.execute or args.vary or args.production
             or args.max_new_shots is not None or args.through is not None):
         raise ValueError('Use a saved cut with --assemble --output NEW_DIRECTORY only')
-    cut = reference_replay.read(path)
+    cut = read(path)
     if path.name != 'cut-'+signature(cut)+'.json' or cut.get('version') != 1:
         raise ValueError('Changed or unknown saved cut')
     encoder = shutil.which(args.ffmpeg)
@@ -46,7 +44,7 @@ def assemble(cut, parent, output, encoder):
         intro = None
         if 'cache' in state:
             cache = state['cache']
-            reference_replay.replay(parent/cache['path'], root/'reference', cache['sha256'], encoder=encoder)
+            archive.replay(parent/cache['path'], root/'reference', cache['sha256'], encoder=encoder)
             intro = root/'reference/finished.mp4'
         elif 'prefix' in state:
             prefix = state['prefix']
@@ -58,7 +56,7 @@ def assemble(cut, parent, output, encoder):
         folder = root/'cut'
         folder.mkdir()
         chapter = folder/'chapter.mp4'
-        reference_replay.encode(frames(parent/'.visualizer', cut['takes']), chapter, False, encoder)
+        archive.encode(frames(parent/'.visualizer', cut['takes']), chapter, False, encoder)
         final = folder/'film.mp4'
         if intro:
             concat = root/'parts.txt'

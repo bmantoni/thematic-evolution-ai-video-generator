@@ -1,8 +1,8 @@
 """Persist suggestions separately from artist choices and apply them to the shot plan."""
-from tools.hybrid_discovery import collect, context, save_json
-from tools.hybrid_story import PRODUCTION_VERSION, compile_story, signature
-from tools.hybrid_storyboard import STRIDE, FPS
-from tools.reference_replay import digest, read
+from tools.hybrid.discovery.search import collect, context
+from tools.hybrid.files import digest, read, save_json, signature
+from tools.hybrid.story import PRODUCTION_VERSION, compile_story
+from tools.hybrid.timing import FPS, SPAN, STRIDE
 
 
 def proposal(record):
@@ -18,7 +18,7 @@ def proposal_for(record, ctx):
 
 
 def discover(ctx, record, client, count, clip=None):
-    from tools.keyframe_rank import rank
+    from tools.hybrid.discovery.rank import rank
     from tools.scene_readiness import Clip
     path = proposal_for(record, ctx)
     if path.exists():
@@ -72,7 +72,7 @@ class Review:
         self.start, self.end = ctx['start'], ctx['target']['arrival']
         self.title = ctx['target']['prompt']
         self.auto = ordered(data['auto'], len(self.files))
-        from tools.hybrid_director import legacy_direction
+        from tools.hybrid.direction import legacy_direction
         self.legacy = legacy_direction(plan, ctx['target'])
         self.kind = ctx['target']['transition']
         self.stop = None
@@ -90,8 +90,7 @@ class Review:
                 raise ValueError('Invalid intermediate stop')
 
     def info(self):
-        from tools.hybrid_director import offsets, suggest_stop
-        from tools.hybrid_storyboard import SPAN
+        from tools.hybrid.direction import offsets, suggest_stop
         end = self.end if self.stop is None else self.start + SPAN
         def schedule(until):
             return {str(n): [self.start] + [self.start + t for t in
@@ -110,12 +109,11 @@ class Review:
                     revision=signature([self.id, self.selected, self.stop]))
 
     def save(self, selection, revision, stop=None):
-        from tools.hybrid_production import resolve
+        from tools.hybrid.records import resolve
         state = read(self.record) if self.record.exists() else dict(version=PRODUCTION_VERSION, guides={})
         plan = compile_story(read(self.story), self.story.parent, version=state['version'])
         resolve(plan, state, self.record.parent)
         if self.section:
-            from tools.hybrid_storyboard import SPAN
             state = self.section
             plan['cached'] = self.start//SPAN
             cue = plan['shots'][plan['cached']]['cue']
@@ -128,7 +126,6 @@ class Review:
         if self.id != current.id or revision != current.info()['revision']:
             raise ValueError('Review changed on disk. Reopen before saving.')
         if stop is not None:
-            from tools.hybrid_storyboard import SPAN
             if self.end-self.start < 3*SPAN:
                 raise ValueError('A stop needs three shots. Keep the cue or edit the storyboard first.')
             ordered([stop], len(self.files))
@@ -168,57 +165,6 @@ class Review:
                         shot['needs'] = [x for x in shot['needs'] if x != 'establish opening from starter']
 
 
-def apply(plan, state, story, record, args):
-    """Bind each later discovery to the exact completed endpoint that produced it."""
-    from argparse import Namespace
-    from tools.hybrid_storyboard import boundary, SPAN
-    from tools.hybrid_director import direct
-    from copy import deepcopy
-    import tempfile
-    from pathlib import Path
-
-    after = getattr(args, 'after', None)
-    requested = boundary(after) if after is not None else None
-    early = requested is None or requested == plan['cached']*SPAN
-    quiet = Namespace()
-    apply_one(plan, state, story, record, args if early else quiet)
-    if 'discovery' in plan:
-        plan['discoveries'] = [plan['discovery']]
-    root = record.parent / (record.stem+'.discovery')
-    if early and not any(root.glob('continuation-*')):
-        return
-    # A fresh plan needs only Pillow. Load the render backend for continuations.
-    from tools.hybrid_run import preview, opening, variations
-    end = plan['frames'] if getattr(args, 'through', None) is None else boundary(args.through)
-    seeds = variations(getattr(args,'vary',[]), plan['cached']*SPAN, end)
-    found = early
-    for shot in plan['shots'][plan['cached']+1:]:
-        start = shot['start']
-        if start >= end or shot['action'] != 'transform':
-            continue
-        cue = plan['scenes'][shot['cue']]
-        previous = plan.get('discovery', {})
-        resume = (previous.get('stop') or {}).get('resume')
-        if start != cue['begin'] and start != resume:
-            continue
-        if requested != start and not any(root.glob(f'continuation-{start}-*')):
-            continue
-        prior = direct(deepcopy(plan))
-        with tempfile.TemporaryDirectory() as tmp:
-            first = opening(prior, state, story, record, Path(tmp))
-            rows = preview(prior, state, record, first, start, seeds)
-        if not rows or rows[-1]['action'] != 'reuse':
-            if requested == start:
-                raise ValueError(f'Complete the earlier shots through {start/FPS:g}s before discovery.')
-            break
-        run = record.parent/'.visualizer'/rows[-1]['key']/'run'
-        continuation(plan, state, story, record, shot, run, args if requested == start else quiet)
-        if requested == start:
-            found = True
-    if not found:
-        raise ValueError('Choose a transition start or the resume time of an intermediate stop')
-
-
 def continuation_intent(plan, shot):
     cue = plan['scenes'][shot['cue']]
     target = {k: v for k, v in cue.items() if k != 'transformation'}
@@ -229,8 +175,7 @@ def continuation_intent(plan, shot):
 def continuation(plan, state, story, record, shot, run, args):
     """Apply the same endpoint-bound proposal in review, planning and production."""
     from copy import deepcopy
-    from tools.hybrid_handoff import bind
-    from tools.hybrid_storyboard import SPAN
+    from tools.hybrid.handoff import bind
 
     root = proposal(record).parent
     start = shot['start']
@@ -286,7 +231,7 @@ def apply_one(plan, state, story, record, args):
                 return
         path = proposal_for(record, context(plan, state, story, record))
     if getattr(args, 'collect', False):
-        from tools.z_image import LocalComfy
+        from tools.hybrid.providers.z_image import LocalComfy
         if args.browser or args.serve:
             raise ValueError('Use --generate or --rank to open review')
         if not path.exists():
@@ -295,7 +240,7 @@ def apply_one(plan, state, story, record, args):
             plan['collected'] = args.candidates
             return
     if not path.exists() and (getattr(args, 'generate', False) or getattr(args, 'rank', False)):
-        from tools.z_image import LocalComfy
+        from tools.hybrid.providers.z_image import LocalComfy
         ctx = context(plan, state, story, record)
         discover(ctx, record, LocalComfy(args.port) if args.generate else None, args.candidates)
     if not path.exists():
@@ -313,5 +258,5 @@ def apply_one(plan, state, story, record, args):
         review.save(selection, review.info()['revision'])
     review.attach(plan)
     if getattr(args, 'browser', False) or getattr(args, 'serve', False):
-        from tools.keyframe_review import serve
+        from tools.hybrid.discovery.review import serve
         serve(review, args.browser)

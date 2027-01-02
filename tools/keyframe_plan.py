@@ -11,27 +11,9 @@ import numpy as np
 from tools.scene_readiness import Clip, Readiness
 from tools.scene_selection import Search, analysis_image, measure
 
-# Relative intervals, from room for an opening gesture to rapid change and release.
-# These proportions come from the artist's preferred six-guide study.
-RHYTHM = (4, 2, 1, 2, 3)
+from tools.hybrid.timing import positions
+
 STILL = dict(zoom=1, pan_x=0, pan_y=0, rotation=0)
-
-
-def positions(count, frames, stride):
-    """Resample the rhythm and quantize cumulative times, keeping both endpoints."""
-    if not all(type(x) is int and x > 0 for x in (count, frames, stride)):
-        raise ValueError('Use positive integer counts')
-    if count < 2 or frames % stride or count - 1 > frames // stride:
-        raise ValueError('Guides must fit between two distinct aligned endpoints')
-    if count == 2:
-        return [0, frames]
-    blocks = frames // stride
-    weights = np.interp(np.linspace(0, len(RHYTHM)-1, count-1), np.arange(len(RHYTHM)), RHYTHM)
-    times = [0]
-    for i, t in enumerate(np.cumsum(weights)[:-1], 1):
-        latest = blocks - (count-1-i)
-        times.append(min(latest, max(times[-1]+1, round(blocks*t/sum(weights)))))
-    return [t*stride for t in times] + [frames]
 
 
 def thin(vectors, limit):

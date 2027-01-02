@@ -11,26 +11,11 @@ command = parser.parse_args(sys.argv[1:2]).command
 sys.argv[:2] = ['visualizer ' + command]
 if command in ('plan', 'discover', 'review', 'produce') or (
         command == 'render' and len(sys.argv) > 1 and not sys.argv[1].startswith('-')):
-    from tools import hybrid_production
-    hybrid_production.main(command)
+    from tools.hybrid import cli
+    cli.main(command)
 elif command == 'finish':
-    from tools import finish_film
-    finish_film.main()
-elif command == 'setup':
-    from tools import preferences
-    preferences.main()
-elif command == 'check':
-    from tools import bundle_manifest
-    bundle_manifest.check_main()
-elif command in ('storage', 'cleanup'):
-    from tools import storage
-    storage.main(command)
-elif command == 'branch':
-    from tools import branch
-    branch.main()
-elif command == 'render':
-    from tools import cloud_render
-    cloud_render.main()
+    from tools.hybrid.finishing import cli
+    cli.main()
 else:
-    from tools import jobs
-    jobs.main(command)
+    from tools import legacy_cli
+    legacy_cli.main(command)

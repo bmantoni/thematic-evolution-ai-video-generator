@@ -10,14 +10,15 @@ from PIL import Image
 
 from tests.test_hybrid_discovery import Client, Encoder
 from tests.test_hybrid_ltx import template
-from tools import hybrid_director as director
-from tools import hybrid_handoff as handoff
-from tools.hybrid_discovery import collect, context, direction, pixels, save_json
-from tools.hybrid_ltx import graph_for_shot
-from tools.hybrid_production import main, resolve
-from tools.hybrid_story import TRANSITIONS, compile_story, signature
-from tools.keyframe_choices import Review, discover, proposal
-from tools.reference_replay import digest, read
+from tools.hybrid import direction as director, handoff
+from tools.hybrid.cli import main
+from tools.hybrid.discovery.choices import Review, discover, proposal
+from tools.hybrid.discovery.search import collect, context, direction
+from tools.hybrid.files import digest, read, save_json, signature
+from tools.hybrid.frames import pixels
+from tools.hybrid.providers.ltx import graph_for_shot
+from tools.hybrid.records import resolve
+from tools.hybrid.story import TRANSITIONS, compile_story
 
 
 class Director(unittest.TestCase):
@@ -166,7 +167,7 @@ class Director(unittest.TestCase):
         note = 'Paper fibers unwind from the page into branching twigs.'
         self.target['transformation'] = note
         save_json(self.story, self.board)
-        with patch('tools.z_image.LocalComfy.generate', side_effect=AssertionError):
+        with patch('tools.hybrid.providers.z_image.LocalComfy.generate', side_effect=AssertionError):
             revised = self.cli('plan')
         self.assertEqual(prior,digest(proposal(self.record)))
         self.assertEqual(revised['discovery']['selected'],[1,2,3,4])
@@ -231,7 +232,7 @@ class Director(unittest.TestCase):
         self.assertFalse(view.override.exists())
 
     def test_cached_legacy_candidates_reopen_without_generation(self):
-        from tools.hybrid_discovery import STRENGTHS
+        from tools.hybrid.discovery.search import STRENGTHS
         plan = self.plan()
         ctx = context(plan, self.state, self.story, self.record)
         key = signature(['z-image-1', plan['shots'][0]['intent'], pixels(ctx['source']), STRENGTHS])
