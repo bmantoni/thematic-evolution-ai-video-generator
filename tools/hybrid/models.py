@@ -25,11 +25,12 @@ def filename(key):
     return PurePosixPath(WEIGHTS[key]['path']).name
 
 
-def animation_rows():
+def animation_rows(weights=None):
     """Keep the original wire format and order for saved takes and Modal volumes."""
+    weights = WEIGHTS if weights is None else weights
     rows = []
     for key in ANIMATION:
-        entry = WEIGHTS[key]
+        entry = weights[key]
         rows.append([entry['repository'], entry['revision'], entry['source'],
                      str(PurePosixPath(entry['path']).parent), entry['bytes'], entry['sha256']])
     return rows

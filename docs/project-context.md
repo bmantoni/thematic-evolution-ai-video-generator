@@ -8,6 +8,8 @@ For agent-assisted creative work, start with the [hybrid creative guide](authori
 
 The [component map](hybrid-readiness.md#ownership-and-dependencies) describes the hybrid package and its shared dependencies. Use the [hybrid inventory and license review](hybrid-models.md#sources-and-terms) for model decisions. Keep v1 commands behind `tools/legacy_cli.py`. A hybrid production should remain usable without the v1 deployment tree. Preserve existing project records, shot identities and entry points across refactors.
 
+For v2.0.0, start with [migration](migration-v2.md) and [packaging](release-example.md#package-a-hybrid-release). The CLI resolves the application version through `tools/hybrid/versions.json` without changing the original Modal deployment or the v1 registry.
+
 The [hybrid deployment guide](hybrid-deployment.md) covers the three owner-dispatched workflows. Hybrid releases live in Modal separately from the v1 registry. The [26.5 trial](hybrid-readiness.md#265-candidate-validation) verified a private hybrid candidate and read-only retrieval. Promotion and publication require separate decisions.
 
 New productions use [cue-aware transition timing](hybrid-cli.md#transition-timing). The primary workflow uses local Z-Image Base, CPU CLIP and browser review before bounded LTX animation on Modal. Finish locally. Local LTX is optional. [Cloud discovery](hybrid-engine.md#proposed-modal-discovery) can follow v2.0. Use the [featured production checklist](release-example.md) when packaging the release.
