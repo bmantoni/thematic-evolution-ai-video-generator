@@ -104,7 +104,7 @@ class BuildProof(unittest.TestCase):
 
     def test_workflow_boundaries(self):
         root = proof.staging.ROOT
-        workflow = (root / ".github/workflows/deploy-engine.yml").read_text()
+        workflow = (root / ".github/workflows/deploy-engine.yml").read_text().split("\n  hybrid:")[0]
         self.assertIn("on:\n  workflow_dispatch:", workflow)
         self.assertEqual(workflow.count("default: false"), 2)
         for clause in ("github.run_attempt == 1", "inputs.approve_deploy && inputs.bounds_confirmed",

@@ -2,6 +2,12 @@ name: Deploy Engine
 on:
   workflow_dispatch:
     inputs:
+      engine:
+        description: Hybrid v2 (LTX animation) or legacy v1
+        type: choice
+        options: [hybrid, legacy]
+        default: hybrid
+        required: true
       reviewed_sha:
         description: Full reviewed main SHA
         type: string
@@ -12,7 +18,7 @@ on:
         required: true
         default: false
       target:
-        description: candidate keeps the default, build promotes, baseline or release ID restores
+        description: Hybrid candidate or promote:ID. Legacy candidate, build, baseline or release ID
         type: string
         required: true
         default: candidate
@@ -29,6 +35,7 @@ jobs:
   verify:
     if: >-
       github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&
+      inputs.engine == 'legacy' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       github.actor == 'bmantoni' && github.triggering_actor == 'bmantoni' &&
       inputs.approve_deploy && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
@@ -77,6 +84,7 @@ jobs:
     needs: verify
     if: >-
       github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&
+      inputs.engine == 'legacy' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       github.actor == 'bmantoni' && github.triggering_actor == 'bmantoni' &&
       inputs.approve_deploy && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
@@ -95,3 +103,41 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERIFIED: ${{ needs.verify.outputs.verified }}
         run: python3 -B tools/engine_release.py publish
+  hybrid:
+    if: >-
+      github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&
+      inputs.engine == 'hybrid' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      github.actor == 'bmantoni' && github.triggering_actor == 'bmantoni' &&
+      inputs.approve_deploy && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
+    environment: modal-dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install the locked Modal client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/bin/python" -m pip install --only-binary=:all: --require-hashes -r deploy/proof/builder.lock
+      - name: Build the LTX candidate
+        if: inputs.target == 'candidate'
+        id: image
+        timeout-minutes: 19
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          MODAL_ENVIRONMENT: visualizer-dev
+        run: '"$RUNNER_TEMP/client/bin/python" -B -m tools.hybrid.deployment build'
+      - name: Rehearse on CPU and register the candidate or promote the requested release
+        timeout-minutes: 9
+        env:
+          BUILT: ${{ steps.image.outputs.built }}
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          MODAL_ENVIRONMENT: visualizer-dev
+        run: '"$RUNNER_TEMP/client/bin/python" -B -m tools.hybrid.deployment deploy'

@@ -2,6 +2,12 @@ name: Provision model weights
 on:
   workflow_dispatch:
     inputs:
+      engine:
+        description: Hybrid v2 (LTX animation) or legacy v1
+        type: choice
+        options: [hybrid, legacy]
+        default: hybrid
+        required: true
       reviewed_sha:
         description: Full reviewed main SHA
         type: string
@@ -12,12 +18,12 @@ on:
         required: true
         default: false
       access_confirmed:
-        description: I accepted the FLUX.1 dev and Redux terms and verified Hugging Face access for both
+        description: I reviewed the selected model terms and verified access (legacy requires FLUX.1 dev and Redux)
         type: boolean
         required: true
         default: false
       approve_transfer:
-        description: Authorize two sequential CPU sandboxes (30 and 10 minutes) for six files up to 35.16 GB in visualizer-dev
+        description: Hybrid up to 40 GB on one CPU sandbox (15 min) or legacy up to 35.16 GB on two (30 and 10 min)
         type: boolean
         required: true
         default: false
@@ -31,6 +37,7 @@ jobs:
       github.repository == 'bmantoni/thematic-evolution-ai-video-generator' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       github.actor == 'bmantoni' && github.triggering_actor == 'bmantoni' &&
+      (inputs.engine == 'hybrid' || inputs.engine == 'legacy') &&
       inputs.approve_transfer && inputs.access_confirmed && inputs.bounds_confirmed && github.sha == inputs.reviewed_sha
     environment: modal-dev
     runs-on: ubuntu-24.04
@@ -46,11 +53,16 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/client"
           "$RUNNER_TEMP/client/bin/python" -m pip install --only-binary=:all: --require-hashes -r deploy/proof/builder.lock
-      - name: Verify or provision the base and Redux weights
+      - name: Verify or provision the selected model set
         timeout-minutes: 49
         env:
+          ENGINE: ${{ inputs.engine }}
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
           MODAL_ENVIRONMENT: visualizer-dev
         run: |
-          "$RUNNER_TEMP/client/bin/python" -B tools/provision_models.py
+          if [ "$ENGINE" = hybrid ]; then
+            "$RUNNER_TEMP/client/bin/python" -B -m tools.hybrid.deployment provision
+          else
+            "$RUNNER_TEMP/client/bin/python" -B tools/provision_models.py
+          fi

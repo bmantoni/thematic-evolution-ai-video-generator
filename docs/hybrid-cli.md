@@ -16,7 +16,7 @@ Start in Bash at the root of a source checkout. The current `visualizer setup` p
 | --- | --- |
 | Plan and preview | Python with the Linux requirements. The example below uses the bundled wolf starter. |
 | Discover and rank new stills | Local ComfyUI with the [three Z-Image files](hybrid-models.md#discovery), plus CPU CLIP in the ranking environment. Only boards with a reference need the extra conditioning nodes. |
-| Animate | Use [Modal LTX](#start-only-the-shots-you-chose) with an existing hybrid workspace. You can skip installing LTX on your own GPU. The v1 workflows provision a different engine. |
+| Animate | Use [Modal LTX](#start-only-the-shots-you-chose) with a [provisioned workspace](hybrid-deployment.md). You can skip installing LTX on your own GPU. |
 | Assemble and finish | FFmpeg and FFprobe. For interpolated edits, use the [RIFE 4.6 executable for your OS](#finish-a-whole-film-automatically). |
 
 For a [single installation with Modal and ranking](hybrid-models.md#client-dependencies), use the combined requirements. Run `./visualizer models` to list assets or [check an installation offline](hybrid-models.md#check-an-installation).

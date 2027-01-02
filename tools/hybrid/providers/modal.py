@@ -2,10 +2,10 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import zipfile
 
 from tools.hybrid.files import digest, save
+from tools.hybrid.providers import releases
 from tools.hybrid.providers.shots import APP, MODELS, RESOURCES, ROOT, TIMEOUT, WEIGHTS, update, wait_for
 
 
@@ -15,17 +15,20 @@ class Cloud:
         self.api = modal
 
     def start(self, folder, job):
-        image = os.getenv('VISUALIZER_LTX_IMAGE')
-        if not image or not image.startswith('im-'):
-            raise ValueError('Set VISUALIZER_LTX_IMAGE to the tested LTX sandbox image ID')
         env = os.getenv('MODAL_ENVIRONMENT', 'visualizer-dev')
         volume = self.api.Volume
-        weights = volume.from_name(WEIGHTS, environment_name=env, version=2)
-        if json.loads(b''.join(weights.read_file('/ok.json'))) != MODELS:
-            raise ValueError('Unverified model inventory')
-        sizes = {entry.path.lstrip('/'):entry.size for entry in weights.iterdir('/', recursive=True)}
-        if any(sizes.get(kind+'/'+Path(name).name) != size for _,_,name,kind,size,_ in MODELS):
-            raise ValueError('Missing or incomplete LTX models')
+        key = os.getenv('VISUALIZER_LTX_RELEASE')
+        image = os.getenv('VISUALIZER_LTX_IMAGE')
+        if key:
+            if image or key == 'default':
+                raise ValueError('Use one exact VISUALIZER_LTX_RELEASE ID and unset VISUALIZER_LTX_IMAGE')
+            catalog = volume.from_name(releases.CATALOG, environment_name=env, version=2)
+            key, item = releases.resolve(catalog, key, local=True)
+            image = item['image']
+            job['release'] = key
+        if not image or not image.startswith('im-'):
+            raise ValueError('Set VISUALIZER_LTX_RELEASE or the earlier VISUALIZER_LTX_IMAGE')
+        weights = releases.verified(volume.from_name(WEIGHTS, environment_name=env, version=2), MODELS)
         app = self.api.App.lookup(APP, environment_name=env)
         ident = job['name']
         update(folder, job, environment=env, image=image, worker=digest(ROOT/'worker.py'))

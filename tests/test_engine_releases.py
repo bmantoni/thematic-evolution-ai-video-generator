@@ -1085,9 +1085,11 @@ class Releases(unittest.TestCase):
         for name in ["deploy-engine", "render-engine"]:
             text = (cli.ROOT / f".github/workflows/{name}.yml").read_text()
             self.assertEqual(text.count("contents: write"), 1)
-            self.assertEqual(text.count("github.run_attempt == 1"), 2)
-            self.assertEqual(text.count("github.sha == inputs.reviewed_sha"), 2)
+            self.assertEqual(text.count("github.run_attempt == 1"), 3)
+            self.assertEqual(text.count("github.sha == inputs.reviewed_sha"), 3)
             self.assertEqual(text.count("default: false"), 2)
             self.assertIn("group: visualizer-modal", text)
-            self.assertNotIn("secrets.", text.split("contents: write")[1].split("  render:")[0])
+            write_job = text.split("contents: write")[1].split("\n  hybrid:")[0].split("\n  render:")[0]
+            self.assertNotIn("secrets.", write_job)
+            self.assertEqual(text.count("contents: read"), 2)
             self.assertNotIn("${{ inputs.", text)

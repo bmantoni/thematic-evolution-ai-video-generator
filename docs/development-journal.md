@@ -1,5 +1,13 @@
 # Development journal
 
+## Milestone 26.4 | Releasing the animation worker (#157)
+
+The [deployment workflows](hybrid-deployment.md) follow the split we used to make both films. Discovery and frame selection happen locally. Only LTX needs a persistent GPU-ready environment on Modal. The old research volume already contains the three files in the right order. Check its receipt and sizes before downloading anything, then verify the content hashes during CPU rehearsal. Keep the compiler and Python header probe in the image build because the first LTX experiment failed when Triton needed to compile a kernel.
+
+The hybrid release ID binds the worker, workflows, image and model inventory. A candidate gets an ID before anyone changes the default. The CLI accepts a specific ID so an artist can keep using it across editing sessions. A GitHub preview records its resolved selection before launching one sandbox. The image carries the public wolf starter, prompt and preview implementation so an older release can still run its own check.
+
+We tested the lifecycle with simulated provider responses. A local rehearsal packaged the public starter and used a repeated still in place of inference. Real FFmpeg produced and decoded exactly 96 frames at 1792 × 1008 and 24 fps, and the receipt hash matched. Live image construction, the six-minute CPU check of the mounted weights and the L40S preview still need separate validation. The v1 registry and its default are independent.
+
 ## Milestone 26.3 | What a model checksum can tell us (#157)
 
 The [hybrid inventory](../tools/hybrid/models.json) now describes the files used for each stage. Keep the wire format for LTX stable. Reordering the same three models would give the worker a new volume name and make saved shots look stale. License notes and changes to discovery should never invalidate an approved animation on their own.

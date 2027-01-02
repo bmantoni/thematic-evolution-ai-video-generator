@@ -1080,7 +1080,7 @@ class PrivateRender(unittest.TestCase):
             decode("video", benchmark=True)
 
     def test_dispatch(self):
-        text = (client.ROOT / ".github/workflows/deploy-engine.yml").read_text()
+        text = (client.ROOT / ".github/workflows/deploy-engine.yml").read_text().split("\n  hybrid:")[0]
         for guard in ("on:\n  workflow_dispatch:", "github.run_attempt == 1", "contents: read",
                       "inputs.approve_deploy && inputs.bounds_confirmed",
                       "github.sha == inputs.reviewed_sha", "group: visualizer-modal",

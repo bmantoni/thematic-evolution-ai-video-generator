@@ -90,6 +90,8 @@ def main(env):
     if sys.argv[1:]:
         raise ValueError("Unexpected arguments")
     inputs = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())["inputs"]
+    if inputs.get('engine') == 'legacy':
+        inputs.pop('engine')
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
                                    env={"PATH": env["PATH"]}).strip()
     authorize(env, inputs, head)

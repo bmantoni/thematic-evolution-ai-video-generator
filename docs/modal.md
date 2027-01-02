@@ -1,5 +1,7 @@
 # Running on cloud GPUs with Modal
 
+This guide covers v1. Choose **legacy** in GitHub Actions. For Z-Image and LTX, use [hybrid client setup](hybrid-models.md#modal-setup) or [deploy the hybrid engine](hybrid-deployment.md).
+
 [Back to the README](../README.md) · [Local rendering](../LEGACY.md#running-locally) · [Storyboard settings](../LEGACY.md#storyboard-basics)
 
 Using Ubuntu or WSL 2? Follow the [Linux guide](linux.md#use-modal-from-ubuntu) for native validation, RIFE paths and Linux sign-in. The commands below use Windows PowerShell.

@@ -80,21 +80,24 @@ modal environment list
 
 Complete the browser sign-in for the workspace containing the animation resources. Renew the token the same way when needed. Never put credentials in a storyboard or commit them.
 
-**New workspace?** An administrator can create the [environment](https://modal.com/docs/guide/environments) once with `modal environment create visualizer-dev`. An empty environment still needs the `visualizer-custom` app, a verified LTX volume and a compatible ComfyUI image. The current GitHub provisioning workflow sets up v1 only. [Hybrid provisioning is in progress](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157). Until then, use an existing hybrid workspace or local animation.
+**New workspace?** Follow the [operator setup](hybrid-deployment.md) to provision LTX and register a candidate. The preview workflows are awaiting live validation.
 
-**Ready workspace.** Ask the operator for the tested image ID. Replace the placeholder below and change the environment name if needed. Run these exports in each new terminal.
+**Ready workspace.** Replace the placeholder below with the full 64-character release ID from the deployment summary. Run these commands in each new terminal. Use the matching release checkout if the CLI reports a worker or template mismatch.
 
 ```bash
 export MODAL_ENVIRONMENT=visualizer-dev
-export VISUALIZER_LTX_IMAGE=im-YOUR-IMAGE-ID
+unset VISUALIZER_LTX_IMAGE
+export VISUALIZER_LTX_RELEASE=YOUR_FULL_RELEASE_ID
 ./visualizer produce samples/porcelain-passage.json --through 4
 ```
+
+For earlier research images, leave `VISUALIZER_LTX_RELEASE` unset and export `VISUALIZER_LTX_IMAGE` with the existing image ID instead. Use one selector at a time.
 
 The last line previews cost offline. It cannot validate your credentials or the remote installation. [Explicitly authorize a shot](../README.md#animate-one-shot-on-modal) only when ready.
 
 ## Animation
 
-[Modal animation](hybrid-cli.md#start-only-the-shots-you-chose) currently requires an existing hybrid workspace. The v1 provisioning workflow installs a different set of models. For **optional local animation**, use the following files under `ComfyUI/models/` and run `./visualizer models animation --check /path/to/ComfyUI/models`. The three files occupy 39.98 GB on disk.
+[Provision Modal animation](hybrid-deployment.md) once per workspace. For **optional local animation**, use the following files under `ComfyUI/models/` and run `./visualizer models animation --check /path/to/ComfyUI/models`. The three files occupy 39.98 GB on disk.
 
 | File in ComfyUI | Purpose |
 | --- | --- |
