@@ -2,7 +2,7 @@
 
 Follow this guide if you operate the GitHub workflows. If someone has already provisioned the workspace, ask them for the **full hybrid release ID** and go to [client setup](hybrid-models.md#modal-setup).
 
-These manual workflows are restricted to this repository's owner on `main`. The new hybrid path is awaiting its first live validation. Each operation can incur compute and storage charges. Check your account limit first. The workflows never start another paid attempt automatically.
+These manual workflows are restricted to this repository's owner on `main`. The [candidate trial](hybrid-readiness.md#265-candidate-validation) used a pre-existing model volume. A new workspace also requires the initial transfer. Each operation can incur compute and storage charges. Check your account limit first. The workflows never start another paid attempt automatically.
 
 ## Prepare the workspace once
 

@@ -80,7 +80,7 @@ modal environment list
 
 Complete the browser sign-in for the workspace containing the animation resources. Renew the token the same way when needed. Never put credentials in a storyboard or commit them.
 
-**New workspace?** Follow the [operator setup](hybrid-deployment.md) to provision LTX and register a candidate. The preview workflows are awaiting live validation.
+**New workspace?** Follow the [operator setup](hybrid-deployment.md) to provision LTX and register a candidate. See the [candidate validation results](hybrid-readiness.md#265-candidate-validation).
 
 **Ready workspace.** Replace the placeholder below with the full 64-character release ID from the deployment summary. Run these commands in each new terminal. Use the matching release checkout if the CLI reports a worker or template mismatch.
 
