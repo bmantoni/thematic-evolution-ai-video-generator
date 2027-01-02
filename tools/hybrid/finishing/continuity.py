@@ -8,13 +8,13 @@ import tempfile
 import cv2
 import numpy as np
 
-from tools.finish_film import check_times, constraints, inspect_video
-from tools.glide_study import reframe
-from tools.hybrid_discovery import save_json
-from tools.hybrid_story import signature
-from tools.hybrid_storyboard import FPS, SPAN
-from tools.hybrid_takes import inspect
-from tools.reference_replay import digest, encode, read
+from tools.hybrid.archive import encode
+from tools.hybrid.files import digest, read, save_json, signature
+from tools.hybrid.finishing.camera import reframe
+from tools.hybrid.finishing.motion import constraints
+from tools.hybrid.receipts import inspect
+from tools.hybrid.timing import FPS, SPAN
+from tools.hybrid.video import check_times, inspect_video
 
 
 def alternating(changes):

@@ -1,16 +1,15 @@
 """Record an offline film baseline or compare a reconstruction to that baseline."""
 import argparse
 import json
-import math
 from pathlib import Path
 import subprocess
 
 import cv2
 import numpy as np
 
-from tools.finish_film import check_times, inspect_video
-from tools.motion_study import measure
-from tools.reference_replay import digest
+from tools.hybrid.video import inspect_video, validate_timing
+from tools.hybrid.finishing.camera import measure
+from tools.hybrid.files import digest
 from tools.scene_selection import center, high
 
 
@@ -21,21 +20,6 @@ def frame_hashes(video):
         '-fps_mode', 'passthrough', '-f', 'framehash', '-hash', 'sha256', '-'], text=True)
     return [line.rsplit(',', 1)[-1].strip() for line in lines.splitlines()
             if line and not line.startswith('#')]
-
-
-def validate_timing(video, count, fps):
-    times = inspect_video(video)
-    check_times(times, fps, count)
-    if abs(times[0]) > .002:
-        raise ValueError('Expected the film to start at zero')
-    # Presentation timestamps do not tell us how long the last frame stays on screen.
-    duration = subprocess.check_output([
-        'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration',
-        '-of', 'default=noprint_wrappers=1:nokey=1', str(video)], text=True).strip()
-    if not duration or duration == 'N/A':
-        raise ValueError('Expected a video stream with a known duration')
-    if not math.isclose(float(duration), count / fps, abs_tol=.002):
-        raise ValueError('Film duration differs from the frame clock')
 
 
 def metrics(video, size):

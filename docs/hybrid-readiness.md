@@ -16,10 +16,20 @@
 
 ## Ownership and dependencies
 
-- **Story and direction.** `hybrid_story` compiles scene arrivals using the shared musical clock. `hybrid_director` schedules guides. `hybrid_coordinator` waits for a verified endpoint before the next discovery.
-- **Discovery and review.** `hybrid_discovery` and `z_image` create stills. `keyframe_rank` scores them. `keyframe_choices` keeps the proposal and artist’s decision separate. Verify the actual incoming frame, the reviewed stills and the motion note before changing an uncertain destination.
-- **Production.** `hybrid_run` checks reuse and limits. `hybrid_takes` verifies inputs and receipts. `shot_backend` supplies the LTX worker settings to both the estimate and submission. Both renderers share the arithmetic in `compute_estimate`. The hybrid client no longer imports the old deployment to calculate a price.
-- **Finishing.** `hybrid_assembly` writes the movie and cut record. `whole_film` applies one timing plan to the original assembly. Keep the cut beside it and preserve the unprocessed file. A pass may leave an interval unchanged.
+The [launcher](../visualizer) selects the engine before loading it. Use `render STORY.json` for a hybrid chapter and `render --bundle DIRECTORY` for v1. The [v1 command handler](../tools/legacy_cli.py) retains the released bundle, job, branch and storage paths. Keep `chain_flux.py` and the v1 source inventory in place. Older bundles, launchers and deployment records depend on them.
+
+| Component | Input and responsibility | Output |
+| --- | --- | --- |
+| [Story](../tools/hybrid/story.py) and [timing](../tools/hybrid/timing.py) | Compile scene arrivals, musical cues and relative image paths. | Four-second shot plan with content identifiers. |
+| [Discovery](../tools/hybrid/discovery/) | Generate a sequence of stills, rank it and save browser decisions separately from proposals. | Selected stills and a destination for the current transition. |
+| [Direction](../tools/hybrid/direction.py) | Combine scene intent, incoming motion and chosen guides. | Motion prompt, guide times and strengths. |
+| [Production](../tools/hybrid/production/) | Check for reusable takes, enforce per-command limits, pause for review and resume at verified endpoints. | Saved jobs, verified shots, assembled MP4 and cut record. |
+| [Providers](../tools/hybrid/providers/) | Build workflows and communicate with local ComfyUI or Modal. Use the saved provider on reconnect. | Generated images or a shot receipt and frames. |
+| [Finishing](../tools/hybrid/finishing/) | Measure the assembled film, preserve cues and apply optional camera and cadence adjustments. | A local timing plan and, with RIFE, a separate finished MP4. |
+
+**Shared code.** The hybrid package uses the musical clock in `storyboard_timing.py`, the matcher in `tools/scene_readiness.py` and the estimator in `tools/compute_estimate.py`. LTX templates, inventory and worker remain in [tools/ltx](../tools/ltx/). Discovery and finishing can read [production decisions](../tools/hybrid/records.py) or [shot receipts](../tools/hybrid/receipts.py) without submitting work. Keep the cut beside its unprocessed film.
+
+**Compatibility.** Keep saved production versions, discovery keys, model identifiers, graph inputs and take paths stable across code moves. Test an existing project before changing them. The supported interfaces are the CLI, documented study commands and saved project formats. Python imports internal to the engine changed in 26.2.
 
 ## Model and software review
 

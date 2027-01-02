@@ -12,12 +12,15 @@ from urllib.parse import urlsplit
 import numpy as np
 from PIL import Image
 
-from tools import keyframe_choices as choices
-from tools.hybrid_discovery import context, collect, pixels, save_json
-from tools.hybrid_production import resolve, main
-from tools.hybrid_story import compile_story
-from tools.keyframe_review import session
-from tools.z_image import graph
+from tools.hybrid.cli import main
+from tools.hybrid.discovery import choices
+from tools.hybrid.discovery.review import session
+from tools.hybrid.discovery.search import collect, context
+from tools.hybrid.files import save_json
+from tools.hybrid.frames import pixels
+from tools.hybrid.providers.z_image import graph
+from tools.hybrid.records import resolve
+from tools.hybrid.story import compile_story
 
 
 class Encoder:
@@ -79,7 +82,7 @@ class Discovery(unittest.TestCase):
             nodes = graph('input', 'text', 100, .6, 'ref' if ref else None)
             self.assertEqual(any(n['class_type']=='UntwistingRoPE' for n in nodes.values()), i == 0)
         self.assertEqual(self.open().auto, [1, 2, 3])
-        with patch('tools.z_image.LocalComfy.generate', side_effect=AssertionError):
+        with patch('tools.hybrid.providers.z_image.LocalComfy.generate', side_effect=AssertionError):
             result = self.cli('discover', '--generate')
         self.assertEqual(result['discovery']['selected'], [1, 2, 3])
         self.assertTrue(result['discovery']['scores'][3]['ready'])
@@ -115,14 +118,14 @@ class Discovery(unittest.TestCase):
     def test_split_collection_and_unattended_generation(self):
         # A separate production gets an isolated proposal. Simulate interruption
         # between collection and ranking, then verify no GPU retry is needed.
-        with patch('tools.z_image.LocalComfy', return_value=Client()) as make:
+        with patch('tools.hybrid.providers.z_image.LocalComfy', return_value=Client()) as make:
             self.cli('discover', '--production', 'split.json', '--collect', '--candidates', '3')
             self.assertEqual(len(make.return_value.calls), 3)
         with patch('tools.scene_readiness.Clip', return_value=Encoder()), \
-                patch('tools.z_image.LocalComfy.generate', side_effect=AssertionError):
+                patch('tools.hybrid.providers.z_image.LocalComfy.generate', side_effect=AssertionError):
             ranked = self.cli('discover', '--production', 'split.json', '--rank', '--candidates', '3')
         self.assertEqual(ranked['discovery']['selected'], [1, 2, 3])
-        with patch('tools.z_image.LocalComfy', return_value=Client()) as make, \
+        with patch('tools.hybrid.providers.z_image.LocalComfy', return_value=Client()) as make, \
                 patch('tools.scene_readiness.Clip', return_value=Encoder()):
             once = self.cli('discover', '--production', 'new.json', '--generate', '--candidates', '3')
             self.assertEqual(len(make.return_value.calls), 3)
@@ -130,7 +133,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(once['discovery'], self.cli('review', '--production', 'new.json')['discovery'])
 
     def test_resume_only_missing_frames_and_suggest_uncertain_fallback(self):
-        from tools.keyframe_rank import rank
+        from tools.hybrid.discovery.rank import rank
         client = Client()
         files = collect(self.ctx, client, 5)
         self.assertEqual(len(client.calls), 1)

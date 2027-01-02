@@ -2,8 +2,8 @@
 from pathlib import Path
 import os
 
-from tools.reference_replay import digest, read
-from tools.hybrid_discovery import png, pixels
+from tools.hybrid.files import digest, read
+from tools.hybrid.frames import pixels, png
 
 
 def bind(run, folder, project=True):
@@ -117,3 +117,17 @@ def forecast(before, after, source, info):
         raise ValueError('Could not encode projected starting view')
     return source, data.tobytes(), dict(info, projected=True, transform=transform.tolist(),
                                         reason='Coherent movement in the preceding shot')
+
+
+def prefix_metadata(path):
+    from tools.hybrid.video import inspect_video, check_times
+    from tools.hybrid.timing import FPS, SPAN
+    info = inspect_video(path)
+    check_times(info, FPS, len(info))
+    import cv2
+    video = cv2.VideoCapture(str(path))
+    size = tuple(int(video.get(field)) for field in (cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT))
+    video.release()
+    if len(info) % SPAN or size != (1792, 1008):
+        raise ValueError('Prefix must be a 1792 x 1008 hybrid film of complete shots')
+    return dict(frames=len(info), sha256=digest(path))

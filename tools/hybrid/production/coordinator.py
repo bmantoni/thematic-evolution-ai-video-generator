@@ -3,10 +3,11 @@ from argparse import Namespace
 from copy import deepcopy
 import shlex
 
-from tools import hybrid_takes as takes
-from tools import keyframe_choices as choices
-from tools.hybrid_director import direct
-from tools.hybrid_storyboard import FPS, SPAN
+from tools.hybrid.direction import direct
+from tools.hybrid.discovery import choices
+from tools.hybrid.production import takes
+from tools.hybrid.receipts import inspect
+from tools.hybrid.timing import FPS, SPAN
 
 
 def transitions(plan, state, end):
@@ -95,7 +96,7 @@ class Coordinator:
                     guides = [takes.fingerprint(p) for p in takes.inputs(shot, self.record.parent)]
                     key = takes.identify(shot, seeds.get(start), takes.fingerprint(source), guides)
                     row['key'] = key
-                    row['action'], source = takes.inspect(self.record.parent/'.visualizer'/key)
+                    row['action'], source = inspect(self.record.parent/'.visualizer'/key)
                     continue
                 source = None
             if start in self.searches:

@@ -1,5 +1,13 @@
 # Development journal
 
+## Milestone 26.2 | Separating the engine without losing work (#157)
+
+The main migration risk was making a saved film look like a new production. The client identifies a take by the model inventory, generated workflow, source and guide pixels. We preserved those inputs and the saved director versions while grouping [the engine components](hybrid-readiness.md#ownership-and-dependencies). We kept the original v1 entry point because deployment inventories and local bundle commands use its exact path.
+
+For the two public hybrid boards, the plan, review JSON, preview and calculated shot identities matched the pre-move baseline at `9143162`. The identity comparison covered production versions 1, 2 and 3. The v1 engine, runner and scene package bytes and the release input files also matched.
+
+A second rehearsal used the pre-move CLI with simulated image and video providers to save four shots and two reviewed transitions. In a temporary source tree without the v1 renderer or research commands, the new CLI retained the choices, estimated zero new jobs and rebuilt the same 16-second MP4 byte for byte. FFmpeg ran locally. This checked compatibility in the existing Python environment. A fresh machine and live candidate still need validation under 26.5.
+
 ## Milestone 26.1 | Decide on stills before paying for motion (#157)
 
 The 76-second transfer film used five local LTX shots and fourteen Modal shots. Local animation worked, but a later attempt coincided with driver errors and a Windows restart. The artist can make most of the important decisions on stills. In the last journey, changing the destination from candidate 4 to 6 was a meaningful creative choice before animation. Local Z-Image discovery and CPU ranking let the artist make that decision without spending on a cloud shot.

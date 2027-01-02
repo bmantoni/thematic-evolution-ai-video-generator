@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from tools.motion_study import smooth
+from tools.hybrid.finishing.camera import smooth
 
 
 def runs(mask):

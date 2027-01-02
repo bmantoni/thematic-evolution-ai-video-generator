@@ -1,5 +1,5 @@
 """Turn scene intent and local discovery evidence into inspectable LTX shot decisions."""
-from tools.hybrid_storyboard import SPAN, STRIDE
+from tools.hybrid.timing import SPAN, STRIDE
 
 # Early, middle, arrival. Content and camera come from the artist.
 BEATS = {
@@ -132,7 +132,7 @@ def _per_shot(kind, length, count):
             steps = [round((j/n)**1.5 * (SPAN//STRIDE)) * STRIDE for j in range(1, n+1)]
             steps[0] = max(STRIDE, steps[0])
         elif kind == 'morph':
-            from tools.keyframe_plan import positions
+            from tools.hybrid.timing import positions
             steps = positions(n+1, SPAN, STRIDE)[1:]
         else:
             steps = [round(j/n * (SPAN//STRIDE)) * STRIDE for j in range(1, n+1)]

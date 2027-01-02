@@ -11,19 +11,15 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from tools import shot_backend as backend
-from tools.hybrid_discovery import save_json
-from tools.hybrid_production import main
-from tools.reference_replay import read, digest
+from tools.hybrid.cli import main
+from tools.hybrid.files import digest, read, save_json
+from tools.hybrid.providers import animation as real_backend, shots as backend
 
 
 def frame(color, size=(1792, 1024)):
     target = io.BytesIO()
     Image.new('RGB', size, color).save(target, 'PNG')
     return target.getvalue()
-
-
-real_backend = backend.backend
 
 
 class Receiver:
@@ -60,7 +56,7 @@ class Chapter(unittest.TestCase):
                                   dict(seconds=4,prompt='A boat', elaboration='The sail opens.')])
         save_json(self.story,self.board)
         self.fake = Receiver()
-        mock = patch('tools.shot_backend.backend',return_value=self.fake)
+        mock = patch('tools.hybrid.providers.animation',return_value=self.fake)
         self.factory = mock.start()
         self.addCleanup(mock.stop)
 
@@ -132,7 +128,7 @@ class Chapter(unittest.TestCase):
                         if len(read(p)['takes']) == 2)
         self.story = original
         self.factory.reset_mock()
-        with patch('tools.hybrid_assembly.assemble') as assemble, patch('shutil.which',return_value='ffmpeg'):
+        with patch('tools.hybrid.production.assembly.assemble') as assemble, patch('shutil.which',return_value='ffmpeg'):
             self.cli('--assemble','--output','cut-a')
             self.assertEqual(assemble.call_args.args[0]['takes'],[p.name for p in self.fake.calls])
             with self.assertRaises(SystemExit):
@@ -159,7 +155,7 @@ class Chapter(unittest.TestCase):
             self.cli('--after',4,'--generate',cmd='discover')
         self.run_two('--through',4)
         frames = [frame(c, (1792,1008)) for c in ['red','green','purple']]
-        with patch('tools.z_image.LocalComfy.generate',side_effect=[(f,{}) for f in frames]) as gen, \
+        with patch('tools.hybrid.providers.z_image.LocalComfy.generate',side_effect=[(f,{}) for f in frames]) as gen, \
                 patch('tools.scene_readiness.Clip',return_value=Encoder()):
             self.cli('--after',4,'--generate','--candidates',3,cmd='discover')
         self.assertEqual(Image.open(io.BytesIO(gen.call_args_list[0].args[0])).getpixel((1,1)), (255,255,0))
@@ -192,7 +188,7 @@ class Chapter(unittest.TestCase):
             return self.fake.end
 
         reconnected = False
-        with patch.object(backend,'LocalComfy') as server:
+        with patch('tools.hybrid.providers.local.ComfyClient') as server:
             server.return_value.request.side_effect = request
             server.return_value.upload.side_effect = ['a.png','b.png']
             with self.assertRaises(SystemExit):

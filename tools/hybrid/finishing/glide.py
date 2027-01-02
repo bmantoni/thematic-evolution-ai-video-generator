@@ -7,14 +7,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from tools.finish_film import check_times, inspect_video
-from tools.glide_study import scales, reframe
-from tools.hybrid_discovery import save_json
-from tools.hybrid_story import signature
-from tools.hybrid_storyboard import SPAN, FPS
-from tools.hybrid_takes import inspect
-from tools.motion_study import measure
-from tools.reference_replay import digest, encode, read
+from tools.hybrid.archive import encode
+from tools.hybrid.files import digest, read, save_json, signature
+from tools.hybrid.finishing.camera import measure, reframe, scales
+from tools.hybrid.receipts import inspect
+from tools.hybrid.timing import FPS, SPAN
+from tools.hybrid.video import check_times, inspect_video
 
 
 def pass_through(motion, height):

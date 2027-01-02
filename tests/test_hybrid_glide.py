@@ -7,12 +7,10 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
-from tools import hybrid_glide as glide
-from tools.hybrid_discovery import save_json
-from tools.hybrid_handoff import bind, load
-from tools.hybrid_production import resolve
-from tools.hybrid_story import signature
-from tools.reference_replay import digest, read
+from tools.hybrid.files import digest, read, save_json, signature
+from tools.hybrid.finishing import glide
+from tools.hybrid.handoff import bind, load
+from tools.hybrid.records import resolve
 
 
 def motion(advance, approach=1.8):

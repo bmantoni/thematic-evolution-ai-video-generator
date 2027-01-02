@@ -6,6 +6,8 @@ For creative decisions, see [Direct a hybrid film with an artist](authoring/crea
 
 **Current format.** Plan around four-second shots. For LTX production and transformation smoothing, use 1792 x 1008 at 24 fps. Use silent footage for finishing and add audio afterward.
 
+**Continuing an existing project?** Use the same storyboard and working directory. Keep the production JSON, discovery folder and hidden `.visualizer/` folder together. Preview with `./visualizer produce story.json` to check which shots the engine can reuse. For a [v1 bundle](../LEGACY.md), keep using `./visualizer render --bundle` with the bundle directory.
+
 ## Choose your setup
 
 Start in Bash at the root of a source checkout. The current `visualizer setup` preferences apply to v1 bundles. Follow the steps here for a hybrid storyboard. [Install the Linux or WSL tools](linux.md#install-once) and activate that environment. Planning works before you install models. Use a short project path outside the checkout for your own board and images. Nested discovery paths can exceed the Windows path limit.

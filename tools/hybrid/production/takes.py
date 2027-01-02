@@ -6,15 +6,15 @@ import time
 
 from PIL import Image
 
-from tools.hybrid_discovery import save_json
-from tools.hybrid_ltx import graph_for_shot, package
-from tools.hybrid_story import signature
-from tools.reference_replay import read, digest
-from tools import shot_backend as backend
+from tools.hybrid import providers
+from tools.hybrid.files import digest, read, save_json, signature
+from tools.hybrid.providers import shots
+from tools.hybrid.providers.ltx import graph_for_shot, package
+from tools.hybrid.receipts import verify
 
 
 def settings(shot, seed):
-    template = read(backend.ROOT/('single.json' if len(shot['guide_frames']) == 1 else 'pair.json'))
+    template = read(shots.ROOT/('single.json' if len(shot['guide_frames']) == 1 else 'pair.json'))
     if seed is not None:
         template['13']['inputs']['noise_seed'] = seed
     return template
@@ -41,37 +41,7 @@ def inputs(shot, folder):
 def identify(shot, seed, source, guides):
     # The filename prefix depends on the chapter offset, but has no visual effect.
     graph = graph_for_shot(settings(shot, seed), shot, 0)
-    return signature([backend.MODEL_ID, graph, source, guides])
-
-
-def verify(folder, job, receipt):
-    if (receipt['workflow_sha256'] != job['inputs']['workflow-api.json']
-            or len(receipt['frames']) != 97):
-        raise ValueError('Mismatched workflow or frame count')
-    for i in range(97):
-        name = f'frame_{i:03d}.png'
-        frame = folder/'run'/name
-        if digest(frame) != receipt['frames'][name]:
-            raise ValueError(f'Frame verification failed: {frame}')
-        with Image.open(frame) as image:
-            if image.size != (1792, 1024) or image.format != 'PNG':
-                raise ValueError(f'Unexpected frame format: {frame}')
-            image.verify()
-    return folder/'run/frame_096.png'
-
-
-def inspect(folder):
-    if not folder.exists():
-        return 'new', None
-    job = read(folder/'job.json')
-    if job['key'] != folder.name:
-        raise ValueError('Take identity changed')
-    if job['status'] != 'complete':
-        return job['status'], None
-    path = folder/'run/receipt.json'
-    if digest(path) != job['receipt']:
-        raise ValueError('Changed shot receipt. No automatic regeneration.')
-    return 'reuse', verify(folder, job, read(path))
+    return signature([shots.MODEL_ID, graph, source, guides])
 
 
 def prepare(folder, shot, index, seed, paths, provider, source, guides):
@@ -82,8 +52,8 @@ def prepare(folder, shot, index, seed, paths, provider, source, guides):
         hashes = package(staged, template, shot, index, paths)
         if [fingerprint(p) for p in paths] != [source, *guides]:
             raise ValueError('Shot inputs changed during preparation')
-        job = dict(key=folder.name, name=backend.identity(), status='prepared', provider=provider,
-                   created=time.time(), model_set=backend.MODEL_ID, inputs=hashes,
+        job = dict(key=folder.name, name=shots.identity(), status='prepared', provider=provider,
+                   created=time.time(), model_set=shots.MODEL_ID, inputs=hashes,
                    direction=shot['direction'], seed=template['13']['inputs']['noise_seed'],
                    source=source, guides=guides, positions=shot['guide_frames'])
         (staged/'run').mkdir()
@@ -97,10 +67,10 @@ def execute(folder, job, port, *, reconnect):
     if reconnect:
         if job['status'] not in ('submitting', 'running'):
             raise ValueError('No submitted job to reconnect to')
-        client = backend.backend(job['provider'], port)
+        client = providers.animation(job['provider'], port)
     else:
         try:
-            client = backend.backend(job['provider'], port)
+            client = providers.animation(job['provider'], port)
             client.start(folder, job)
         except Exception:
             if job['status'] == 'prepared':
@@ -111,5 +81,5 @@ def execute(folder, job, port, *, reconnect):
     endpoint = verify(folder, job, receipt)
     path = folder/'run/receipt.json'
     save_json(path, receipt)
-    backend.update(folder, job, status='complete', receipt=digest(path), completed=time.time())
+    shots.update(folder, job, status='complete', receipt=digest(path), completed=time.time())
     return endpoint

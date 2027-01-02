@@ -8,8 +8,7 @@ from PIL import Image
 
 from tests import test_hybrid_run as chapter
 from tests.test_hybrid_discovery import Encoder
-from tools.hybrid_discovery import save_json
-from tools.reference_replay import read
+from tools.hybrid.files import read, save_json
 
 
 class Production(TestCase):
@@ -22,7 +21,7 @@ class Production(TestCase):
             dict(seconds=4, prompt='A grove', transition='evolution', elaboration='Leaves turn.'),
             dict(seconds=12, prompt='The heart of an amber flower', transition='journey_inward')])
         save_json(self.story, self.board)
-        self.generated = self.enterContext(patch('tools.z_image.LocalComfy.generate'))
+        self.generated = self.enterContext(patch('tools.hybrid.providers.z_image.LocalComfy.generate'))
         self.generated.return_value = chapter.frame('red', (1792, 1008)), {}
         self.clip = self.enterContext(patch('tools.scene_readiness.Clip', return_value=Encoder()))
 

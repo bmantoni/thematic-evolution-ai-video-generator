@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from tools.finish_film import check_times, constraints, finish, joins
-from tools.motion_finish import automatic
+from tools.hybrid.finishing.easing import automatic
+from tools.hybrid.finishing.motion import check_times, constraints, finish, joins
 
 
 def film(values):
@@ -88,9 +88,9 @@ class AutomaticTiming(unittest.TestCase):
             src = Path(root)/'clip.mp4'
             src.write_bytes(b'original')
             out = Path(root)/'result'
-            with patch('tools.finish_film.inspect_video',return_value=np.arange(96)/24), \
-                    patch('tools.finish_film.measure',return_value=data), \
-                    patch('tools.finish_film.render',side_effect=AssertionError):
+            with patch('tools.hybrid.finishing.motion.inspect_video',return_value=np.arange(96)/24), \
+                    patch('tools.hybrid.finishing.motion.measure',return_value=data), \
+                    patch('tools.hybrid.finishing.motion.render',side_effect=AssertionError):
                 finish(src,out)
                 self.assertEqual(list(out.iterdir()),[out/'plan.json'])
                 self.assertTrue(json.loads((out/'plan.json').read_text())['windows'])

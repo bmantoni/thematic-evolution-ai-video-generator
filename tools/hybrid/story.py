@@ -1,11 +1,9 @@
 """High-level hybrid storyboard. File inputs are resolved relative to the story."""
-import hashlib
-import json
 from pathlib import Path
 
 from storyboard_timing import MusicalClock
-from tools.hybrid_storyboard import FPS, SPAN, boundary, text
-from tools.reference_replay import digest
+from tools.hybrid.files import digest, signature
+from tools.hybrid.timing import FPS, SPAN, boundary, text
 
 # Older production records keep the original four-second default.
 PRODUCTION_VERSION = 3
@@ -13,10 +11,6 @@ TRANSITION_SHOTS = {'morph': 4, 'journey_inward': 4, 'journey_outward': 4, 'evol
 TRANSITIONS = set(TRANSITION_SHOTS)
 FIELDS = {'seconds', 'bar', 'beat', 'prompt', 'transition', 'transition_seconds',
           'elaboration', 'camera', 'reference', 'transformation'}
-
-
-def signature(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def fields(obj, allowed, label):

@@ -8,14 +8,13 @@ import tempfile
 import cv2
 import numpy as np
 
-from tools.film_edit import timeline
-from tools.film_reference import validate_timing
-from tools.finish_film import joins
-from tools.glide_study import reframe
-from tools.hybrid_discovery import save_json
-from tools.hybrid_storyboard import FPS, SPAN
-from tools.motion_study import measure
-from tools.reference_replay import digest, encode, read
+from tools.hybrid.archive import encode
+from tools.hybrid.files import digest, read, save_json
+from tools.hybrid.finishing.camera import measure, reframe
+from tools.hybrid.finishing.edit import timeline
+from tools.hybrid.finishing.motion import joins
+from tools.hybrid.timing import FPS, SPAN
+from tools.hybrid.video import validate_timing
 
 
 def difference(a, b):

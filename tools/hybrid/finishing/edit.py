@@ -5,10 +5,10 @@ import re
 import numpy as np
 
 from storyboard_timing import MusicalClock
-from tools.finish_film import constraints
-from tools.hybrid_storyboard import FPS, SPAN
-from tools.motion_finish import automatic
-from tools.transformation_continuity import plan_shot
+from tools.hybrid.finishing.continuity import plan_shot
+from tools.hybrid.finishing.easing import automatic
+from tools.hybrid.finishing.motion import constraints
+from tools.hybrid.timing import FPS, SPAN
 
 
 def forward_moves(story, frames):

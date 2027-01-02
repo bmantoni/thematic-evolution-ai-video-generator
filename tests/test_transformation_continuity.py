@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from tools import transformation_continuity as tc
-from tools.reference_replay import read
+from tools.hybrid.files import read
+from tools.hybrid.finishing import continuity as tc
 
 
 class TransformationContinuity(unittest.TestCase):

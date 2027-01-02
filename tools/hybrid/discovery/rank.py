@@ -39,8 +39,8 @@ def rank(ctx, paths, clip):
     # Space guides by visual travel, with a penalty for one abrupt semantic jump.
     distance = np.linalg.norm(features[:, None] - features[None, :], axis=2)
     arc = np.r_[0., np.cumsum(distance.diagonal(1))]
-    from tools.hybrid_director import guide_limit
-    from tools.hybrid_storyboard import SPAN
+    from tools.hybrid.direction import guide_limit
+    from tools.hybrid.timing import SPAN
     shots = (goal['arrival'] - ctx['start']) // SPAN
     count = min(dest, guide_limit(goal['transition'], shots, distance.diagonal(1)[:dest],
                                   version=ctx.get('director', 2)))

@@ -1,83 +1,12 @@
-"""One submission per take. Reconnection never goes through a submit method."""
+"""Submit and reconnect to one bounded Modal LTX sandbox."""
 import hashlib
 import json
 import os
 from pathlib import Path
-import time
-from urllib.parse import urlencode
-import uuid
 import zipfile
 
-from tools.hybrid_discovery import save, save_json
-from tools.reference_replay import read, digest
-from tools.z_image import LocalComfy
-
-ROOT = Path(__file__).parent/'ltx'
-MODELS = read(ROOT/'models.json')
-MODEL_ID = hashlib.sha256(json.dumps(MODELS).encode()).hexdigest()
-WEIGHTS = 'visualizer-ltx-2-3-' + MODEL_ID[:12]
-TIMEOUT = 900
-RESOURCES = dict(gpu='L40S', cpu=(2, 4), memory=(16384, 32768))
-APP = 'visualizer-custom'
-
-
-def update(folder, job, **values):
-    job.update(values)
-    save_json(folder/'job.json', job)
-
-
-def wait_for(check, description, timeout):
-    start = time.monotonic()
-    last = -30
-    while True:
-        value = check()
-        if value is not None:
-            return value
-        elapsed = time.monotonic() - start
-        if elapsed >= timeout:
-            raise TimeoutError('Still waiting. Reconnect with --resume. No new job was started by this wait.')
-        if elapsed-last >= 30:
-            print(f'{description} · {elapsed:.0f}s elapsed', flush=True)
-            last = elapsed
-        time.sleep(3)
-
-
-class Local:
-    def __init__(self, port):
-        self.client = LocalComfy(port)
-        self.port = port
-
-    def start(self, folder, job):
-        graph = read(folder/'inputs/workflow-api.json')
-        stats = self.client.request('system_stats')
-        version = stats['system']['comfyui_version']
-        for node in graph.values():
-            if node['class_type'] == 'LoadImage':
-                inputs = node['inputs']
-                inputs['image'] = self.client.upload((folder/'inputs'/inputs['image']).read_bytes())
-        update(folder, job, status='submitting', port=self.port, comfy=version, submitted_graph=graph)
-        task = self.client.request('prompt', json.dumps({'prompt': graph}).encode())['prompt_id']
-        update(folder, job, status='running', task=task)
-
-    def collect(self, folder, job):
-        if not job.get('task'):
-            raise ValueError('Unconfirmed local submission. Check ComfyUI history before varying the seed.')
-        client = LocalComfy(job['port'])
-        task = job['task']
-        result = wait_for(lambda: client.request('history/'+task).get(task),
-                          'Local ComfyUI '+task, 3600)
-        if result['status']['status_str'] != 'success' or result['prompt'][2] != job['submitted_graph']:
-            raise RuntimeError('Local job failed or returned a different graph. No automatic retry.')
-        images = result['outputs']['20']['images']
-        if len(images) != 97:
-            raise ValueError('Incomplete local shot')
-        frames = {}
-        for i, image in enumerate(images):
-            data = client.request('view?'+urlencode(image))
-            name = f'frame_{i:03d}.png'
-            save(folder/'run'/name, data)
-            frames[name] = hashlib.sha256(data).hexdigest()
-        return dict(workflow_sha256=job['inputs']['workflow-api.json'], frames=frames)
+from tools.hybrid.files import digest, save
+from tools.hybrid.providers.shots import APP, MODELS, RESOURCES, ROOT, TIMEOUT, WEIGHTS, update, wait_for
 
 
 class Cloud:
@@ -144,11 +73,3 @@ class Cloud:
                 save(folder/'run'/key, z.read(key))
         archive.unlink()
         return receipt
-
-
-def backend(name, port):
-    return Cloud() if name == 'modal' else Local(port)
-
-
-def identity():
-    return 'ltx-shot-'+uuid.uuid4().hex
