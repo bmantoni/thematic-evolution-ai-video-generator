@@ -15,9 +15,11 @@ Start in Bash at the root of a source checkout. The current `visualizer setup` p
 | Goal | What to have ready |
 | --- | --- |
 | Plan and preview | Python with the Linux requirements. The example below uses the bundled wolf starter. |
-| Discover and rank new stills | Local ComfyUI with the [three Z-Image files](hybrid-readiness.md#model-and-software-review), plus CPU CLIP in the ranking environment. Only boards with a reference need the extra conditioning nodes. |
+| Discover and rank new stills | Local ComfyUI with the [three Z-Image files](hybrid-models.md#discovery), plus CPU CLIP in the ranking environment. Only boards with a reference need the extra conditioning nodes. |
 | Animate | Use [Modal LTX](#start-only-the-shots-you-chose) with an existing hybrid workspace. You can skip installing LTX on your own GPU. The v1 workflows provision a different engine. |
 | Assemble and finish | FFmpeg and FFprobe. For interpolated edits, use the [RIFE 4.6 executable for your OS](#finish-a-whole-film-automatically). |
+
+For a [single installation with Modal and ranking](hybrid-models.md#client-dependencies), use the combined requirements. Run `./visualizer models` to list assets or [check an installation offline](hybrid-models.md#check-an-installation).
 
 For discovery, place each of the three linked files under the indicated ComfyUI `models/` subfolder and restart ComfyUI. Use its default address `127.0.0.1:8188`. The wolf example needs no optional reference nodes. Run these commands once in the activated Python environment that will **rank** images. The second command downloads and verifies the CPU matcher.
 
@@ -211,15 +213,7 @@ Modal estimates use 135 seconds per shot as a planning assumption. The CLI also 
 
 ### Start only the shots you chose
 
-For the recommended Modal path you need a workspace already provisioned for hybrid animation. If you only have a v1 deployment, you can review stills locally or use the advanced local option below. [Provisioning support is in development](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
-
-In the activated Linux environment, install the client once. Sign in when needed, then set the image ID for this terminal. Replace the value with the ID from your tested hybrid image.
-
-```bash
-python -m pip install modal==1.7.0
-modal token new --expires-in 12h
-export VISUALIZER_LTX_IMAGE="im-YOUR-IMAGE-ID"
-```
+Follow [Modal setup](hybrid-models.md#modal-setup) to sign in and select a provisioned environment and image.
 
 For **paid Modal generation**, the workspace needs the `visualizer-custom` app, verified LTX model volume and tested ComfyUI image. The default environment is `visualizer-dev`. Use `MODAL_ENVIRONMENT` to select another provisioned environment. This command uploads the needed images and workflow privately and runs at most two sequential L40S jobs.
 
@@ -227,7 +221,7 @@ For **paid Modal generation**, the workspace needs the `visualizer-custom` app, 
 ./visualizer render story.json --modal --through 8 --execute --max-new-shots 2
 ```
 
-For **optional local LTX animation**, run ComfyUI on this host with the [three LTX weights](../tools/ltx/models.json) in the corresponding model directories. The research workflows use ComfyUI 0.46.0. Run the following after previewing locally. Use `--port` if the server uses a port other than 8188.
+For **optional local LTX animation**, run ComfyUI on this host with the [three LTX weights](hybrid-models.md#animation) in the corresponding model directories. The research workflows use ComfyUI 0.46.0. Run the following after previewing locally. Use `--port` if the server uses a port other than 8188.
 
 ```bash
 ./visualizer render story.json --local --through 8 --execute --max-new-shots 2

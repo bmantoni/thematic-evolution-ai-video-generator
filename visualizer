@@ -6,13 +6,16 @@ parser = argparse.ArgumentParser(prog='visualizer', epilog=(
     'Start with plan STORY.json. Discover Z-Image stills locally and review keyframes. '
     'Use produce STORY.json to preview Modal animation costs and finish FILM.mp4 for motion. '
     'For v1 projects use render --bundle PATH.'))
-parser.add_argument('command', choices=['setup', 'check', 'plan', 'discover', 'review', 'produce', 'render', 'finish', 'jobs', 'status', 'watch', 'download', 'resume', 'branch', 'storage', 'cleanup'])
+parser.add_argument('command', choices=['models', 'setup', 'check', 'plan', 'discover', 'review', 'produce', 'render', 'finish', 'jobs', 'status', 'watch', 'download', 'resume', 'branch', 'storage', 'cleanup'])
 command = parser.parse_args(sys.argv[1:2]).command
 sys.argv[:2] = ['visualizer ' + command]
 if command in ('plan', 'discover', 'review', 'produce') or (
         command == 'render' and len(sys.argv) > 1 and not sys.argv[1].startswith('-')):
     from tools.hybrid import cli
     cli.main(command)
+elif command == 'models':
+    from tools.hybrid import models
+    models.main()
 elif command == 'finish':
     from tools.hybrid.finishing import cli
     cli.main()

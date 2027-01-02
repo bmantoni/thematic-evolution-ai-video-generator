@@ -1,5 +1,13 @@
 # Development journal
 
+## Milestone 26.3 | What a model checksum can tell us (#157)
+
+The [hybrid inventory](../tools/hybrid/models.json) now describes the files used for each stage. Keep the wire format for LTX stable. Reordering the same three models would give the worker a new volume name and make saved shots look stale. License notes and changes to discovery should never invalidate an approved animation on their own.
+
+We checked the six large local weights, three CPU matcher files, eleven optional reference files and two RIFE files with `./visualizer models`. The [source review](hybrid-models.md#sources-and-terms) found a byte-identical autoencoder in both the Z-Image export and Black Forest Labs’ Schnell distribution. That gives us a reproducible source without changing the artwork. We cannot reconstruct where the historical copy came from. Preserve download origins during provisioning. Resolve the Gemma export and interpolation weight terms before offering a hosted product.
+
+The working setup split CPU ranking and Modal across two Python environments. A combined requirements file makes the normal client easier to install while keeping ComfyUI separate. Offline dependency resolution used the existing environments. A clean install and a live deployment still belong to 26.5.
+
 ## Milestone 26.2 | Separating the engine without losing work (#157)
 
 The main migration risk was making a saved film look like a new production. The client identifies a take by the model inventory, generated workflow, source and guide pixels. We preserved those inputs and the saved director versions while grouping [the engine components](hybrid-readiness.md#ownership-and-dependencies). We kept the original v1 entry point because deployment inventories and local bundle commands use its exact path.

@@ -4,6 +4,7 @@ import sys
 import time
 from urllib.parse import urlencode
 
+from tools.hybrid.models import filename
 from tools.hybrid.providers.comfy import ComfyClient
 
 
@@ -15,9 +16,9 @@ def graph(source, prompt, seed, denoise, reference=None, steps=20):
         nodes[key] = dict(class_type=kind, inputs=inputs)
         return [key, 0]
 
-    model = add('UNETLoader', unet_name='z_image_bf16.safetensors', weight_dtype='default')
-    clip = add('CLIPLoader', clip_name='qwen_3_4b.safetensors', type='lumina2', device='default')
-    vae = add('VAELoader', vae_name='ae.safetensors')
+    model = add('UNETLoader', unet_name=filename('z-image'), weight_dtype='default')
+    clip = add('CLIPLoader', clip_name=filename('qwen'), type='lumina2', device='default')
+    vae = add('VAELoader', vae_name=filename('vae'))
     model = add('ModelSamplingAuraFlow', model=model, shift=3.0)
     positive = add('CLIPTextEncode', clip=clip, text=prompt)
     negative = add('CLIPTextEncode', clip=clip, text=(
