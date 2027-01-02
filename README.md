@@ -1,7 +1,6 @@
 # Thematic Evolution, A Musical AI Video Generator
 
-V2.0 Reference Example: **Porcelain Passage · 2 minutes** · [Open the storyboard](samples/porcelain-passage.json) · [See the starter](samples/starters/wolf1.png) · [How we made the film](docs/hybrid-engine.md)
-<!-- Before v2 publication, add the artist-approved Porcelain Passage video link above. -->
+**[Watch Porcelain Passage on YouTube](https://youtu.be/X_WO8QgdEOU)** · 2 minutes · [Open the storyboard](samples/porcelain-passage.json) · [See the starter](samples/starters/wolf1.png) · [How we made the film](docs/hybrid-engine.md)
 
 *A visualization engine for surreal, psychedelic journeys allowing you to define a high-level storyboard with scenes and transitions, and the engine uses a hybrid architecture with open-weight image and video diffusion models to navigate surreal and abstract imagery, intended to align with song-specific musical structure.*
 
@@ -16,7 +15,7 @@ Run it completely locally, or hybrid with keyframe generation locally and VRAM-i
 | Animate | Modal GPU with LTX | Four-second clips, saved as they complete |
 | Finish | Local FFmpeg and RIFE | A single film with smoother camera motion and transitions |
 
-**v2 preview on main.** The [hybrid deployment workflows](docs/hybrid-deployment.md) are awaiting live validation. Choose `legacy` for the published v1.4.0 deployment and [v1 projects](LEGACY.md). [Follow the v2 rollout](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
+**v2 preview on main.** The [hybrid deployment workflows](docs/hybrid-deployment.md) passed a [private candidate trial](docs/hybrid-readiness.md#265-candidate-validation). Choose `legacy` for the published v1.4.0 deployment and [v1 projects](LEGACY.md). [Follow the v2 rollout](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
 
 ## Implementation Details
 

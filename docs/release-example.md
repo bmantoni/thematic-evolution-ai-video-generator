@@ -20,4 +20,4 @@ Choose one film that teaches an artist what this release can do. Use the same ti
 
 The new [two-minute story](../samples/porcelain-passage.json) revisits the [v1.4 wolf portrait](../samples/starters/wolf1.png) so the two engines can be compared from a familiar starting point. Expect 30 shots and 2,880 frames. The public story uses a prompt for the opening porcelain texture. The filmed version used a private reference, selected keyframes and a fixed final portrait. The [production history](hybrid-engine.md) explains the difference between making a new render and replaying the approved edit.
 
-Use the artist’s approved two-minute video when it is available. The v1 video belongs in the compatibility guide. *The Dreaming Leviathan* remains a separate validation film.
+Feature the [approved two-minute film](https://youtu.be/X_WO8QgdEOU). The v1 video belongs in the compatibility guide. *The Dreaming Leviathan* remains a separate validation film.

@@ -1,5 +1,13 @@
 # Development journal
 
+## Milestone 26.5 | Checking a candidate from an empty client (#157)
+
+The [validation record](hybrid-readiness.md#265-candidate-validation) separates the parts that ran on real models from the ones we simulated. An isolated Ubuntu client needed no legacy renderer to plan or exercise the production flow. The new WSL matcher reproduced the saved scores and keyframe choices on both searches. Repeating the timing analysis gave the same source pairs. Compare frame selection and interpolation within numerical tolerance when verifying an edit across installations.
+
+We reused the existing LTX volume. The candidate image took 108 seconds to build and 61 seconds to rehearse, including full weight hashes. In the live preview the wolf blinked and turned toward the viewer. The four seconds took 107.3 worker seconds. The 97th image belongs to the next shot. Checking both the four-second movie and the entire source archive from a second connection confirmed that distinction without starting another job.
+
+The GPU preview established that the staged image can animate a starter. It did not reproduce the directed wolf-to-fractal opening, which needs the discovery and review steps. Keep the public demonstration separate from the deployment check.
+
 ## Milestone 26.4 | Releasing the animation worker (#157)
 
 The [deployment workflows](hybrid-deployment.md) follow the split we used to make both films. Discovery and frame selection happen locally. Only LTX needs a persistent GPU-ready environment on Modal. The old research volume already contains the three files in the right order. Check its receipt and sizes before downloading anything, then verify the content hashes during CPU rehearsal. Keep the compiler and Python header probe in the image build because the first LTX experiment failed when Triton needed to compile a kernel.
