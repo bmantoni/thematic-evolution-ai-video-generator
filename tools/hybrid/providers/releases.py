@@ -10,6 +10,7 @@ from tools.hybrid.providers import shots
 
 
 CATALOG = 'visualizer-ltx-releases'
+VERSIONS = Path(__file__).resolve().parents[1]/'versions.json'
 
 
 def contracts():
@@ -36,6 +37,13 @@ def write_json(volume, key, value, *, replace=False):
 
 
 def resolve(catalog, key, *, local=False):
+    if local and key.startswith('v'):
+        versions = json.loads(VERSIONS.read_bytes())
+        if key not in versions:
+            raise ValueError(f'Unknown hybrid version {key}. Use a listed version or your deployment ID.')
+        key = versions[key]
+        if not re.fullmatch('[0-9a-f]{64}', key):
+            raise ValueError('A version must pin an exact hybrid release')
     if key == 'default':
         key = read_json(catalog, 'default')
     if not re.fullmatch('[0-9a-f]{64}', key):

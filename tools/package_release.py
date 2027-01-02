@@ -21,8 +21,6 @@ def verify_payload(archive, prefix, version, state):
     def read(name):
         return archive.read(prefix + name)
 
-    if version not in read('RELEASE-NOTES.md').decode().splitlines()[0].split():
-        raise ValueError('Update RELEASE-NOTES.md for this version')
     key = json.loads(read('engine-versions.json'))[version]
     if not re.fullmatch('[a-f0-9]{64}', key):
         raise ValueError('Expected a pinned release digest')
@@ -34,10 +32,54 @@ def verify_payload(archive, prefix, version, state):
     return key
 
 
+def verify_hybrid(archive, prefix, version, catalog):
+    """Reconstruct the candidate input hashes from the ZIP, independent of the checkout."""
+    from tools.hybrid.deployment import CONTEXT
+    from tools.hybrid.files import signature
+    from tools.hybrid.models import animation_rows
+    from tools.hybrid.providers import releases
+
+    def read(name):
+        return archive.read(prefix + name)
+
+    key = json.loads(read('tools/hybrid/versions.json'))[version]
+    if not re.fullmatch('[a-f0-9]{64}', key):
+        raise ValueError('Expected an immutable hybrid release ID')
+    _, release = releases.resolve(catalog, key)
+    rows = animation_rows(json.loads(read('tools/hybrid/models.json'))['huggingface'])
+    files = {Path(name).name: hashlib.sha256(read(name)).hexdigest() for name in CONTEXT}
+    files['models.json'] = hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+    if (rows != release['models'] or signature(files) != release['context']
+            or any(files.get(k) != v for k, v in release['contracts'].items())):
+        raise ValueError('Packaged hybrid files differ from the registered candidate')
+    return key
+
+
+def verify_version(archive, prefix, version):
+    notes = archive.read(prefix + 'RELEASE-NOTES.md').decode()
+    if version not in notes.splitlines()[0].split():
+        raise ValueError('Update RELEASE-NOTES.md for this version')
+    if version.startswith('v1.'):
+        _, state = registry.read_public()
+        return verify_payload(archive, prefix, version, state)
+
+    import modal
+    from tools.hybrid import deployment
+    from tools.hybrid.providers import releases
+
+    catalog = deployment.volume(modal, releases.CATALOG)
+    return verify_hybrid(archive, prefix, version, catalog)
+
+
 def verify_extracted(source=ROOT):
-    for args in (['-m', 'unittest', 'discover', '-s', 'tests'],
-                 ['chain_flux.py', '--storyboard', 'samples/storyboard_miles_from_mars.json',
-                  '--dry-run', '--modulate']):
+    commands = [['-m', 'unittest', 'discover', '-s', 'tests']]
+    if (source / 'tools/hybrid/versions.json').exists():
+        board = 'samples/porcelain-passage.json'
+        commands.extend([['visualizer', 'plan', board],
+                         ['visualizer', 'produce', board, '--through', '4']])
+    commands.append(['chain_flux.py', '--storyboard', 'samples/storyboard_miles_from_mars.json',
+                     '--dry-run', '--modulate'])
+    for args in commands:
         subprocess.run([sys.executable, '-B', *args], cwd=source,
                        stdout=subprocess.DEVNULL, check=True)
 
@@ -55,9 +97,8 @@ def build(version, output, ref='HEAD', image=None):
     payload = subprocess.check_output(
         ['git', '-c', 'core.autocrlf=false', 'archive', '--format=zip', '--prefix=' + prefix,
          commit, '--', '.'], cwd=ROOT)
-    _, state = registry.read_public()
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-        release = verify_payload(archive, prefix, version, state)
+        release = verify_version(archive, prefix, version)
         if image:
             # Unpack into a Linux filesystem. Windows bind mounts change link semantics.
             program = """

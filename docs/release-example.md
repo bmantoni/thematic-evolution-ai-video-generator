@@ -16,6 +16,18 @@ Choose one film that teaches an artist what this release can do. Use the same ti
 4. Extend [the sample tests](../tests/test_samples.py) for the new example. Compile it from just its public inputs. Verify the expected duration, shot count and important cues.
 5. Extract the actual release ZIP into a fresh directory. Run the README planning and cost preview commands there. Check paths, required images and all links, then run the offline suite. Record the ZIP hash, command results and tested version in the release issue. Verify any live work on the candidate separately within its approved limits.
 
+## Package a hybrid release
+
+Keep the application tag and the animation release distinct. Add the tested 64-character release ID under the tag in [the hybrid version map](../tools/hybrid/versions.json). The digest identifies a record containing the exact image, worker, templates, model inventory and source commit. The [v1 registry](../deploy/proof/releases.md) stays separate.
+
+From the root of the reviewed checkout, activate the Python 3.12 hybrid environment, sign in to the original Modal workspace and run this Bash command with an empty output directory. Replace the tag for a later release.
+
+```bash
+python -m tools.package_release v2.0.0 --output ../releases
+```
+
+The packager archives committed files, reads the registered candidate, checks the archived build inputs and runs the offline suite, public storyboard plan, cost preview and legacy dry run from a fresh extraction. It creates no tag or deployment. Record the printed commit and SHA-256 together. If a merge commit becomes the tag target, rebuild from it before attaching the ZIP and include the new checksum in the GitHub release body.
+
 ## v2.0 · Porcelain Passage
 
 The new [two-minute story](../samples/porcelain-passage.json) revisits the [v1.4 wolf portrait](../samples/starters/wolf1.png) so the two engines can be compared from a familiar starting point. Expect 30 shots and 2,880 frames. The public story uses a prompt for the opening porcelain texture. The filmed version used a private reference, selected keyframes and a fixed final portrait. The [production history](hybrid-engine.md) explains the difference between making a new render and replaying the approved edit.

@@ -1,8 +1,8 @@
 # Storyboards by release
 
-## Porcelain Passage · v2 preview
+## Porcelain Passage · v2.0.0
 
-[Open the storyboard](porcelain-passage.json) · [Wolf starter](starters/wolf1.png) · [Run it from the README](../README.md#try-the-porcelain-passage-reference-storyboard)
+[Watch the film](https://youtu.be/X_WO8QgdEOU) · [Open the storyboard](porcelain-passage.json) · [Wolf starter](starters/wolf1.png) · [Run it from the README](../README.md#try-the-porcelain-passage-reference-storyboard)
 
 The two-minute example uses 30 four-second shots. Follow the first morph at 0–4 seconds, the forest growing from the river at 44–52 seconds and the final return through the eye at 112–120 seconds. The prompt describes the porcelain relief so the wolf is the only required image. The original production used additional guides and pinned its last image. Your render will vary.
 

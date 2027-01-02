@@ -2,6 +2,8 @@
 
 **[Watch Porcelain Passage on YouTube](https://youtu.be/X_WO8QgdEOU)** · 2 minutes · [Open the storyboard](samples/porcelain-passage.json) · [See the starter](samples/starters/wolf1.png) · [How we made the film](docs/hybrid-engine.md)
 
+[![Porcelain Passage shows six Z-Image keyframes turning wolf fur into porcelain, LTX animating the petals, and motion easing smoothing the zoom into a cavern.](docs/porcelain-passage.webp)](https://youtu.be/X_WO8QgdEOU)
+
 *A visualization engine for surreal, psychedelic journeys allowing you to define a high-level storyboard with scenes and transitions, and the engine uses a hybrid architecture with open-weight image and video diffusion models to navigate surreal and abstract imagery, intended to align with song-specific musical structure.*
 
 Describe your visual concept, the BPM of your track and key emotional timings, and work *with* the engine to realize your artistic vision.
@@ -15,7 +17,7 @@ Run it completely locally, or hybrid with keyframe generation locally and VRAM-i
 | Animate | Modal GPU with LTX | Four-second clips, saved as they complete |
 | Finish | Local FFmpeg and RIFE | A single film with smoother camera motion and transitions |
 
-**v2 preview on main.** The [hybrid deployment workflows](docs/hybrid-deployment.md) passed a [private candidate trial](docs/hybrid-readiness.md#265-candidate-validation). Choose `legacy` for the published v1.4.0 deployment and [v1 projects](LEGACY.md). [Follow the v2 rollout](https://github.com/bmantoni/thematic-evolution-ai-video-generator/issues/157).
+**Coming from v1?** [Keep existing projects running](docs/migration-v2.md) or [start a new hybrid film](#setup-instructions). For the earlier renderer, see the [v1 guide](LEGACY.md).
 
 ## Implementation Details
 

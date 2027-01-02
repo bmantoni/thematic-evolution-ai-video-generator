@@ -1,5 +1,11 @@
 # Development journal
 
+## Milestone 26.6 | Packaging the tested engine (#157)
+
+The [two-minute film](https://youtu.be/X_WO8QgdEOU) and the four-second deployment check serve different purposes. The first shows the creative result. The second identifies the exact animation candidate we verified. We checked the public video page signed out and paired it with the editable board and starter.
+
+The v2 release mapping resolved to the rehearsed candidate from a clean WSL client. Reconstructing the build context from the ZIP lets us update the client and guides after rehearsal while catching changes to model inputs, image dependencies, animation code or the preview itself. Keep the tag target and ZIP checksum together when publishing. Changing the Git commit changes the archive identity even if the files are the same.
+
 ## Milestone 26.5 | Checking a candidate from an empty client (#157)
 
 The [validation record](hybrid-readiness.md#265-candidate-validation) separates the parts that ran on real models from the ones we simulated. An isolated Ubuntu client needed no legacy renderer to plan or exercise the production flow. The new WSL matcher reproduced the saved scores and keyframe choices on both searches. Repeating the timing analysis gave the same source pairs. Compare frame selection and interpolation within numerical tolerance when verifying an edit across installations.

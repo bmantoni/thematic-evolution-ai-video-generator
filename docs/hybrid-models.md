@@ -82,7 +82,7 @@ Complete the browser sign-in for the workspace containing the animation resource
 
 **New workspace?** Follow the [operator setup](hybrid-deployment.md) to provision LTX and register a candidate. See the [candidate validation results](hybrid-readiness.md#265-candidate-validation).
 
-**Ready workspace.** Replace the placeholder below with the full 64-character release ID from the deployment summary. Run these commands in each new terminal. Use the matching release checkout if the CLI reports a worker or template mismatch.
+**Ready workspace.** Replace the placeholder below with the full 64-character release ID from your deployment summary. The [v2.0.0 shortcut](migration-v2.md#keep-a-release-pinned) works only in the original workspace. Run these commands in each new terminal. Use the matching release checkout if the CLI reports a worker or template mismatch.
 
 ```bash
 export MODAL_ENVIRONMENT=visualizer-dev
